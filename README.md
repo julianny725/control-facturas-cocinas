@@ -29,7 +29,7 @@ npm run build && npm start   # versión de producción
 | 11 | Asistente inteligente de control | **Terminada en código**; responde cuando se configure `ANTHROPIC_API_KEY` |
 | 12 | Gastos, estadísticas, notas de crédito y reportes | **Terminada en código** |
 | 13 | Cortes semanales, expedientes e impresión A4 | **Terminada en código** |
-| 14 | Seguridad, pruebas y publicación | Pendiente |
+| 14 | Seguridad, pruebas y publicación | **Terminada en código**; falta publicar (ver `docs/PUBLICACION.md`) |
 
 ### Fase 1: qué incluye
 
@@ -204,6 +204,15 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
 - **Expedientes PDF** (`src/lib/expedientes/`): portada, índice con páginas, resumen de recepción, totales, consolidado de gastos, suplidores, relación de documentos, observaciones de la IA, historial de encargados, incidencias y los originales (fotos con su orientación, sin recortes; PDF incrustados). Tipos: completo, aprobadas, observadas, resumen. Se guardan en el bucket privado `expedientes` y se registran en la tabla `expedientes` (no se borran ni se sustituyen).
 - **Impresión** (`/expedientes` y `/api/imprimir`): PDF A4 al momento por semana o por mes, por cocina o de las seis, todas/aprobadas/observadas; una factura sola desde su ficha.
 - Límite real: Supabase en plan gratuito acepta archivos de hasta 50 MB; por eso el cierre guarda un expediente por cocina y el consolidado sin fotos.
+
+### Fase 14: qué incluye
+
+- Cabeceras de seguridad en todas las respuestas (`next.config.ts`), sin cabecera `X-Powered-By`.
+- Dependencias sin vulnerabilidades conocidas (`npm audit`), con `overrides` para `unzipper` y `uuid` de exceljs.
+- Revisión de la base: RLS activo en todas las tablas públicas, funciones `security definer` con `search_path` fijo, ninguna ejecutable por `anon`.
+- Tareas programadas en `vercel.json` (diarias, compatibles con cualquier plan).
+- Pruebas automáticas de expedientes, Excel e impresión: `npm run prueba:expedientes`.
+- Guía de publicación y estado de las 17 pruebas obligatorias: `docs/PUBLICACION.md`.
 
 ### Pruebas de la base de datos
 
