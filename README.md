@@ -210,7 +210,7 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
 - Cabeceras de seguridad en todas las respuestas (`next.config.ts`), sin cabecera `X-Powered-By`.
 - Dependencias sin vulnerabilidades conocidas (`npm audit`), con `overrides` para `unzipper` y `uuid` de exceljs.
 - Revisión de la base: RLS activo en todas las tablas públicas, funciones `security definer` con `search_path` fijo, ninguna ejecutable por `anon`.
-- Tareas programadas en `vercel.json` (diarias, compatibles con cualquier plan).
+- Tareas programadas en `vercel.json` (avisos cada hora y lecturas pendientes cada 30 minutos; plan Pro de Vercel).
 - Pruebas automáticas de expedientes, Excel e impresión: `npm run prueba:expedientes`.
 - Guía de publicación y estado de las 17 pruebas obligatorias: `docs/PUBLICACION.md`.
 

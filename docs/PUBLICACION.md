@@ -98,10 +98,10 @@ En Supabase, abra **Authentication → URL Configuration**. En **Site URL** pegu
 
 El archivo `vercel.json` ya programa dos tareas:
 
-- Avisos y recordatorios, una vez al día a las 9:00 de la mañana (hora de República Dominicana).
-- Revisión de lecturas pendientes, una vez al día.
+- Avisos y recordatorios, cada hora.
+- Revisión de lecturas pendientes, cada 30 minutos.
 
-Vercel les envía la clave `CRON_SECRET` automáticamente. En el plan Pro puede hacerlas más frecuentes, por ejemplo cada hora.
+Vercel les envía la clave `CRON_SECRET` automáticamente. Esta frecuencia necesita el plan Pro.
 
 ### Paso G. WhatsApp (cuando tenga la cuenta de Meta)
 
