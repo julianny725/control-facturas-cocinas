@@ -146,5 +146,18 @@ set role authenticated;
 select pruebas.como('00000000-0000-0000-0000-00000000000b');
 select pruebas.ok((select count(*) from cocinas) = 1 and (select codigo from cocinas) = 'HLT', 'Un permiso retirado individualmente limita al auditor a sus cocinas asignadas');
 
+-- ---------- 8. Alertas ----------
+reset role;
+insert into alertas (id, tipo, prioridad, cocina_id, motivo) select '60000000-0000-0000-0000-000000000001', 'Posible duplicado', 'alta', id, 'Mismo NCF' from cocinas where codigo = 'SDV';
+set role authenticated;
+select pruebas.como('00000000-0000-0000-0000-00000000000b');
+select pruebas.falla($$select gestionar_alerta('60000000-0000-0000-0000-000000000001', 'resuelta', 'x')$$, 'El auditor no gestiona alertas de una cocina que no tiene asignada');
+select pruebas.como('00000000-0000-0000-0000-00000000000a');
+select pruebas.falla($$select gestionar_alerta('60000000-0000-0000-0000-000000000001', 'resuelta', '')$$, 'Resolver una alerta exige motivo');
+select gestionar_alerta('60000000-0000-0000-0000-000000000001', 'resuelta', 'Era una copia del envío anterior');
+select pruebas.ok((select count(*) from actividad where entidad = 'alertas' and motivo = 'Era una copia del envío anterior') = 1, 'La resolución de la alerta queda en el historial con su motivo');
+select pruebas.como('00000000-0000-0000-0000-0000000000e1');
+select pruebas.falla($$select gestionar_alerta('60000000-0000-0000-0000-000000000001', 'revisada', null)$$, 'Un encargado no gestiona alertas');
+
 reset role;
 select 'TODAS LAS PRUEBAS PASARON' as resultado;

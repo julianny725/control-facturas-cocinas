@@ -8,11 +8,11 @@ import { cocinaPorId } from "@/lib/cocinas";
 import { fmtHora, fmtFecha } from "@/lib/formato";
 import { PuntoPrioridad } from "@/components/ui/Insignias";
 
-export function PanelNotificaciones() {
+export function PanelNotificaciones({ demo }: { demo: boolean }) {
   const [abierto, setAbierto] = useState(false);
   const [leidas, setLeidas] = useState<Set<string>>(new Set());
   const ref = useRef<HTMLDivElement>(null);
-  const nuevas = ALERTAS.filter((a) => a.estado === "Nueva");
+  const nuevas = demo ? ALERTAS.filter((a) => a.estado === "Nueva") : [];
   const sinLeer = nuevas.filter((a) => !leidas.has(a.id)).length;
 
   useEffect(() => {
@@ -42,6 +42,7 @@ export function PanelNotificaciones() {
             </button>
           </div>
           <ul className="scroll-fino max-h-96 divide-y divide-linea overflow-y-auto">
+            {nuevas.length === 0 && <li className="px-4 py-8 text-center text-xs text-suave">No hay notificaciones nuevas. Las alertas en tiempo real se activan en la Fase 10.</li>}
             {nuevas.map((a) => (
               <li key={a.id} className={`flex gap-3 px-4 py-3 ${leidas.has(a.id) ? "opacity-60" : ""}`}>
                 <PuntoPrioridad prioridad={a.prioridad} />

@@ -8,7 +8,7 @@
  *  - Los posibles duplicados y las rechazadas NO se suman al gasto registrado.
  *  - Una factura pendiente nunca se cuenta como gasto aprobado.
  */
-import { COCINAS, type EstadoDocumento } from "./cocinas";
+import type { Cocina, EstadoDocumento } from "./cocinas";
 import type { Encargado, Factura } from "./demo-data";
 import { inicioSemana, inicioMes, SEMANA_MS } from "./periodos";
 
@@ -37,8 +37,8 @@ export function indicadores(fs: Factura[]) {
   };
 }
 
-export function gastosPorCocina(fs: Factura[], cocinaIds: string[]) {
-  return COCINAS.filter((c) => cocinaIds.includes(c.id)).map((c) => {
+export function gastosPorCocina(fs: Factura[], cocinas: Cocina[]) {
+  return cocinas.map((c) => {
     const k = indicadores(fs.filter((f) => f.cocinaId === c.id));
     return { cocina: c.nombreCorto, id: c.id, Aprobado: k.aprobado, Pendiente: k.pendiente, Observado: k.observado };
   });
@@ -90,9 +90,9 @@ export function encargadosPendientes(fs: Factura[], encargados: Encargado[], aho
  * Cumplimiento por cocina: % de (encargado activo × semana) con al menos
  * un envío recibido antes del cierre, en las últimas N semanas cerradas.
  */
-export function cumplimientoPorCocina(fs: Factura[], encargados: Encargado[], ahora: number, semanas = 8) {
+export function cumplimientoPorCocina(fs: Factura[], encargados: Encargado[], cocinas: Cocina[], ahora: number, semanas = 8) {
   const fin = inicioSemana(ahora);
-  return COCINAS.map((c) => {
+  return cocinas.map((c) => {
     const encs = encargados.filter((e) => e.cocinaId === c.id && e.activo);
     let ok = 0, total = 0;
     for (let i = 1; i <= semanas; i++) {

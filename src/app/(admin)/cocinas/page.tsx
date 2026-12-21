@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { MapPin, Users, FileText, AlertTriangle } from "lucide-react";
-import { COCINAS } from "@/lib/cocinas";
-import { AHORA_DEMO, ALERTAS, ENCARGADOS, FACTURAS } from "@/lib/demo-data";
+import { Suspense } from "react";
+import { DATOS_DEMO } from "@/lib/demo-data";
+import { supabaseConfigurado } from "@/lib/supabase/config";
+import { cargarDatosDashboard } from "@/lib/datos";
+import { Cargando } from "@/components/sistema/Cargando";
 import { enRango, indicadores } from "@/lib/metricas";
 import { rangoPeriodo } from "@/lib/periodos";
 import { fmtN, fmtRD } from "@/lib/formato";
@@ -9,11 +12,25 @@ import { EncabezadoPagina } from "@/components/ui/Tarjeta";
 
 export const metadata: Metadata = { title: "Cocinas" };
 
+type Datos = typeof DATOS_DEMO;
+
+async function CocinasReales() {
+  return <Rejilla datos={await cargarDatosDashboard()} />;
+}
+
 export default function Cocinas() {
-  const rango = rangoPeriodo("mes", AHORA_DEMO.getTime());
   return (
     <div className="space-y-6">
       <EncabezadoPagina antetitulo="Unidades independientes" titulo="Las seis cocinas" descripcion="Cada cocina tiene su expediente documental, encargados, suplidores y controles propios. Los encargados solo ven la suya." />
+      {supabaseConfigurado ? <Suspense fallback={<Cargando />}><CocinasReales /></Suspense> : <Rejilla datos={DATOS_DEMO} />}
+    </div>
+  );
+}
+
+function Rejilla({ datos }: { datos: Datos }) {
+  const { cocinas: COCINAS, facturas: FACTURAS, encargados: ENCARGADOS, alertas: ALERTAS } = datos;
+  const rango = rangoPeriodo("mes", datos.ahora);
+  return (
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {COCINAS.map((c) => {
           const k = indicadores(enRango(FACTURAS.filter((f) => f.cocinaId === c.id), rango));
@@ -38,12 +55,11 @@ export default function Cocinas() {
                 <div className="bg-white p-4"><dt className="text-[11px] text-suave">Registrado este mes</dt><dd className="num mt-0.5 font-semibold text-noche-800">{fmtRD(k.registrado)}</dd></div>
                 <div className="bg-white p-4"><dt className="text-[11px] text-suave">Aprobado</dt><dd className="num mt-0.5 font-semibold text-verde-600">{fmtRD(k.aprobado)}</dd></div>
                 <div className="bg-white p-4"><dt className="flex items-center gap-1 text-[11px] text-suave"><FileText className="size-3" /> Facturas</dt><dd className="num mt-0.5 font-semibold text-noche-800">{fmtN(k.facturas)}</dd></div>
-                <div className="bg-white p-4"><dt className="flex items-center gap-1 text-[11px] text-suave"><Users className="size-3" /> Encargados</dt><dd className="mt-0.5 truncate text-sm font-medium text-noche-800">{encs.map((e) => e.nombre.split(" ")[0]).join(", ")}</dd></div>
+                <div className="bg-white p-4"><dt className="flex items-center gap-1 text-[11px] text-suave"><Users className="size-3" /> Encargados</dt><dd className="mt-0.5 truncate text-sm font-medium text-noche-800">{encs.length ? encs.map((e) => e.nombre.split(" ")[0]).join(", ") : "Sin asignar"}</dd></div>
               </dl>
             </article>
           );
         })}
       </div>
-    </div>
   );
 }

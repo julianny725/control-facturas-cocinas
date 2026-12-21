@@ -11,7 +11,7 @@ import { fmtRD } from "@/lib/formato";
 type Resultado = { id: string; grupo: string; titulo: string; detalle?: string; href: string; icono: React.ElementType };
 
 /** Búsqueda global por módulo, cocina, suplidor, RNC, NCF o número de factura. Atajo: Ctrl/⌘ + K. */
-export function BusquedaGlobal() {
+export function BusquedaGlobal({ demo }: { demo: boolean }) {
   const [abierta, setAbierta] = useState(false);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
@@ -39,6 +39,7 @@ export function BusquedaGlobal() {
     const mods = TODAS_LAS_RUTAS.filter((r) => !t || r.etiqueta.toLowerCase().includes(t)).slice(0, t ? 5 : 6)
       .map((r) => ({ id: r.href, grupo: "Módulos", titulo: r.etiqueta, href: r.href, icono: r.icono }));
     if (!t) return mods;
+    if (!demo) return mods; // La búsqueda de facturas y suplidores reales se conecta con el archivo digital (Fase 5)
     const cocinas = COCINAS.filter((c) => (c.nombre + c.provincia).toLowerCase().includes(t))
       .map((c) => ({ id: c.id, grupo: "Cocinas", titulo: c.nombre, detalle: c.provincia, href: `/cocinas#${c.id}`, icono: Building2 }));
     const sups = SUPLIDORES.filter((s) => (s.nombre + s.rnc).toLowerCase().includes(t)).slice(0, 4)
@@ -48,7 +49,7 @@ export function BusquedaGlobal() {
           .map((f) => ({ id: f.id, grupo: "Facturas", titulo: `${f.id} · ${f.ncf}`, detalle: `${cocinaPorId(f.cocinaId)?.nombreCorto} · ${fmtRD(f.totalOCR)} · ${f.estado}`, href: "/facturas", icono: FileText }))
       : [];
     return [...mods, ...cocinas, ...sups, ...facs];
-  }, [q]);
+  }, [q, demo]);
 
   const ir = (r: Resultado) => {
     setAbierta(false);

@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { MENU } from "@/lib/navegacion";
 import { ShieldCheck, X } from "lucide-react";
 
-export function Sidebar({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
+export function Sidebar({ abierto, onCerrar, pie }: { abierto: boolean; onCerrar: () => void; pie: React.ReactNode }) {
   const ruta = usePathname();
   return (
     <>
@@ -72,15 +72,7 @@ export function Sidebar({ abierto, onCerrar }: { abierto: boolean; onCerrar: () 
           ))}
         </nav>
 
-        <div className="border-t border-white/10 p-4">
-          <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
-            <div className="grid size-9 place-items-center rounded-full bg-dorado-500 font-semibold text-noche-900">AG</div>
-            <div className="min-w-0 leading-tight">
-              <p className="truncate text-sm font-medium">Administración General</p>
-              <p className="text-[11px] text-white/50">Acceso a las seis cocinas</p>
-            </div>
-          </div>
-        </div>
+        <div className="border-t border-white/10 p-4">{pie}</div>
       </aside>
     </>
   );

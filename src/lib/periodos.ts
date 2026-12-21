@@ -48,3 +48,9 @@ export function rangoAnterior([a, b]: [number, number]): [number, number] {
 }
 
 export const SEMANA_MS = 7 * DIA;
+
+/** Hora actual del servidor (separada para que los componentes no llamen a Date.now() al renderizar). */
+export const ahoraServidor = () => Date.now();
+
+/** Fecha de hoy en República Dominicana (AAAA-MM-DD). */
+export const hoyRD = (t = Date.now()) => new Date(t + OFFSET_RD).toISOString().slice(0, 10);

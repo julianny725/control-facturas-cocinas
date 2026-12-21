@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import { Search, CheckCircle2, MessageSquareText, ArrowUpCircle, Eye } from "lucide-react";
-import { COCINAS, cocinaPorId } from "@/lib/cocinas";
-import { ALERTAS, ENCARGADOS, type Alerta } from "@/lib/demo-data";
+import type { Cocina } from "@/lib/cocinas";
+import type { Alerta, Encargado } from "@/lib/demo-data";
+import { gestionarAlerta } from "@/lib/acciones/alertas";
 import { fmtFecha, fmtHora } from "@/lib/formato";
 import { EncabezadoPagina, Tarjeta } from "@/components/ui/Tarjeta";
 import { InsigniaPrioridad } from "@/components/ui/Insignias";
@@ -26,7 +27,10 @@ const ESTILO_ESTADO: Record<Alerta["estado"], string> = {
   Escalada: "bg-rojo-50 text-rojo-600",
 };
 
-export function CentroAlertas() {
+export function CentroAlertas({ alertas: ALERTAS, cocinas: COCINAS, encargados: ENCARGADOS, demo }: { alertas: Alerta[]; cocinas: Cocina[]; encargados: Encargado[]; demo: boolean }) {
+  const cocinaPorId = useCallback((id: string) => COCINAS.find((c) => c.id === id), [COCINAS]);
+  const [pendiente, iniciar] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [cocina, setCocina] = useState("todas");
   const [prioridad, setPrioridad] = useState("todas");
@@ -42,7 +46,7 @@ export function CentroAlertas() {
     if (estado === "abiertas" && (a.estado === "Resuelta" || a.estado === "Justificada")) return false;
     if (estado !== "abiertas" && estado !== "todas" && a.estado !== estado) return false;
     return true;
-  }), [q, cocina, prioridad, estado]);
+  }), [q, cocina, prioridad, estado, ALERTAS, cocinaPorId]);
 
   const def = accion && ACCIONES.find((x) => x.tipo === accion.tipo)!;
   const sel = "h-10 rounded-xl border border-linea bg-white px-3 text-sm outline-none focus:border-petroleo-400";
@@ -131,9 +135,17 @@ export function CentroAlertas() {
         abierto={!!accion}
         titulo={def ? `${def.etiqueta}: ${accion!.alerta.id}` : ""}
         mensaje={accion ? <>La alerta <strong>{accion.alerta.tipo}</strong> de {cocinaPorId(accion.alerta.cocinaId)?.nombreCorto} pasará a estado <strong>{accion.tipo}</strong>. La acción quedará en el registro de actividad.</> : null}
-        textoConfirmar="Guardar acción"
-        onCancelar={() => setAccion(null)}
-        onConfirmar={() => setAccion(null)}
+        textoConfirmar={pendiente ? "Guardando…" : "Guardar acción"}
+        onCancelar={() => { setAccion(null); setError(null); }}
+        onConfirmar={() => {
+          if (!accion) return;
+          if (def?.requiereMotivo && !motivo.trim()) { setError("Escriba el motivo."); return; }
+          if (demo) { setAccion(null); return; }
+          iniciar(async () => {
+            const r = await gestionarAlerta(accion.alerta.id, accion.tipo, motivo.trim());
+            if (r.ok) { setAccion(null); setError(null); } else setError(r.error);
+          });
+        }}
       >
         {def?.requiereMotivo && (
           <label className="block text-sm">
@@ -141,9 +153,12 @@ export function CentroAlertas() {
             <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border border-linea p-3 text-sm outline-none focus:border-petroleo-400" placeholder="Describe la justificación o la decisión tomada" />
           </label>
         )}
-        <p className="mt-3 rounded-lg bg-dorado-100 px-3 py-2 text-xs text-dorado-600">
-          Fase 1: el registro permanente de esta acción se activa al conectar la base de datos en la Fase 2. Por ahora no se guarda nada.
-        </p>
+        {error && <p role="alert" className="mt-3 rounded-lg bg-rojo-50 px-3 py-2 text-xs text-rojo-600">{error}</p>}
+        {demo && (
+          <p className="mt-3 rounded-lg bg-dorado-100 px-3 py-2 text-xs text-dorado-600">
+            Modo demostración: esta acción no se guarda. Al conectar Supabase queda en el historial permanente.
+          </p>
+        )}
       </DialogoConfirmacion>
     </div>
   );

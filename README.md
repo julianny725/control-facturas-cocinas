@@ -16,8 +16,8 @@ npm run build && npm start   # versión de producción
 
 | Fase | Alcance | Estado |
 |---|---|---|
-| 1 | Diseño general, identidad visual y dashboard | **Terminada** (con datos de demostración) |
-| 2 | Base de datos, empresas, cocinas, usuarios y permisos | Pendiente: requiere proyecto Supabase |
+| 1 | Diseño general, identidad visual y dashboard | **Terminada** |
+| 2 | Base de datos, empresas, cocinas, usuarios y permisos | **Terminada en código y probada en PostgreSQL local**; falta conectar el proyecto Supabase real |
 | 3–14 | Ver instrucción maestra | Pendientes |
 
 ### Fase 1: qué incluye
@@ -52,6 +52,46 @@ Mientras no exista la base de datos, `src/lib/demo-data.ts` genera datos fictici
 (suplidores marcados “(demo)”, RNC y NCF inventados). Un aviso visible en todas las
 pantallas lo indica. Las acciones del centro de alertas **no se guardan** todavía y el
 diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabase.
+
+### Fase 2: qué incluye
+
+- **Migraciones** en `supabase/migrations/`: las 21 tablas pedidas más tablas de apoyo
+  (`rol_permisos`, `usuario_permisos`, `usuario_cocinas`, `enlaces_acceso`), con relaciones y datos iniciales
+  (las seis cocinas, sus empresas, roles, permisos, categorías y calendario de corte).
+  Los RNC de las empresas **no** se cargan: los registra administración en Configuración.
+- **RLS en todas las tablas**: un encargado solo ve su cocina, sus envíos y sus documentos; no ve alertas,
+  proveedores ni el registro de actividad. El personal ve las cocinas que su permiso le permite.
+- **Regla fundamental en la base de datos** (no solo en la interfaz):
+  - Documentos, facturas, envíos y notas de crédito no se pueden borrar; el archivo original no se puede sustituir.
+  - La fecha de recepción la fija el servidor.
+  - El estado de una factura solo cambia con `decidir_factura()`, que exige permiso, motivo y deja registro en `aprobaciones`.
+  - `actividad` guarda quién, cuándo, cocina, motivo, estado anterior y nuevo; es inalterable y está encadenada con hashes.
+  - Un período cerrado no se puede reabrir ni modificar sus facturas sin autorización expresa.
+- **Almacenamiento privado** (`documentos`, `expedientes`) sin políticas de borrado ni sustitución.
+- **App conectada**: inicio de sesión (`/ingresar`), protección del panel, módulo **Encargados y accesos**
+  (alta, edición, activar/desactivar, enlace personal con expiración y revocación, copiar, enviar por WhatsApp
+  Web/app o compartir), entrada del encargado por su enlace (`/acceso/<token>`), **Configuración**
+  (empresas y RNC, entidades autorizadas por cocina con excepciones, corte semanal, usuarios, permisos por rol
+  y ajustes individuales) y **Centro de alertas** con acciones guardadas en el historial.
+- Sin las variables de Supabase la app funciona en **modo demostración** (avisado en pantalla) y los módulos
+  que necesitan datos reales muestran qué falta configurar.
+
+### Pruebas de la base de datos
+
+```bash
+sudo -u postgres ./supabase/tests/ejecutar.sh
+```
+
+41 pruebas: aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
+aprobación con evidencia, permisos por rol e individuales, historial inalterable, períodos cerrados y alertas.
+
+### Activar Supabase
+
+1. Crear el proyecto en supabase.com.
+2. Aplicar las migraciones en orden (SQL Editor o `supabase db push`).
+3. Crear el primer administrador: en Authentication → Users crear el usuario con correo y contraseña, y luego en el SQL Editor:
+   `insert into usuarios (id, nombre_completo, correo, rol_id) values ('<id del usuario>', 'Nombre', 'correo', 'administrador_general');`
+4. Copiar `.env.example` como `.env.local` (o configurar las variables en el hosting) y volver a compilar.
 
 ## Credenciales e integraciones pendientes
 

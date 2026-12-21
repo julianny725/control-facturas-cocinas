@@ -6,8 +6,8 @@ import {
   FileText, Files, Wallet, CheckCircle2, Clock, Eye, Copy, CalendarX2, UserCheck, UserX, Building2,
   Printer, ArrowRight, Filter, RotateCcw, Send, ScanText, Sparkles, ShieldCheck, Inbox,
 } from "lucide-react";
-import { COCINAS, cocinaPorId } from "@/lib/cocinas";
-import { ACTIVIDAD, ALERTAS, AHORA_DEMO, ENCARGADOS, FACTURAS, HISTORIAL_PRECIOS, PRODUCTOS_PRECIO, type Actividad } from "@/lib/demo-data";
+import type { Cocina } from "@/lib/cocinas";
+import { PRODUCTOS_PRECIO, type Actividad, type Alerta, type Encargado, type Factura } from "@/lib/demo-data";
 import { PERIODOS, rangoAnterior, rangoPeriodo, type ClavePeriodo } from "@/lib/periodos";
 import {
   cumplimientoPorCocina, encargadosPendientes, enRango, gastosPorCategoria, gastosPorCocina, indicadores, serieMensual, serieSemanal,
@@ -18,7 +18,15 @@ import { InsigniaPrioridad } from "@/components/ui/Insignias";
 import { KpiTarjeta } from "./KpiTarjeta";
 import { GraficoCategorias, GraficoCocinas, GraficoMensual, GraficoPrecios, GraficoSemanal } from "./Graficos";
 
-const AHORA = AHORA_DEMO.getTime();
+export type DatosDashboard = {
+  ahora: number;
+  cocinas: Cocina[];
+  facturas: Factura[];
+  encargados: Encargado[];
+  alertas: Alerta[];
+  actividad: Actividad[];
+  historialPrecios: Record<string, number | string>[];
+};
 const var_ = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
 
 const ICONO_ACT: Record<Actividad["tipo"], { i: React.ElementType; c: string }> = {
@@ -46,7 +54,9 @@ function Selector({ etiqueta, valor, onCambio, opciones }: { etiqueta: string; v
   );
 }
 
-export function Dashboard() {
+export function Dashboard({ datos }: { datos: DatosDashboard }) {
+  const { ahora: AHORA, cocinas: COCINAS, facturas: FACTURAS, encargados: ENCARGADOS, alertas: ALERTAS, actividad: ACTIVIDAD, historialPrecios: HISTORIAL_PRECIOS } = datos;
+  const cocinaPorId = (id: string) => COCINAS.find((c) => c.id === id);
   const [periodo, setPeriodo] = useState<ClavePeriodo>("mes");
   const [cocina, setCocina] = useState("todas");
   const [encargado, setEncargado] = useState("todos");
@@ -66,7 +76,7 @@ export function Dashboard() {
     const cocinasCompletas = COCINAS.filter((c) => cocinaIds.includes(c.id)).filter((c) =>
       encargadosPendientes(FACTURAS, ENCARGADOS.filter((e) => e.cocinaId === c.id), AHORA).length === 0).length;
 
-    const precios = HISTORIAL_PRECIOS.map((fila) => {
+    const precios = HISTORIAL_PRECIOS.length === 0 ? [] : HISTORIAL_PRECIOS.map((fila) => {
       const out: Record<string, number | string> = { semana: fila.semana };
       for (const p of PRODUCTOS_PRECIO) out[p.id] = ((fila as Record<string, number | string>)[p.id] as number) / ((HISTORIAL_PRECIOS[0] as Record<string, number | string>)[p.id] as number) * 100;
       return out;
@@ -75,16 +85,16 @@ export function Dashboard() {
     return {
       k, kp, pendientes, cocinasCompletas, precios,
       activos: encs.filter((e) => e.activo).length,
-      porCocina: gastosPorCocina(actual, cocinaIds),
+      porCocina: gastosPorCocina(actual, COCINAS.filter((c) => cocinaIds.includes(c.id))),
       porCategoria: gastosPorCategoria(actual),
       semanal: serieSemanal(base, AHORA),
       mensual: serieMensual(base, AHORA),
-      cumplimiento: cumplimientoPorCocina(FACTURAS, ENCARGADOS, AHORA).filter((c) => cocinaIds.includes(c.id)),
+      cumplimiento: cumplimientoPorCocina(FACTURAS, ENCARGADOS, COCINAS, AHORA).filter((c) => cocinaIds.includes(c.id)),
       alertas: ALERTAS.filter((a) => a.estado === "Nueva" && cocinaIds.includes(a.cocinaId) && a.prioridad !== "Baja").slice(0, 5),
-      actividad: ACTIVIDAD.filter((a) => cocinaIds.includes(a.cocinaId)).slice(0, 7),
+      actividad: ACTIVIDAD.filter((a) => (cocina === "todas" && !a.cocinaId) || cocinaIds.includes(a.cocinaId)).slice(0, 7),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [periodo, cocina, encargado]);
+  }, [periodo, cocina, encargado, datos]);
 
   const etiquetaPeriodo = PERIODOS.find((p) => p.clave === periodo)!.etiqueta.toLowerCase();
   const hayFiltros = periodo !== "mes" || cocina !== "todas" || encargado !== "todos";
@@ -182,6 +192,7 @@ export function Dashboard() {
           {d.porCategoria.length ? <GraficoCategorias datos={d.porCategoria} /> : <p className="py-10 text-center text-sm text-suave">Sin facturas en el período.</p>}
         </Tarjeta>
         <Tarjeta className="xl:col-span-3" titulo="Evolución de precios" subtitulo="Índice de precio unitario (base 100 = hace 15 semanas) · productos de referencia">
+          {d.precios.length === 0 ? <p className="py-16 text-center text-sm text-suave">Aún no hay historial de precios. Se llena automáticamente al procesar facturas (Fase 8).</p> : <>
           <GraficoPrecios datos={d.precios} series={SERIES_PRECIO} />
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {SERIES_PRECIO.map((s) => {
@@ -193,7 +204,7 @@ export function Dashboard() {
                 </div>
               );
             })}
-          </div>
+          </div></>}
         </Tarjeta>
       </div>
 

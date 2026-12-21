@@ -47,3 +47,18 @@ export const SEMAFORO_POR_ESTADO: Record<EstadoDocumento, Semaforo> = {
   "RNC no coincide": "rojo",
   Rechazada: "rojo",
 };
+
+/** Correspondencia entre los valores de la base de datos y las etiquetas visibles. */
+export const ESTADO_DESDE_BD: Record<string, EstadoDocumento> = {
+  aprobada: "Aprobada",
+  pendiente_revision: "Pendiente de revisión",
+  rnc_no_coincide: "RNC no coincide",
+  fuera_del_corte: "Fuera del corte",
+  posible_duplicado: "Posible duplicado",
+  documento_ilegible: "Documento ilegible",
+  datos_incompletos: "Datos incompletos",
+  rechazada: "Rechazada",
+};
+
+/** Color estable por código de cocina (paleta validada para daltonismo). */
+export const colorCocina = (codigo: string) => COCINAS.find((c) => c.codigo === codigo)?.color ?? "#5b6b7c";

@@ -37,7 +37,7 @@ export type Factura = {
   encargadoId: string;
   suplidorId: string;
   ncf: string;
-  categoria: (typeof CATEGORIAS_GASTO)[number];
+  categoria: string;
   totalOCR: number;
   totalAprobado: number | null;
   estado: EstadoDocumento;
@@ -219,3 +219,14 @@ export const ACTIVIDAD: Actividad[] = Array.from({ length: 14 }, (_, i) => {
     tipo: p.tipo,
   };
 });
+
+/** Paquete completo de datos de demostración para el dashboard. */
+export const DATOS_DEMO = {
+  ahora: AHORA_DEMO.getTime(),
+  cocinas: COCINAS,
+  facturas: FACTURAS,
+  encargados: ENCARGADOS,
+  alertas: ALERTAS,
+  actividad: ACTIVIDAD,
+  historialPrecios: HISTORIAL_PRECIOS as Record<string, number | string>[],
+};

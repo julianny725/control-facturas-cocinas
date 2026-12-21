@@ -34,7 +34,7 @@ export const MENU: GrupoMenu[] = [
       { href: "/suplidores", etiqueta: "Suplidores", icono: Truck, fase: 8 },
       { href: "/precios", etiqueta: "Inteligencia de precios", icono: TrendingUp, fase: 8 },
       { href: "/gastos", etiqueta: "Gastos y estadísticas", icono: Wallet, fase: 12 },
-      { href: "/cortes", etiqueta: "Cortes semanales", icono: CalendarClock, fase: 2 },
+      { href: "/cortes", etiqueta: "Cortes semanales", icono: CalendarClock, fase: 13 },
       { href: "/cumplimiento", etiqueta: "Cumplimiento", icono: BadgeCheck, fase: 10 },
     ],
   },
@@ -42,9 +42,9 @@ export const MENU: GrupoMenu[] = [
     titulo: "Administración",
     items: [
       { href: "/asistente", etiqueta: "Asistente IA", icono: Bot, fase: 11 },
-      { href: "/encargados", etiqueta: "Encargados y accesos", icono: Users, fase: 2 },
+      { href: "/encargados", etiqueta: "Encargados y accesos", icono: Users },
       { href: "/actividad", etiqueta: "Registro de actividad", icono: History, fase: 10 },
-      { href: "/configuracion", etiqueta: "Configuración", icono: Settings, fase: 2 },
+      { href: "/configuracion", etiqueta: "Configuración", icono: Settings },
     ],
   },
 ];
