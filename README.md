@@ -23,7 +23,8 @@ npm run build && npm start   # versión de producción
 | 5 | Almacenamiento y archivo automático | **Terminada en código** |
 | 6 | OCR: lectura de facturas con Claude y corrección manual | **Terminada en código**; la lectura real requiere `ANTHROPIC_API_KEY` y Supabase |
 | 7 | Auditoría de RNC, fechas, NCF y duplicados | **Terminada en código** |
-| 8–14 | Ver instrucción maestra | Pendientes |
+| 8 | Suplidores e inteligencia de precios | **Terminada en código** |
+| 9–14 | Ver instrucción maestra | Pendientes |
 
 ### Fase 1: qué incluye
 
@@ -139,13 +140,24 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
 - Pantalla **Auditoría inteligente** (`/auditoria`): conteo por semáforo y por tipo de hallazgo, filtros y «volver a auditar».
   La ficha de cada factura muestra su auditoría.
 
+### Fase 8: qué incluye
+
+- **Suplidores** (`/suplidores`): todos los que aparecen en las facturas, registrados o no, con facturas, aprobado,
+  en revisión, cocinas y última compra. Registrar uno enlaza sus facturas por RNC. Aviso si el RNC no cumple el dígito verificador.
+- **Dígito verificador de RNC y cédula** (algoritmo público de la DGII) también en la auditoría: detecta lecturas erróneas;
+  no confirma que el contribuyente exista.
+- **Inteligencia de precios** (`/precios`): catálogo de productos de referencia con su unidad y alias. Al **aprobar** una factura,
+  cada renglón que coincide con un producto y viene en la misma unidad se guarda en el historial (no se convierten unidades).
+  Alertas: aumento sobre el promedio de 60 días (umbral configurable, 10 %) y precio mayor al pagado por otra cocina en 30 días (15 %).
+  Gráfico por cocina, más bajo y más alto, y tabla con enlace a cada factura.
+
 ### Pruebas de la base de datos
 
 ```bash
 sudo -u postgres ./supabase/tests/ejecutar.sh
 ```
 
-112 pruebas: auditoría (RNC autorizado, duplicados, fechas, re-auditoría tras corrección), lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
+128 pruebas: precios y suplidores, dígito verificador, auditoría (RNC autorizado, duplicados, fechas, re-auditoría tras corrección), lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
 aprobación con evidencia, permisos por rol e individuales, historial inalterable, períodos cerrados y alertas.
 
 ### Activar Supabase

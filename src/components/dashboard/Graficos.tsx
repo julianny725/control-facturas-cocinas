@@ -108,3 +108,22 @@ export function GraficoPrecios({ datos, series }: { datos: Record<string, number
     </ResponsiveContainer>
   );
 }
+
+/** Precio unitario pagado por cada cocina a lo largo del tiempo (un punto por compra aprobada). */
+export function GraficoPrecioCocinas({ datos, series, unidad }: { datos: Record<string, number | string | null>[]; series: { id: string; nombre: string; color: string }[]; unidad: string }) {
+  return (
+    <ResponsiveContainer width="100%" height={280}>
+      <LineChart data={datos} margin={{ left: 0, right: 12, top: 8 }}>
+        <CartesianGrid vertical={false} stroke={REJILLA} />
+        <XAxis dataKey="fecha" tick={EJE} axisLine={false} tickLine={false} />
+        <YAxis tick={EJE} axisLine={false} tickLine={false} width={72} domain={["auto", "auto"]} tickFormatter={(v) => `RD$${Number(v).toFixed(0)}`} />
+        <Tooltip content={<Globo formato={(n) => `RD$${n.toFixed(2)}/${unidad}`} />} cursor={{ stroke: "#93c5cf", strokeDasharray: "3 3" }} />
+        {series.length > 1 && <Legend iconType="plainline" formatter={LeyendaTexto} />}
+        {series.map((s) => (
+          <Line isAnimationActive={false} connectNulls key={s.id} type="linear" dataKey={s.id} name={s.nombre} stroke={s.color} strokeWidth={2}
+            dot={{ r: 4, strokeWidth: 2, stroke: "#fff", fill: s.color }} activeDot={{ r: 6, strokeWidth: 2, stroke: "#fff" }} />
+        ))}
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}

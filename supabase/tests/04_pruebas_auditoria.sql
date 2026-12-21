@@ -3,8 +3,8 @@
 set client_min_messages = notice;
 reset role;
 
-update empresas set rnc = '130000001' where razon_social = 'Soy de Villa';
-update empresas set rnc = '130000002' where razon_social = 'Grupo Verneti';
+update empresas set rnc = '130000018' where razon_social = 'Soy de Villa';
+update empresas set rnc = '130000026' where razon_social = 'Grupo Verneti';
 
 -- Seis documentos y facturas de prueba (como servidor)
 insert into documentos (id, envio_id, cocina_id, ruta_storage, nombre_original, tipo_mime, tamano_bytes, sha256)
@@ -25,12 +25,12 @@ create function pruebas.ultima(f uuid) returns auditorias_ia language sql as $$
   select * from auditorias_ia where factura_id = f order by creado_en desc limit 1
 $$;
 
-select pruebas.ok(pruebas.factura(1, '101000099', '130000001', 'B0100000500', current_date, 1180) is not null, 'Factura de prueba');
-select pruebas.ok(pruebas.factura(2, '101000098', '130000002', 'B0100000600', current_date, 500) is not null, 'Factura de prueba');
-select pruebas.ok(pruebas.factura(3, '101000099', '130000001', 'B0100000500', current_date, 999) is not null, 'Factura de prueba');
-select pruebas.ok(pruebas.factura(4, '101000097', '130000001', 'B0100000700', current_date + 5, 300) is not null, 'Factura de prueba');
-select pruebas.ok(pruebas.factura(5, '130000001', '130000001', 'B0200000800', current_date, 200) is not null, 'Factura de prueba');
-select pruebas.ok(pruebas.factura(6, '101000096', null, null, current_date - 90, null) is not null, 'Factura de prueba');
+select pruebas.ok(pruebas.factura(1, '101000092', '130000018', 'B0100000500', current_date, 1180) is not null, 'Factura de prueba');
+select pruebas.ok(pruebas.factura(2, '101000082', '130000026', 'B0100000600', current_date, 500) is not null, 'Factura de prueba');
+select pruebas.ok(pruebas.factura(3, '101000092', '130000018', 'B0100000500', current_date, 999) is not null, 'Factura de prueba');
+select pruebas.ok(pruebas.factura(4, '101000074', '130000018', 'B0100000700', current_date + 5, 300) is not null, 'Factura de prueba');
+select pruebas.ok(pruebas.factura(5, '130000018', '130000018', 'B0200000800', current_date, 200) is not null, 'Factura de prueba');
+select pruebas.ok(pruebas.factura(6, '101000066', null, null, current_date - 90, null) is not null, 'Factura de prueba');
 select pruebas.ok(bool_and(app.auditar_factura(id) is not null), 'Se auditan las seis facturas') from (select id from facturas where id::text like '80000000-0000-0000-0000-0000000000d%' order by id) x;
 
 select pruebas.ok((pruebas.ultima('80000000-0000-0000-0000-0000000000d1')).semaforo = 'verde' and (pruebas.ultima('80000000-0000-0000-0000-0000000000d1')).estado_sugerido = 'aprobada', 'Factura correcta: semáforo verde y se recomienda aprobar');
@@ -51,7 +51,7 @@ select pruebas.ok((select count(*) from alertas where factura_id = '80000000-000
 update empresas set rnc = null where razon_social = 'Soy de Villa';
 select pruebas.ok(app.auditar_factura('80000000-0000-0000-0000-0000000000d1') is not null, 'Re-auditoría');
 select pruebas.ok('rnc_empresa_sin_configurar' = any(pruebas.codigos('80000000-0000-0000-0000-0000000000d1')) and (pruebas.ultima('80000000-0000-0000-0000-0000000000d1')).estado_sugerido = 'pendiente_revision', 'Sin RNC de la empresa no se recomienda aprobar');
-update empresas set rnc = '130000001' where razon_social = 'Soy de Villa';
+update empresas set rnc = '130000018' where razon_social = 'Soy de Villa';
 
 set role authenticated;
 select pruebas.como('00000000-0000-0000-0000-00000000000a');

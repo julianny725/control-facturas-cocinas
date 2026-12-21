@@ -31,8 +31,8 @@ export const MENU: GrupoMenu[] = [
   {
     titulo: "Control",
     items: [
-      { href: "/suplidores", etiqueta: "Suplidores", icono: Truck, fase: 8 },
-      { href: "/precios", etiqueta: "Inteligencia de precios", icono: TrendingUp, fase: 8 },
+      { href: "/suplidores", etiqueta: "Suplidores", icono: Truck },
+      { href: "/precios", etiqueta: "Inteligencia de precios", icono: TrendingUp },
       { href: "/gastos", etiqueta: "Gastos y estadísticas", icono: Wallet, fase: 12 },
       { href: "/cortes", etiqueta: "Cortes semanales", icono: CalendarClock, fase: 13 },
       { href: "/cumplimiento", etiqueta: "Cumplimiento", icono: BadgeCheck, fase: 10 },
