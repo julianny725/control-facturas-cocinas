@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Building2, Radio, ScanText, ShieldCheck, TrendingUp, Truck,
   Users, CalendarClock, BadgeCheck, Bot, Archive, Wallet, FileStack, Bell,
-  History, Settings, ReceiptText,
+  History, Settings, ReceiptText, MessageCircle,
 } from "lucide-react";
 
 export type ItemMenu = { href: string; etiqueta: string; icono: LucideIcon; fase?: number };
@@ -43,6 +43,7 @@ export const MENU: GrupoMenu[] = [
     items: [
       { href: "/asistente", etiqueta: "Asistente IA", icono: Bot, fase: 11 },
       { href: "/encargados", etiqueta: "Encargados y accesos", icono: Users },
+      { href: "/notificaciones", etiqueta: "WhatsApp y correo", icono: MessageCircle },
       { href: "/actividad", etiqueta: "Registro de actividad", icono: History, fase: 10 },
       { href: "/configuracion", etiqueta: "Configuración", icono: Settings },
     ],

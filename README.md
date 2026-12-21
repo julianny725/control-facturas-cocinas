@@ -24,7 +24,8 @@ npm run build && npm start   # versión de producción
 | 6 | OCR: lectura de facturas con Claude y corrección manual | **Terminada en código**; la lectura real requiere `ANTHROPIC_API_KEY` y Supabase |
 | 7 | Auditoría de RNC, fechas, NCF y duplicados | **Terminada en código** |
 | 8 | Suplidores e inteligencia de precios | **Terminada en código** |
-| 9–14 | Ver instrucción maestra | Pendientes |
+| 9 | WhatsApp y correo | **Terminada en código**; el envío real requiere las credenciales de Meta y de Resend |
+| 10–14 | Ver instrucción maestra | Pendientes |
 
 ### Fase 1: qué incluye
 
@@ -151,13 +152,25 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
   Alertas: aumento sobre el promedio de 60 días (umbral configurable, 10 %) y precio mayor al pagado por otra cocina en 30 días (15 %).
   Gráfico por cocina, más bajo y más alto, y tabla con enlace a cada factura.
 
+### Fase 9: qué incluye
+
+- **Fotos por WhatsApp** (`/api/whatsapp`): el encargado envía la foto o el PDF al número de la empresa. Se verifica la firma de Meta,
+  se identifica al encargado por su número (solo si está activo y el número no es compartido), se valida el archivo por su contenido,
+  se guarda como documento original con su huella, se agrupa en un envío (fotos en 15 minutos = un envío), se lee con IA y se responde con un acuse.
+  Los reintentos de Meta no duplican nada.
+- **Avisos**: corrección solicitada por administración (WhatsApp y correo del encargado), recordatorio a cocinas sin envío 24 h antes del cierre,
+  y resumen por correo de alertas de prioridad alta. Fuera de la ventana de 24 h, WhatsApp exige plantillas aprobadas por Meta.
+- **Registro real**: cada aviso queda con su resultado (enviada, entregada, falló, sin configurar). Nada se marca enviado sin el identificador
+  que devuelve el proveedor. Pantalla **WhatsApp y correo** (`/notificaciones`) con el estado de cada credencial, destinatarios e historial.
+- Tarea programada cada hora: `GET /api/notificaciones` con `Authorization: Bearer CRON_SECRET`.
+
 ### Pruebas de la base de datos
 
 ```bash
 sudo -u postgres ./supabase/tests/ejecutar.sh
 ```
 
-128 pruebas: precios y suplidores, dígito verificador, auditoría (RNC autorizado, duplicados, fechas, re-auditoría tras corrección), lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
+146 pruebas: WhatsApp y correo (identificación por número, sin duplicados, registro inalterable), precios y suplidores, dígito verificador, auditoría (RNC autorizado, duplicados, fechas, re-auditoría tras corrección), lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
 aprobación con evidencia, permisos por rol e individuales, historial inalterable, períodos cerrados y alertas.
 
 ### Activar Supabase

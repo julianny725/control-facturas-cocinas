@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { avisarCorreccion } from "@/lib/notificaciones/enviar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
 import { procesarDocumento, procesarPendientes } from "@/lib/ocr/procesar";
@@ -90,8 +92,10 @@ export async function pedirNuevaFoto(facturaId: string, texto: string): Promise<
   const { data: f } = await supabase.from("facturas").select("id, cocina_id, documento_id, documentos(envios(encargado_id))").eq("id", facturaId).maybeSingle();
   const enc = (f?.documentos as unknown as { envios: { encargado_id: string } | null } | null)?.envios?.encargado_id;
   if (!f || !enc) return { ok: false, error: "Factura no encontrada." };
-  const { error } = await supabase.from("observaciones").insert({ cocina_id: f.cocina_id, encargado_id: enc, documento_id: f.documento_id, factura_id: f.id, texto: texto.trim(), solicita_correccion: true });
-  if (error) return { ok: false, error: error.message };
+  const { data: obs, error } = await supabase.from("observaciones").insert({ cocina_id: f.cocina_id, encargado_id: enc, documento_id: f.documento_id, factura_id: f.id, texto: texto.trim(), solicita_correccion: true }).select("id").single();
+  if (error || !obs) return { ok: false, error: error?.message ?? "No se pudo registrar la solicitud." };
+  // El aviso por WhatsApp/correo sale después de responder; queda registrado en Notificaciones con su resultado real.
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) after(() => avisarCorreccion(obs.id).then(() => undefined, (e) => console.error("Aviso de corrección", obs.id, e)));
   revalidatePath(`/facturas/${facturaId}`);
   return { ok: true, datos: null };
 }
