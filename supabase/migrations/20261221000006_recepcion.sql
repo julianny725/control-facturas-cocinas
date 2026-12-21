@@ -12,7 +12,7 @@ $$;
 /** Devuelve (y crea si hace falta) el período semanal general que contiene el momento indicado. */
 create or replace function public.periodo_actual(p_momento timestamptz default now())
 returns public.periodos_semanales
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   c jsonb := coalesce((select valor from public.configuraciones where clave = 'corte_semanal'), '{}'::jsonb);
   zona text := coalesce(c->>'zona_horaria', 'America/Santo_Domingo');
@@ -45,7 +45,7 @@ grant execute on function public.periodo_actual(timestamptz) to authenticated;
 
 -- Cada envío se asigna al período vigente y se marca si llegó después del cierre
 create or replace function app.tg_envio_periodo() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare p public.periodos_semanales;
 begin
   if new.periodo_id is null then

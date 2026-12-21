@@ -43,7 +43,7 @@ create policy leer on public.lecturas_ocr for select to authenticated
 -- Reserva un documento para leerlo. Devuelve null si ya tiene factura, si otra
 -- lectura está en curso o si se agotaron los intentos automáticos.
 create or replace function public.reservar_lectura(p_documento uuid, p_motor text, p_usuario uuid default null, p_max_intentos int default 3)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns uuid language plpgsql security definer set search_path = public, extensions as $$
 declare d public.documentos; n int; nuevo uuid;
 begin
   select * into d from public.documentos where id = p_documento;
@@ -98,7 +98,7 @@ $$;
 -- p_campos: {"ncf": "B0100000123", "total_ocr": 1500.00, ...}
 -- p_lineas: [{"linea": 1, "cantidad": 2, ...}, {"linea": 7, "descripcion": "nueva", ...}]
 create or replace function public.corregir_factura(p_factura uuid, p_campos jsonb, p_lineas jsonb, p_motivo text)
-returns integer language plpgsql security definer set search_path = public as $$
+returns integer language plpgsql security definer set search_path = public, extensions as $$
 declare
   f public.facturas;
   campos_texto constant text[] := array['nombre_proveedor','razon_social_proveedor','rnc_proveedor','razon_social_comprador','rnc_comprador','ncf','numero_factura','tipo_comprobante'];

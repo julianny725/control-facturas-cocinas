@@ -4,7 +4,7 @@
 
 -- Cambiar el estado de una alerta (revisar, justificar, resolver, escalar) dejando el motivo en el historial
 create or replace function public.gestionar_alerta(p_alerta uuid, p_estado app.estado_alerta, p_motivo text default null)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare a public.alertas;
 begin
   select * into a from public.alertas where id = p_alerta for update;

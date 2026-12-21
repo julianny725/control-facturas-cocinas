@@ -4,12 +4,12 @@
 
 -- ---------- Funciones de contexto (security definer: leen tablas sin RLS) ----------
 create or replace function app.rol_actual() returns text
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select rol_id from public.usuarios where id = auth.uid() and activo
 $$;
 
 create or replace function app.tiene_permiso(p text) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select coalesce(
     (select up.concedido from public.usuario_permisos up where up.usuario_id = auth.uid() and up.permiso_id = p),
     exists (
@@ -21,19 +21,19 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function app.es_personal_administrativo() returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select coalesce(app.rol_actual() in ('administrador_general', 'auditor', 'asistente_administrativo'), false)
 $$;
 
 create or replace function app.encargado_actual() returns uuid
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select e.id from public.encargados e
   join public.usuarios u on u.id = e.usuario_id
   where e.usuario_id = auth.uid() and e.estado_acceso = 'activo' and u.activo
 $$;
 
 create or replace function app.puede_ver_cocina(c uuid) returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public, extensions as $$
   select case
     when app.rol_actual() = 'encargado_cocina' then exists (
       select 1 from public.encargados e
@@ -50,7 +50,7 @@ create or replace function app.registrar_actividad(
   p_accion text, p_entidad text, p_entidad_id text, p_cocina uuid,
   p_anterior jsonb, p_nuevo jsonb, p_motivo text default null
 ) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_prev text;
   v_ahora timestamptz := clock_timestamp();
@@ -66,7 +66,7 @@ begin
 end $$;
 
 create or replace function app.tg_auditar() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_cocina uuid;
   v_fila jsonb := to_jsonb(coalesce(new, old));
@@ -141,7 +141,7 @@ create trigger recepcion_servidor before insert or update on public.envios for e
 
 -- ---------- Períodos cerrados ----------
 create or replace function app.tg_periodo_cerrado() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare v_estado app.estado_periodo;
 begin
   select estado into v_estado from public.periodos_semanales where id = coalesce(old.periodo_id, new.periodo_id);
@@ -169,7 +169,7 @@ create trigger sin_borrado before delete on public.periodos_semanales for each r
 create or replace function public.decidir_factura(
   p_factura uuid, p_estado app.estado_documento, p_total_aprobado numeric default null, p_motivo text default null
 ) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare f public.facturas;
 begin
   select * into f from public.facturas where id = p_factura for update;
