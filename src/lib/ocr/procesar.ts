@@ -52,6 +52,9 @@ async function crearFactura(admin: Admin, doc: DocumentoProceso, valores: Record
     const { error: e2 } = await admin.from("detalle_facturas").insert(lineas.map((x) => ({ factura_id: f.id, ...x })));
     if (e2) throw new Error(e2.message);
   }
+  // Fase 7: reglas de RNC, fechas, NCF y duplicados. Es una recomendación; no cambia el estado.
+  const { error: e3 } = await admin.rpc("auditar_factura_servidor", { p_factura: f.id });
+  if (e3) console.error("Auditoría de", f.codigo, e3.message);
   return f;
 }
 

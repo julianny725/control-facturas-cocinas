@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Boton, Tarjeta } from "@/components/ui/Tarjeta";
 import { InsigniaEstado } from "@/components/ui/Insignias";
+import { TarjetaAuditoria } from "@/components/auditoria/TarjetaAuditoria";
 import { ESTADO_DESDE_BD } from "@/lib/cocinas";
 import { fmtFecha, fmtHora, fmtRD2, leerMonto } from "@/lib/formato";
 import { corregirFactura, decidirFactura, pedirNuevaFoto, type LineaCorregida } from "@/lib/acciones/facturas";
@@ -165,6 +166,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
         <div className="xl:sticky xl:top-4 xl:self-start"><Visor doc={f.documento} /></div>
 
         <div className="space-y-5">
+          {!demo && <TarjetaAuditoria facturaId={f.id} auditoria={f.auditoria} puedeAuditar={f.permisos.revisar} decidida={decidida} />}
           {(avisos.length > 0 || f.ocr.observaciones.length > 0 || f.ocr.duplicadoDe || f.reemplazaA || f.reemplazadaPor) && (
             <div className="space-y-2 rounded-2xl border border-coral-500/30 bg-coral-50/60 p-4 text-sm">
               {avisos.map((a, i) => <p key={i} className="flex gap-2 text-noche-800"><CircleAlert className="mt-0.5 size-4 shrink-0 text-coral-600" />{a}</p>)}

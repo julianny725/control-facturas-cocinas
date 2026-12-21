@@ -33,6 +33,11 @@ export type LineaDetalle = {
   precio_unitario: number | null; subtotal: number | null; itbis: number | null; descuento: number | null; anulada: boolean; confianza: number | null;
 };
 
+export type Hallazgo = { codigo: string; gravedad: "alta" | "media" | "baja" | "ok"; grupo: "rnc" | "fecha" | "ncf" | "duplicado" | "monto"; mensaje: string; relacionada?: string };
+export type Auditoria = { semaforo: "verde" | "amarillo" | "rojo"; sugerido: string; hallazgos: Hallazgo[]; explicacion: string | null; fecha: string };
+
+export const GRUPO_HALLAZGO: Record<Hallazgo["grupo"], string> = { rnc: "RNC", fecha: "Fechas", ncf: "NCF", duplicado: "Duplicados", monto: "Montos" };
+
 export type DetalleFactura = {
   id: string;
   codigo: string;
@@ -64,6 +69,7 @@ export type DetalleFactura = {
   reemplazaA: { id: string; codigo: string } | null;
   reemplazadaPor: { id: string; codigo: string } | null;
   categorias: { id: string; nombre: string }[];
+  auditoria: Auditoria | null;
   permisos: { corregir: boolean; revisar: boolean; aprobar: boolean; procesar: boolean };
 };
 

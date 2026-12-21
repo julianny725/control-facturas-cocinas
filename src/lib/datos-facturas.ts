@@ -2,7 +2,7 @@ import "server-only";
 import { crearClienteServidor } from "./supabase/server";
 import { cargarCocinas } from "./datos";
 import { obtenerSesion } from "./sesion";
-import type { DetalleFactura, DocumentoSinFactura, FilaFactura, LineaDetalle } from "./tipos-facturas";
+import type { Auditoria, DetalleFactura, DocumentoSinFactura, FilaFactura, LineaDetalle } from "./tipos-facturas";
 
 type Uno<T> = T | null;
 const nombre = (u: unknown) => (u as Uno<{ nombre_completo: string }>)?.nombre_completo ?? "Usuario del sistema";
@@ -51,7 +51,7 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
   if (!f) return null;
   const doc = f.documentos as unknown as { id: string; nombre_original: string; tipo_mime: string; ruta_storage: string; envios: Uno<{ recibido_en: string; fuera_de_plazo: boolean; encargados: Uno<{ nombre_completo: string }> }> };
 
-  const [firmada, lineas, correcciones, decisiones, lecturas, observaciones, reemplaza, reemplazadaPor, categorias] = await Promise.all([
+  const [firmada, lineas, correcciones, decisiones, lecturas, observaciones, reemplaza, reemplazadaPor, categorias, auditoria] = await Promise.all([
     supabase.storage.from("documentos").createSignedUrl(doc.ruta_storage, 900),
     supabase.from("detalle_facturas").select("linea, descripcion, cantidad, unidad, precio_unitario, subtotal, itbis, descuento, anulada, confianza").eq("factura_id", id).order("linea"),
     supabase.from("correcciones_factura").select("campo, linea, valor_ocr, valor_anterior, valor_nuevo, motivo, creado_en, usuarios(nombre_completo)").eq("factura_id", id).order("creado_en", { ascending: false }),
@@ -61,6 +61,7 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
     f.reemplaza_factura_id ? supabase.from("facturas").select("id, codigo").eq("id", f.reemplaza_factura_id).maybeSingle() : Promise.resolve({ data: null }),
     supabase.from("facturas").select("id, codigo").eq("reemplaza_factura_id", id).limit(1).maybeSingle(),
     supabase.from("categorias_gastos").select("id, nombre").eq("activa", true).order("orden"),
+    supabase.from("auditoria_vigente").select("semaforo, estado_sugerido, hallazgos, explicacion, creado_en").eq("factura_id", id).maybeSingle(),
   ]);
 
   const o = (f.datos_ocr ?? {}) as Record<string, unknown>;
@@ -89,6 +90,10 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
     observaciones: (observaciones.data ?? []).map((x) => ({ texto: x.texto, fecha: x.creado_en, autor: nombre(x.usuarios), esRespuesta: !!x.respuesta_a })),
     reemplazaA: reemplaza.data ?? null, reemplazadaPor: reemplazadaPor.data ?? null,
     categorias: categorias.data ?? [],
+    auditoria: auditoria.data ? {
+      semaforo: auditoria.data.semaforo, sugerido: auditoria.data.estado_sugerido, hallazgos: auditoria.data.hallazgos as Auditoria["hallazgos"],
+      explicacion: auditoria.data.explicacion, fecha: auditoria.data.creado_en,
+    } : null,
     permisos: { corregir: p.has("facturas.corregir"), revisar: p.has("facturas.revisar"), aprobar: p.has("facturas.aprobar"), procesar: p.has("documentos.recibir") || p.has("facturas.revisar") },
   };
 }
@@ -97,4 +102,34 @@ function num(v: unknown): number | null {
   if (v === null || v === undefined || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+}
+
+export type FilaAuditoria = {
+  facturaId: string; codigo: string; cocinaId: string; estado: string; proveedor: string | null; ncf: string | null; total: number | null;
+  semaforo: Auditoria["semaforo"]; sugerido: string; hallazgos: Auditoria["hallazgos"]; fecha: string;
+};
+
+/** Facturas sin decisión final con su auditoría más reciente. */
+export async function cargarAuditoria() {
+  const supabase = await crearClienteServidor();
+  const sesion = await obtenerSesion();
+  const cocinas = await cargarCocinas(supabase);
+  const filas: FilaAuditoria[] = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await supabase.from("auditoria_vigente")
+      .select("factura_id, semaforo, estado_sugerido, hallazgos, creado_en, facturas!inner(codigo, cocina_id, estado, nombre_proveedor, ncf, total_ocr)")
+      .not("facturas.estado", "in", "(aprobada,rechazada)")
+      .order("creado_en", { ascending: false }).range(desde, desde + 999);
+    if (error) throw new Error(error.message);
+    for (const a of data ?? []) {
+      const f = a.facturas as unknown as { codigo: string; cocina_id: string; estado: string; nombre_proveedor: string | null; ncf: string | null; total_ocr: number | null };
+      filas.push({
+        facturaId: a.factura_id, codigo: f.codigo, cocinaId: f.cocina_id, estado: f.estado, proveedor: f.nombre_proveedor, ncf: f.ncf,
+        total: f.total_ocr === null ? null : Number(f.total_ocr), semaforo: a.semaforo, sugerido: a.estado_sugerido,
+        hallazgos: a.hallazgos as Auditoria["hallazgos"], fecha: a.creado_en,
+      });
+    }
+    if (!data || data.length < 1000) break;
+  }
+  return { cocinas, filas, puedeAuditar: !!sesion?.permisos.has("facturas.revisar") };
 }

@@ -22,7 +22,7 @@ export const MENU: GrupoMenu[] = [
     titulo: "Documentos",
     items: [
       { href: "/facturas", etiqueta: "Facturas y OCR", icono: ScanText },
-      { href: "/auditoria", etiqueta: "Auditoría inteligente", icono: ShieldCheck, fase: 7 },
+      { href: "/auditoria", etiqueta: "Auditoría inteligente", icono: ShieldCheck },
       { href: "/notas-credito", etiqueta: "Notas de crédito", icono: ReceiptText, fase: 12 },
       { href: "/archivo", etiqueta: "Archivo digital", icono: Archive },
       { href: "/expedientes", etiqueta: "Expedientes semanales", icono: FileStack, fase: 13 },

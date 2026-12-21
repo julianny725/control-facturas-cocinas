@@ -36,7 +36,7 @@ function fichaDemo(id: string): DetalleFactura | null {
       verificaciones: [{ regla: "Subtotal − descuentos + ITBIS (+ otros) = total", resultado: "sin_datos", detalle: "Faltan subtotal, ITBIS o total." }],
       avisos: [], faltantes: [], observaciones: [], duplicadoDe: null,
     },
-    lineas: [], correcciones: [], decisiones: [], lecturas: [], observaciones: [], reemplazaA: null, reemplazadaPor: null, categorias: [],
+    lineas: [], correcciones: [], decisiones: [], lecturas: [], observaciones: [], reemplazaA: null, reemplazadaPor: null, categorias: [], auditoria: null,
     permisos: { corregir: false, revisar: false, aprobar: false, procesar: false },
   };
 }

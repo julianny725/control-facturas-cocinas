@@ -95,3 +95,13 @@ export async function pedirNuevaFoto(facturaId: string, texto: string): Promise<
   revalidatePath(`/facturas/${facturaId}`);
   return { ok: true, datos: null };
 }
+
+/** Vuelve a ejecutar las reglas de auditoría (una factura o todas las que no tienen decisión final). */
+export async function reauditar(facturaId?: string): Promise<R<number>> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc("reauditar", { p_factura: facturaId ?? null });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/auditoria");
+  if (facturaId) revalidatePath(`/facturas/${facturaId}`);
+  return { ok: true, datos: data as number };
+}

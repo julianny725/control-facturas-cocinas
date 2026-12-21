@@ -22,7 +22,8 @@ npm run build && npm start   # versión de producción
 | 4 | Recepción múltiple de fotografías y documentos | **Terminada en código**; la subida real requiere Supabase |
 | 5 | Almacenamiento y archivo automático | **Terminada en código** |
 | 6 | OCR: lectura de facturas con Claude y corrección manual | **Terminada en código**; la lectura real requiere `ANTHROPIC_API_KEY` y Supabase |
-| 7–14 | Ver instrucción maestra | Pendientes |
+| 7 | Auditoría de RNC, fechas, NCF y duplicados | **Terminada en código** |
+| 8–14 | Ver instrucción maestra | Pendientes |
 
 ### Fase 1: qué incluye
 
@@ -123,13 +124,28 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
 - **Respaldo ante rechazos**: si el modelo declina leer un documento por política, la API reintenta con su modelo de respaldo
   (`fallbacks: "default"`); queda anotado en la ficha.
 
+### Fase 7: qué incluye
+
+- **Reglas** en `app.auditar_factura()` (se ejecutan al leer cada factura y después de cada corrección):
+  RNC del comprador contra las empresas autorizadas de la cocina (con vigencia y excepciones justificadas),
+  RNC del suplidor faltante, igual al del comprador o perteneciente a una empresa compradora (datos invertidos),
+  fecha futura, anterior al período, con más de 60 días o con NCF vencido, envío fuera de plazo,
+  tipo de comprobante por prefijo (B01…B17, E31…E47; consumo y notas de crédito se señalan),
+  NCF o número de factura repetidos, mismo suplidor con igual total en fechas cercanas, archivo idéntico,
+  montos que no cuadran e ITBIS mayor al 18 %.
+- **Resultado**: semáforo, estado recomendado y explicación en `auditorias_ia` (inalterable). Solo es una recomendación:
+  el estado lo cambia administración con `decidir_factura()`. Los hallazgos graves nuevos crean una alerta (sin repetirse).
+- Sin el RNC de la empresa registrado en Configuración, la auditoría lo dice y no recomienda aprobar.
+- Pantalla **Auditoría inteligente** (`/auditoria`): conteo por semáforo y por tipo de hallazgo, filtros y «volver a auditar».
+  La ficha de cada factura muestra su auditoría.
+
 ### Pruebas de la base de datos
 
 ```bash
 sudo -u postgres ./supabase/tests/ejecutar.sh
 ```
 
-82 pruebas: lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
+112 pruebas: auditoría (RNC autorizado, duplicados, fechas, re-auditoría tras corrección), lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
 aprobación con evidencia, permisos por rol e individuales, historial inalterable, períodos cerrados y alertas.
 
 ### Activar Supabase
