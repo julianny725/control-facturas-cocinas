@@ -46,7 +46,7 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
   const supabase = await crearClienteServidor();
   const sesion = await obtenerSesion();
   const { data: f } = await supabase.from("facturas")
-    .select("*, cocinas(nombre), documentos(id, nombre_original, tipo_mime, ruta_storage, envios(recibido_en, fuera_de_plazo, encargados(nombre_completo)))")
+    .select("*, cocinas(nombre), periodos_semanales(estado), documentos(id, nombre_original, tipo_mime, ruta_storage, envios(recibido_en, fuera_de_plazo, encargados(nombre_completo)))")
     .eq("id", id).maybeSingle();
   if (!f) return null;
   const doc = f.documentos as unknown as { id: string; nombre_original: string; tipo_mime: string; ruta_storage: string; envios: Uno<{ recibido_en: string; fuera_de_plazo: boolean; encargados: Uno<{ nombre_completo: string }> }> };
@@ -94,7 +94,8 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
       semaforo: auditoria.data.semaforo, sugerido: auditoria.data.estado_sugerido, hallazgos: auditoria.data.hallazgos as Auditoria["hallazgos"],
       explicacion: auditoria.data.explicacion, fecha: auditoria.data.creado_en,
     } : null,
-    permisos: { corregir: p.has("facturas.corregir"), revisar: p.has("facturas.revisar"), aprobar: p.has("facturas.aprobar"), procesar: p.has("documentos.recibir") || p.has("facturas.revisar") },
+    permisos: { corregir: p.has("facturas.corregir"), revisar: p.has("facturas.revisar"), aprobar: p.has("facturas.aprobar"), procesar: p.has("documentos.recibir") || p.has("facturas.revisar"), excepcion: p.has("periodos.gestionar") },
+    semanaCerrada: (f.periodos_semanales as unknown as Uno<{ estado: string }>)?.estado === "cerrado",
   };
 }
 

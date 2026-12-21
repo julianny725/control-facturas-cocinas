@@ -28,7 +28,8 @@ npm run build && npm start   # versión de producción
 | 10 | Monitoreo en tiempo real e historial de actividad | **Terminada en código** |
 | 11 | Asistente inteligente de control | **Terminada en código**; responde cuando se configure `ANTHROPIC_API_KEY` |
 | 12 | Gastos, estadísticas, notas de crédito y reportes | **Terminada en código** |
-| 13–14 | Ver instrucción maestra | Pendientes |
+| 13 | Cortes semanales, expedientes e impresión A4 | **Terminada en código** |
+| 14 | Seguridad, pruebas y publicación | Pendiente |
 
 ### Fase 1: qué incluye
 
@@ -195,13 +196,22 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
 - **Categorías**: la lectura OCR propone la categoría de cada línea y de la factura; administración puede reclasificar (RPC `clasificar_factura`, queda en el historial de correcciones). Las categorías no se borran, solo se desactivan.
 - **Notas de crédito** (`/notas-credito`): registro con motivo, validación del NCF y del monto disponible, aprobación o rechazo por administración (RPC `decidir_nota_credito`).
 
+### Fase 13: qué incluye
+
+- **Cortes semanales** (`/cortes`): semanas con su estado (en curso, por cerrar, cerrada), resumen por cocina, advertencias (facturas sin decisión, documentos sin leer, encargados que no enviaron).
+- **CERRAR SEMANA Y GENERAR EXPEDIENTE**: RPC `cerrar_periodo` (solo después de la hora de cierre; con pendientes exige justificación escrita). Luego guarda el expediente completo de cada cocina, el resumen ejecutivo consolidado y el Excel de gastos, y avisa por correo/WhatsApp (`WHATSAPP_PLANTILLA_CIERRE`).
+- **Semana cerrada**: no se reabre. Decidir una factura de una semana cerrada pasa por `decidir_factura_excepcion` y queda en `excepciones_periodo`.
+- **Expedientes PDF** (`src/lib/expedientes/`): portada, índice con páginas, resumen de recepción, totales, consolidado de gastos, suplidores, relación de documentos, observaciones de la IA, historial de encargados, incidencias y los originales (fotos con su orientación, sin recortes; PDF incrustados). Tipos: completo, aprobadas, observadas, resumen. Se guardan en el bucket privado `expedientes` y se registran en la tabla `expedientes` (no se borran ni se sustituyen).
+- **Impresión** (`/expedientes` y `/api/imprimir`): PDF A4 al momento por semana o por mes, por cocina o de las seis, todas/aprobadas/observadas; una factura sola desde su ficha.
+- Límite real: Supabase en plan gratuito acepta archivos de hasta 50 MB; por eso el cierre guarda un expediente por cocina y el consolidado sin fotos.
+
 ### Pruebas de la base de datos
 
 ```bash
 sudo -u postgres ./supabase/tests/ejecutar.sh
 ```
 
-167 pruebas: gastos y notas de crédito, integridad del historial, WhatsApp y correo (identificación por número, sin duplicados, registro inalterable), precios y suplidores, dígito verificador, auditoría (RNC autorizado, duplicados, fechas, re-auditoría tras corrección), lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
+191 pruebas: cierre semanal, excepciones y expedientes, gastos y notas de crédito, integridad del historial, WhatsApp y correo (identificación por número, sin duplicados, registro inalterable), precios y suplidores, dígito verificador, auditoría (RNC autorizado, duplicados, fechas, re-auditoría tras corrección), lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
 aprobación con evidencia, permisos por rol e individuales, historial inalterable, períodos cerrados y alertas.
 
 ### Activar Supabase

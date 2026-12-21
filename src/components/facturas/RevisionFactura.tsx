@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import clsx from "clsx";
 import {
-  ArrowLeft, Check, CircleAlert, CircleDashed, ExternalLink, FileText, Loader2, MessageSquareWarning, Minus, Plus, RotateCw, Save, ShieldCheck, X, ZoomIn, ZoomOut,
+  ArrowLeft, Check, CircleAlert, CircleDashed, ExternalLink, FileText, Loader2, MessageSquareWarning, Minus, Plus, Printer, RotateCw, Save, ShieldCheck, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { Boton, Tarjeta } from "@/components/ui/Tarjeta";
 import { InsigniaEstado } from "@/components/ui/Insignias";
@@ -35,7 +35,7 @@ function ChipConfianza({ valor }: { valor: number | null | undefined }) {
   return <span className={clsx("shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums", c)} title="Confianza de la lectura">{Math.round(valor)} %</span>;
 }
 
-function Visor({ doc }: { doc: DetalleFactura["documento"] }) {
+function Visor({ doc, facturaId }: { doc: DetalleFactura["documento"]; facturaId?: string }) {
   const [zoom, setZoom] = useState(1);
   const [giro, setGiro] = useState(0);
   if (!doc.url) {
@@ -55,6 +55,7 @@ function Visor({ doc }: { doc: DetalleFactura["documento"] }) {
           <button className="grid size-8 place-items-center rounded-lg hover:bg-white/10" onClick={() => setZoom((z) => Math.min(4, z + 0.25))} aria-label="Acercar"><ZoomIn className="size-4" /></button>
           <button className="grid size-8 place-items-center rounded-lg hover:bg-white/10" onClick={() => setGiro((g) => (g + 90) % 360)} aria-label="Girar"><RotateCw className="size-4" /></button>
         </>}
+        {!doc.id.startsWith("demo") && facturaId && <a href={`/api/imprimir?factura=${facturaId}`} target="_blank" rel="noreferrer" className="grid size-8 place-items-center rounded-lg hover:bg-white/10" aria-label="Imprimir factura (A4)" title="Imprimir factura (A4)"><Printer className="size-4" /></a>}
         <a href={doc.url} target="_blank" rel="noreferrer" className="grid size-8 place-items-center rounded-lg hover:bg-white/10" aria-label="Abrir original"><ExternalLink className="size-4" /></a>
       </div>
       {doc.tipo === "application/pdf"
@@ -79,6 +80,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
   const [mensaje, setMensaje] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [ocupado, iniciar] = useTransition();
   const [decision, setDecision] = useState<{ estado: "pendiente_revision" | "datos_incompletos" | "documento_ilegible" | "aprobada" | "rechazada"; motivo: string; total: string } | null>(null);
+  const [excepcion, setExcepcion] = useState("");
   const [foto, setFoto] = useState("");
 
   const cambiosCampos = useMemo(() => {
@@ -118,10 +120,10 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
   const decidir = () => decision && iniciar(async () => {
     setMensaje(null);
     const total = decision.estado === "aprobada" ? leerMonto(decision.total) ?? undefined : undefined;
-    const r = await decidirFactura(f.id, decision.estado, decision.motivo, total);
+    const r = await decidirFactura(f.id, decision.estado, decision.motivo, total, f.semanaCerrada ? excepcion : undefined);
     if (!r.ok) { setMensaje({ tipo: "error", texto: r.error }); return; }
-    setDecision(null);
-    setMensaje({ tipo: "ok", texto: "Decisión registrada con su evidencia." });
+    setDecision(null); setExcepcion("");
+    setMensaje({ tipo: "ok", texto: f.semanaCerrada ? "Decisión registrada como excepción autorizada de una semana cerrada." : "Decisión registrada con su evidencia." });
   });
 
   const enviarFoto = () => iniciar(async () => {
@@ -163,7 +165,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
       {mensaje && <p role="status" className={clsx("rounded-xl px-4 py-2.5 text-sm", mensaje.tipo === "ok" ? "bg-verde-50 text-verde-600" : "bg-rojo-50 text-rojo-600")}>{mensaje.texto}</p>}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="xl:sticky xl:top-4 xl:self-start"><Visor doc={f.documento} /></div>
+        <div className="xl:sticky xl:top-4 xl:self-start"><Visor doc={f.documento} facturaId={f.id} /></div>
 
         <div className="space-y-5">
           {!demo && <TarjetaAuditoria facturaId={f.id} auditoria={f.auditoria} puedeAuditar={f.permisos.revisar} decidida={decidida} />}
@@ -272,7 +274,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
             </div>
           )}
 
-          {!demo && (f.permisos.revisar || f.permisos.aprobar) && !decidida && (
+          {!demo && (f.permisos.revisar || f.permisos.aprobar) && !decidida && (!f.semanaCerrada || f.permisos.excepcion) && (
             <Tarjeta titulo="Decisión de administración" subtitulo="La lectura automática es una recomendación. La aprobación final es de administración y exige los datos fiscales completos.">
               <div className="flex flex-wrap gap-2">
                 {f.permisos.revisar && <>
@@ -289,6 +291,11 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                 <div className="mt-4 space-y-3 rounded-xl border border-linea bg-fondo p-4">
                   <p className="text-sm font-medium text-noche-800">Marcar como «{ESTADO_DESDE_BD[decision.estado]}»</p>
                   {hayCambios && <p className="text-xs text-coral-600">Tiene correcciones sin guardar. Guárdelas antes de decidir.</p>}
+                  {f.semanaCerrada && (
+                    <label className="block rounded-xl bg-dorado-100 p-3 text-xs font-medium text-noche-700">La semana de esta factura ya está cerrada. La decisión quedará registrada como excepción autorizada. Motivo de la excepción (obligatorio)
+                      <textarea value={excepcion} onChange={(e) => setExcepcion(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm" />
+                    </label>
+                  )}
                   {decision.estado === "aprobada" && (
                     <label className="block text-xs font-medium text-noche-600">Total aprobado (RD$)
                       <input value={decision.total} onChange={(e) => setDecision({ ...decision, total: e.target.value })} inputMode="decimal" className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm tabular-nums" />
@@ -298,7 +305,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                     <textarea value={decision.motivo} onChange={(e) => setDecision({ ...decision, motivo: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm" />
                   </label>
                   <div className="flex gap-2">
-                    <Boton onClick={decidir} disabled={ocupado || hayCambios || (decision.estado !== "aprobada" && !decision.motivo.trim()) || (decision.estado === "aprobada" && leerMonto(decision.total) === null)}>
+                    <Boton onClick={decidir} disabled={ocupado || hayCambios || (f.semanaCerrada && excepcion.trim().length < 10) || (decision.estado !== "aprobada" && !decision.motivo.trim()) || (decision.estado === "aprobada" && leerMonto(decision.total) === null)}>
                       {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Confirmar
                     </Boton>
                     <Boton variante="fantasma" onClick={() => setDecision(null)}>Cancelar</Boton>

@@ -70,7 +70,9 @@ export type DetalleFactura = {
   reemplazadaPor: { id: string; codigo: string } | null;
   categorias: { id: string; nombre: string }[];
   auditoria: Auditoria | null;
-  permisos: { corregir: boolean; revisar: boolean; aprobar: boolean; procesar: boolean };
+  permisos: { corregir: boolean; revisar: boolean; aprobar: boolean; procesar: boolean; excepcion: boolean };
+  /** La semana de la factura ya se cerró: cualquier decisión es una excepción autorizada. */
+  semanaCerrada: boolean;
 };
 
 export const ETIQUETA_CAMPO: Record<string, string> = {

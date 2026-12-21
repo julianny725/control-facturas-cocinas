@@ -22,6 +22,7 @@ export async function leerAjustes(admin: Admin): Promise<AjustesNotificaciones> 
 const PLANTILLAS = {
   correccion: () => process.env.WHATSAPP_PLANTILLA_CORRECCION,
   recordatorio: () => process.env.WHATSAPP_PLANTILLA_RECORDATORIO,
+  cierre: () => process.env.WHATSAPP_PLANTILLA_CIERRE,
 };
 const IDIOMA = () => process.env.WHATSAPP_PLANTILLA_IDIOMA || "es";
 
@@ -224,4 +225,51 @@ export async function responderEntrante(admin: Admin, telefono: string, mensajeI
     entidad: "mensaje_entrante", entidadId: mensajeId, contenido: { texto },
     enviar: () => (whatsappConfigurado() ? enviarTexto(telefono, texto, mensajeId) : "Faltan las credenciales de WhatsApp Business."),
   });
+}
+
+/** Cierre semanal: resumen por correo a administración y aviso a los encargados por WhatsApp (plantilla aprobada) o correo. */
+export async function avisarCierre(periodoId: string) {
+  const admin = crearClienteAdmin();
+  const ajustes = await leerAjustes(admin);
+  const { data: p } = await admin.from("periodos_semanales").select("id, apertura, cierre, estado, cierre_con_pendientes, justificacion_cierre").eq("id", periodoId).maybeSingle();
+  if (!p || p.estado !== "cerrado") return { avisos: [] as EstadoAviso[] };
+  const semana = `del ${fmtFecha(p.apertura)} al ${fmtFecha(p.cierre)}`;
+  const [{ data: facturas }, { data: envios }, { data: encargados }, { data: cocinas }] = await Promise.all([
+    admin.from("facturas").select("cocina_id, estado").eq("periodo_id", periodoId),
+    admin.from("envios").select("cocina_id, encargado_id").eq("periodo_id", periodoId).gt("cantidad_archivos", 0),
+    admin.from("encargados").select("id, cocina_id, nombre_completo, whatsapp, telefono, correo").eq("estado_acceso", "activo"),
+    admin.from("cocinas").select("id, nombre").eq("activa", true).order("codigo"),
+  ]);
+  const avisos: EstadoAviso[] = [];
+  const filas: [string, string][] = (cocinas ?? []).map((c) => {
+    const f = (facturas ?? []).filter((x) => x.cocina_id === c.id);
+    const ap = f.filter((x) => x.estado === "aprobada").length;
+    return [c.nombre, `${f.length} factura(s): ${ap} aprobada(s), ${f.length - ap} sin aprobar · ${(envios ?? []).filter((e) => e.cocina_id === c.id).length} envío(s)`];
+  });
+  const asunto = `Semana ${semana} cerrada`;
+  const extra = p.cierre_con_pendientes ? [`Se cerró con pendientes por autorización administrativa: ${p.justificacion_cierre ?? ""}`] : ["Se cerró sin documentos pendientes."];
+  avisos.push(await notificar(admin, {
+    canal: "correo", destinatario: ajustes.correo_destinatarios.join(", ") || "(sin destinatarios)", plantilla: "cierre_semanal", entidad: "periodo", entidadId: periodoId,
+    contenido: { asunto },
+    enviar: porCorreo(ajustes, ajustes.correo_destinatarios, asunto,
+      htmlCorreo(asunto, ["Los expedientes de la semana están disponibles en la plataforma.", ...extra], filas, { texto: "Ver expedientes", url: `${urlBase()}/cortes?semana=${periodoId}` }),
+      `${asunto}\n${extra.join("\n")}\n\n${filas.map(([a, b]) => `- ${a}: ${b}`).join("\n")}\n\n${urlBase()}/cortes?semana=${periodoId}`, `cierre-${periodoId}`),
+  }));
+  const nombreCocina = new Map((cocinas ?? []).map((c) => [c.id, c.nombre]));
+  for (const e of encargados ?? []) {
+    const cocina = nombreCocina.get(e.cocina_id) ?? "su cocina";
+    const nombre = e.nombre_completo.split(" ")[0];
+    const n = (envios ?? []).filter((x) => x.encargado_id === e.id).length;
+    const texto = `Hola ${nombre}, la semana ${semana} de ${cocina} quedó cerrada. ${n ? `Recibimos ${n} envío(s) suyos.` : "No recibimos envíos suyos en esa semana."} Lo que envíe ahora cuenta para la semana nueva.`;
+    const tel = normalizarTelefono(e.whatsapp ?? e.telefono);
+    if (tel) avisos.push(await notificar(admin, {
+      canal: "whatsapp", destinatario: tel, plantilla: "cierre_semanal", cocinaId: e.cocina_id, encargadoId: e.id, entidad: "periodo", entidadId: periodoId, contenido: { texto },
+      enviar: porWhatsApp(admin, ajustes, tel, PLANTILLAS.cierre(), [nombre, semana, cocina, String(n)], texto),
+    }));
+    else if (e.correo) avisos.push(await notificar(admin, {
+      canal: "correo", destinatario: e.correo, plantilla: "cierre_semanal", cocinaId: e.cocina_id, encargadoId: e.id, entidad: "periodo", entidadId: periodoId, contenido: { texto },
+      enviar: porCorreo(ajustes, [e.correo], `Cierre de la semana ${semana}`, htmlCorreo("Semana cerrada", [texto], [], { texto: "Abrir mi portal", url: `${urlBase()}/portal` }), texto, `cierre-${periodoId}-${e.id}`),
+    }));
+  }
+  return { avisos };
 }

@@ -37,7 +37,7 @@ function fichaDemo(id: string): DetalleFactura | null {
       avisos: [], faltantes: [], observaciones: [], duplicadoDe: null,
     },
     lineas: [], correcciones: [], decisiones: [], lecturas: [], observaciones: [], reemplazaA: null, reemplazadaPor: null, categorias: [], auditoria: null,
-    permisos: { corregir: false, revisar: false, aprobar: false, procesar: false },
+    permisos: { corregir: false, revisar: false, aprobar: false, procesar: false, excepcion: false }, semanaCerrada: false,
   };
 }
 

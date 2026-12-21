@@ -1,6 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
+import { A4, Hoja, PETROLEO, SUAVE } from "@/lib/reportes/pdf-base";
 import { agrupar, construirMovimientos, filtrar, productos, sumar, type FacturaGasto, type Filtros, type NotaGasto } from "@/lib/gastos-calculo";
 import type { Cocina } from "@/lib/cocinas";
 import { fmtRD } from "@/lib/formato";
@@ -108,51 +109,6 @@ export async function excelGastos(d: Datos) {
 }
 
 // ---------------------------------------------------------------- PDF
-const A4: [number, number] = [595.28, 841.89];
-const NOCHE = rgb(0.06, 0.16, 0.24), PETROLEO = rgb(0.05, 0.35, 0.42), SUAVE = rgb(0.36, 0.42, 0.49), LINEA = rgb(0.89, 0.92, 0.94), DORADO = rgb(0.79, 0.65, 0.36);
-/** Helvetica estándar solo admite WinAnsi: se reemplazan los caracteres que no tiene. */
-const seguro = (t: string) => t.replace(/[−–—]/g, "-").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
-
-class Hoja {
-  doc: PDFDocument; f!: PDFFont; b!: PDFFont; page!: PDFPage; y = 0; paginas: PDFPage[] = [];
-  constructor(doc: PDFDocument, readonly titulo: string) { this.doc = doc; }
-  async iniciar() { this.f = await this.doc.embedFont(StandardFonts.Helvetica); this.b = await this.doc.embedFont(StandardFonts.HelveticaBold); this.nueva(); }
-  nueva() {
-    this.page = this.doc.addPage(A4); this.paginas.push(this.page);
-    this.page.drawRectangle({ x: 0, y: A4[1] - 46, width: A4[0], height: 46, color: NOCHE });
-    this.page.drawText("CONTROL DE FACTURAS · SEIS COCINAS", { x: 40, y: A4[1] - 28, size: 9, font: this.b, color: DORADO });
-    this.page.drawText(seguro(this.titulo), { x: A4[0] - 40 - this.f.widthOfTextAtSize(seguro(this.titulo), 9), y: A4[1] - 28, size: 9, font: this.f, color: rgb(1, 1, 1) });
-    this.y = A4[1] - 76;
-  }
-  espacio(h: number) { if (this.y - h < 50) this.nueva(); }
-  texto(t: string, o: { size?: number; bold?: boolean; color?: ReturnType<typeof rgb>; x?: number } = {}) {
-    const size = o.size ?? 10;
-    this.espacio(size + 6);
-    this.page.drawText(seguro(t), { x: o.x ?? 40, y: this.y, size, font: o.bold ? this.b : this.f, color: o.color ?? NOCHE });
-    this.y -= size + 6;
-  }
-  tabla(cabecera: string[], filas: string[][], anchos: number[], alinear: ("i" | "d")[]) {
-    const fila = (celdas: string[], negrita: boolean, fondo?: ReturnType<typeof rgb>) => {
-      this.espacio(18);
-      if (fondo) this.page.drawRectangle({ x: 40, y: this.y - 5, width: A4[0] - 80, height: 17, color: fondo });
-      let x = 44;
-      celdas.forEach((c, i) => {
-        let t = seguro(c);
-        const fuente = negrita ? this.b : this.f;
-        while (fuente.widthOfTextAtSize(t, 8.5) > anchos[i] - 6 && t.length > 1) t = t.slice(0, -2) + ".";
-        const w = fuente.widthOfTextAtSize(t, 8.5);
-        this.page.drawText(t, { x: alinear[i] === "d" ? x + anchos[i] - 8 - w : x, y: this.y, size: 8.5, font: fuente, color: negrita && fondo ? rgb(1, 1, 1) : NOCHE });
-        x += anchos[i];
-      });
-      this.y -= 17;
-      this.page.drawLine({ start: { x: 40, y: this.y + 11 }, end: { x: A4[0] - 40, y: this.y + 11 }, thickness: 0.5, color: LINEA });
-    };
-    fila(cabecera, true, PETROLEO);
-    for (const f of filas) fila(f, false);
-    this.y -= 8;
-  }
-}
-
 export async function pdfGastos(d: Datos) {
   const c = calcular(d);
   const doc = await PDFDocument.create();

@@ -68,7 +68,7 @@ const ESTADOS_REVISION = ["pendiente_revision", "datos_incompletos", "documento_
  * Cambia el estado mediante decidir_factura() (deja evidencia en aprobaciones).
  * Aprobar exige los datos fiscales completos y el total aprobado: la lectura de la IA nunca aprueba sola.
  */
-export async function decidirFactura(facturaId: string, estado: (typeof ESTADOS_REVISION)[number], motivo: string, totalAprobado?: number): Promise<R<null>> {
+export async function decidirFactura(facturaId: string, estado: (typeof ESTADOS_REVISION)[number], motivo: string, totalAprobado?: number, motivoExcepcion?: string): Promise<R<null>> {
   if (!ESTADOS_REVISION.includes(estado)) return { ok: false, error: "Estado no permitido." };
   const supabase = await crearClienteServidor();
   if (estado === "aprobada") {
@@ -78,7 +78,14 @@ export async function decidirFactura(facturaId: string, estado: (typeof ESTADOS_
     if (faltan.length) return { ok: false, error: `No se puede aprobar sin evidencia completa. Falta: ${faltan.join(", ")}.` };
     if (typeof totalAprobado !== "number" || !(totalAprobado >= 0)) return { ok: false, error: "Indique el total aprobado." };
   }
-  const { error } = await supabase.rpc("decidir_factura", { p_factura: facturaId, p_estado: estado, p_total_aprobado: estado === "aprobada" ? totalAprobado : null, p_motivo: motivo.trim() || null });
+  // Si la semana ya se cerró, la decisión solo entra como excepción autorizada (queda registrada aparte).
+  const { data: per } = await supabase.from("facturas").select("periodos_semanales(estado)").eq("id", facturaId).maybeSingle();
+  const cerrada = (per?.periodos_semanales as unknown as { estado: string } | null)?.estado === "cerrado";
+  if (cerrada && (motivoExcepcion ?? "").trim().length < 10) return { ok: false, error: "La semana de esta factura ya está cerrada. Explique la excepción (mínimo 10 caracteres)." };
+  const total = estado === "aprobada" ? totalAprobado : null;
+  const { error } = cerrada
+    ? await supabase.rpc("decidir_factura_excepcion", { p_factura: facturaId, p_estado: estado, p_total_aprobado: total, p_motivo: motivo.trim() || null, p_motivo_excepcion: (motivoExcepcion ?? "").trim() })
+    : await supabase.rpc("decidir_factura", { p_factura: facturaId, p_estado: estado, p_total_aprobado: total, p_motivo: motivo.trim() || null });
   if (error) return { ok: false, error: error.message };
   revalidatePath(`/facturas/${facturaId}`);
   revalidatePath("/facturas");
