@@ -151,7 +151,7 @@ aprobación con evidencia, permisos por rol e individuales, historial inalterabl
 ### Activar Supabase
 
 1. Crear el proyecto en supabase.com.
-2. Aplicar las migraciones en orden (SQL Editor o `supabase db push`).
+2. Aplicar las migraciones en orden (SQL Editor o `supabase db push`). La 9 otorga los permisos de la API, que los proyectos nuevos no dan solos.
 3. Crear el primer administrador: en Authentication → Users crear el usuario con correo y contraseña, y luego en el SQL Editor:
    `insert into usuarios (id, nombre_completo, correo, rol_id) values ('<id del usuario>', 'Nombre', 'correo', 'administrador_general');`
 4. Copiar `.env.example` como `.env.local` (o configurar las variables en el hosting) y volver a compilar.
