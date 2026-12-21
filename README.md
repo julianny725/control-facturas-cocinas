@@ -21,7 +21,8 @@ npm run build && npm start   # versión de producción
 | 3 | Portal móvil de encargados | **Terminada en código** (vista previa en modo demostración) |
 | 4 | Recepción múltiple de fotografías y documentos | **Terminada en código**; la subida real requiere Supabase |
 | 5 | Almacenamiento y archivo automático | **Terminada en código** |
-| 6–14 | Ver instrucción maestra | Pendientes |
+| 6 | OCR: lectura de facturas con Claude y corrección manual | **Terminada en código**; la lectura real requiere `ANTHROPIC_API_KEY` y Supabase |
+| 7–14 | Ver instrucción maestra | Pendientes |
 
 ### Fase 1: qué incluye
 
@@ -101,13 +102,34 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
 - **Límites técnicos reales**: 50 MB por archivo (límite del bucket y del plan gratuito de Supabase). Capacidad:
   1 GB en el plan gratuito, 100 GB en Pro (US$0.0213 por GB adicional). El plan gratuito se pausa tras 1 semana sin uso.
 
+### Fase 6: qué incluye
+
+- **Lectura automática** (`src/lib/ocr/`): cada documento se lee con Claude (`claude-opus-5-5`, salida estructurada validada con Zod)
+  al cerrar el envío. Extrae suplidor, razón social, RNC del suplidor y del comprador (por separado), NCF, número de factura,
+  tipo de comprobante, fechas, líneas (descripción, cantidad, unidad, precio, importe), subtotal, descuentos, ITBIS y total,
+  con la **confianza de cada campo**. Lo que no se lee queda vacío: nunca se completa.
+- **Fotos**: se corrige la orientación del teléfono y se reduce a 2400 px antes de enviarlas. PDF hasta 20 MB.
+- **Validación de formato** (no consulta a la DGII): RNC de 9 u 11 dígitos, NCF `B`+10 o `E`+12 dígitos, fechas reales.
+- **Comparación de valores**: suma de líneas contra subtotal, cantidad × precio por línea y subtotal − descuentos + ITBIS = total.
+- **Estado inicial** (nunca aprobada): pendiente de revisión, datos incompletos o documento ilegible, con alerta cuando corresponde.
+  Un archivo idéntico a otro ya recibido no se lee: queda como posible duplicado sin sumar gasto.
+- **Reintentos**: hasta 3 lecturas automáticas por documento; luego pasa a captura manual. Botón «Leer pendientes» y
+  tarea programada `GET /api/ocr/procesar` (con `Authorization: Bearer $CRON_SECRET`) para lo que quede en cola.
+- **Pantalla «Facturas y OCR»** (`/facturas` y `/facturas/[id]`): original al lado de los datos (zoom y giro), confianza por campo,
+  «el OCR leyó…» cuando el valor fue corregido, edición del detalle (agregar y anular líneas, sin borrar), motivo obligatorio,
+  decisión de administración (aprobar exige RNC de ambas partes, NCF, fecha y total aprobado) y «pedir foto nueva» al encargado.
+- **Historial inalterable**: cada corrección guarda campo, valor leído por el OCR, valor anterior, nuevo, autor, fecha y motivo
+  (`corregir_factura()`); la tabla `facturas` ya no admite UPDATE directo. También se guarda cada intento de lectura.
+- **Respaldo ante rechazos**: si el modelo declina leer un documento por política, la API reintenta con su modelo de respaldo
+  (`fallbacks: "default"`); queda anotado en la ficha.
+
 ### Pruebas de la base de datos
 
 ```bash
 sudo -u postgres ./supabase/tests/ejecutar.sh
 ```
 
-53 pruebas: períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
+82 pruebas: lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
 aprobación con evidencia, permisos por rol e individuales, historial inalterable, períodos cerrados y alertas.
 
 ### Activar Supabase
@@ -123,8 +145,8 @@ aprobación con evidencia, permisos por rol e individuales, historial inalterabl
 | Integración | Qué necesita el administrador | Fase |
 |---|---|---|
 | Supabase (BD, Auth, Storage, Realtime) | Crear proyecto; `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | 2 |
-| OCR documental | Elegir proveedor (p. ej. Google Document AI, Azure Document Intelligence o AWS Textract) y su clave | 6 |
-| IA (auditoría, clasificación, asistente) | Clave de API del proveedor de IA | 7, 11 |
+| Lectura de facturas (OCR con Claude) | `ANTHROPIC_API_KEY` (Anthropic Console → API Keys) y `CRON_SECRET` para la tarea programada | 6 |
+| IA (auditoría, clasificación, asistente) | La misma `ANTHROPIC_API_KEY` | 7, 11 |
 | WhatsApp Business Platform | Cuenta Meta Business verificada, número, token permanente, plantillas aprobadas | 9 |
 | Correo transaccional | Proveedor (p. ej. Resend o SendGrid), clave y dominio verificado | 9 |
 | Publicación | Cuenta de hosting (p. ej. Vercel) y dominio | 14 |

@@ -2,6 +2,8 @@
 
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { iaConfigurada, procesarEnvio } from "@/lib/ocr/procesar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { TAMANO_MAXIMO, tipoPorFirma } from "@/lib/archivos";
@@ -86,6 +88,8 @@ export async function finalizarEnvio(envioId: string): Promise<R<{ recibidoEn: s
   if (error) return { ok: false, error: error.message };
   await admin.from("encargados").update({ ultima_actividad: new Date().toISOString() }).eq("id", enc.id);
   revalidatePath("/portal");
+  // La lectura corre después de responder al encargado; si se interrumpe, la retoma la tarea programada o el botón "Leer pendientes".
+  if (documentos > 0 && iaConfigurada()) after(() => procesarEnvio(envioId).then(() => undefined, (e) => console.error("Lectura del envío", envioId, e)));
   return { ok: true, datos: { recibidoEn: envio.recibido_en, documentos, fueraDePlazo: envio.fuera_de_plazo } };
 }
 

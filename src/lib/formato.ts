@@ -23,3 +23,16 @@ const dos = (n: number) => String(n).padStart(2, "0");
 
 export const fmtFecha = (iso: string) => { const d = local(iso); return `${dos(d.getUTCDate())} ${MESES[d.getUTCMonth()]}`; };
 export const fmtHora = (iso: string) => { const d = local(iso); return `${dos(d.getUTCHours())}:${dos(d.getUTCMinutes())}`; };
+
+/** Con centavos: RD$1,250.50 (para facturas individuales). */
+export function fmtRD2(n: number) {
+  const [ent, dec] = Math.abs(n).toFixed(2).split(".");
+  return (n < 0 ? "-" : "") + "RD$" + ent.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + dec;
+}
+/** Convierte lo que escribe el usuario ("1,180.50", "RD$ 1180") en número; null si está vacío o no es válido. */
+export function leerMonto(t: string): number | null {
+  const limpio = t.replace(/RD\$|\s|,/gi, "");
+  if (!limpio) return null;
+  const n = Number(limpio);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+}

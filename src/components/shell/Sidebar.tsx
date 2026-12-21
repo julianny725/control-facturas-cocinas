@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { MENU } from "@/lib/navegacion";
 import { ShieldCheck, X } from "lucide-react";
 
 export function Sidebar({ abierto, onCerrar, pie }: { abierto: boolean; onCerrar: () => void; pie: React.ReactNode }) {
-  const ruta = usePathname();
   return (
     <>
       {/* Capa oscura en móvil */}
@@ -39,41 +39,54 @@ export function Sidebar({ abierto, onCerrar, pie }: { abierto: boolean; onCerrar
           </button>
         </div>
 
-        <nav className="scroll-fino flex-1 overflow-y-auto px-3 py-4">
-          {MENU.map((grupo) => (
-            <div key={grupo.titulo} className="mb-5">
-              <p className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-white/40">{grupo.titulo}</p>
-              <ul className="space-y-0.5">
-                {grupo.items.map((it) => {
-                  const activo = it.href === "/" ? ruta === "/" : ruta.startsWith(it.href);
-                  const Icono = it.icono;
-                  return (
-                    <li key={it.href}>
-                      <Link
-                        href={it.href}
-                        onClick={onCerrar}
-                        className={clsx(
-                          "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] transition-colors",
-                          activo ? "bg-petroleo-600/90 font-medium text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
-                        )}
-                      >
-                        {activo && <span className="absolute inset-y-1.5 -left-3 w-1 rounded-r bg-dorado-500" />}
-                        <Icono className={clsx("size-[18px] shrink-0", activo ? "text-dorado-400" : "text-white/50 group-hover:text-white/80")} />
-                        <span className="truncate">{it.etiqueta}</span>
-                        {it.fase && (
-                          <span className="ml-auto rounded px-1.5 py-0.5 text-[10px] font-medium text-white/35 ring-1 ring-white/10">F{it.fase}</span>
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
+        <Suspense fallback={<Navegacion ruta={null} onCerrar={onCerrar} />}>
+          <NavegacionActiva onCerrar={onCerrar} />
+        </Suspense>
 
         <div className="border-t border-white/10 p-4">{pie}</div>
       </aside>
     </>
+  );
+}
+
+/** La ruta actual solo se conoce al navegar; mientras tanto el menú se muestra sin resaltar. */
+function NavegacionActiva({ onCerrar }: { onCerrar: () => void }) {
+  return <Navegacion ruta={usePathname()} onCerrar={onCerrar} />;
+}
+
+function Navegacion({ ruta, onCerrar }: { ruta: string | null; onCerrar: () => void }) {
+  return (
+    <nav className="scroll-fino flex-1 overflow-y-auto px-3 py-4">
+      {MENU.map((grupo) => (
+        <div key={grupo.titulo} className="mb-5">
+          <p className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-white/40">{grupo.titulo}</p>
+          <ul className="space-y-0.5">
+            {grupo.items.map((it) => {
+              const activo = ruta !== null && (it.href === "/" ? ruta === "/" : ruta.startsWith(it.href));
+              const Icono = it.icono;
+              return (
+                <li key={it.href}>
+                  <Link
+                    href={it.href}
+                    onClick={onCerrar}
+                    className={clsx(
+                      "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] transition-colors",
+                      activo ? "bg-petroleo-600/90 font-medium text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
+                    )}
+                  >
+                    {activo && <span className="absolute inset-y-1.5 -left-3 w-1 rounded-r bg-dorado-500" />}
+                    <Icono className={clsx("size-[18px] shrink-0", activo ? "text-dorado-400" : "text-white/50 group-hover:text-white/80")} />
+                    <span className="truncate">{it.etiqueta}</span>
+                    {it.fase && (
+                      <span className="ml-auto rounded px-1.5 py-0.5 text-[10px] font-medium text-white/35 ring-1 ring-white/10">F{it.fase}</span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
   );
 }

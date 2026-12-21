@@ -1,0 +1,97 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { crearClienteServidor } from "@/lib/supabase/server";
+import { obtenerSesion } from "@/lib/sesion";
+import { procesarDocumento, procesarPendientes } from "@/lib/ocr/procesar";
+
+type R<T> = { ok: true; datos: T } | { ok: false; error: string };
+
+async function conPermiso(...permisos: string[]) {
+  const s = await obtenerSesion();
+  if (!s) return null;
+  return permisos.some((p) => s.permisos.has(p)) ? s : null;
+}
+
+/** Lee hasta 10 documentos recibidos que todavía no tienen factura. */
+export async function leerPendientes(): Promise<R<{ leidas: number; errores: string[]; omitidas: number }>> {
+  const s = await conPermiso("documentos.recibir", "facturas.revisar");
+  if (!s) return { ok: false, error: "No tiene permiso para procesar documentos." };
+  try {
+    const r = await procesarPendientes(10);
+    revalidatePath("/facturas");
+    return {
+      ok: true,
+      datos: {
+        leidas: r.filter((x) => x.resultado === "factura").length,
+        omitidas: r.filter((x) => x.resultado === "omitido").length,
+        errores: [...new Set(r.flatMap((x) => (x.resultado === "error" ? [x.motivo] : [])))],
+      },
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "No se pudo procesar." };
+  }
+}
+
+/** Vuelve a intentar la lectura de un documento sin factura (por ejemplo, tras un error del servicio). */
+export async function releerDocumento(documentoId: string): Promise<R<string>> {
+  const s = await conPermiso("documentos.recibir", "facturas.revisar");
+  if (!s) return { ok: false, error: "No tiene permiso para procesar documentos." };
+  const r = await procesarDocumento(documentoId, s.id);
+  revalidatePath("/facturas");
+  if (r.resultado === "factura") return { ok: true, datos: r.facturaId };
+  return { ok: false, error: r.motivo };
+}
+
+type CamposCorregibles = Partial<Record<
+  "nombre_proveedor" | "razon_social_proveedor" | "rnc_proveedor" | "razon_social_comprador" | "rnc_comprador" | "ncf" | "numero_factura"
+  | "tipo_comprobante" | "fecha_emision" | "fecha_vencimiento" | "subtotal" | "descuentos" | "itbis" | "total_ocr" | "categoria_id",
+  string | number | null>>;
+export type LineaCorregida = { linea: number; descripcion?: string | null; unidad?: string | null; cantidad?: number | null; precio_unitario?: number | null; subtotal?: number | null; anulada?: boolean };
+
+/** Guarda correcciones. Cada campo cambiado queda registrado con autor, motivo, valor leído, anterior y nuevo. */
+export async function corregirFactura(facturaId: string, campos: CamposCorregibles, lineas: LineaCorregida[], motivo: string): Promise<R<number>> {
+  if (!motivo.trim()) return { ok: false, error: "Indique el motivo de la corrección." };
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc("corregir_factura", { p_factura: facturaId, p_campos: campos, p_lineas: lineas, p_motivo: motivo.trim() });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath(`/facturas/${facturaId}`);
+  revalidatePath("/facturas");
+  return { ok: true, datos: data as number };
+}
+
+const ESTADOS_REVISION = ["pendiente_revision", "datos_incompletos", "documento_ilegible", "aprobada", "rechazada"] as const;
+
+/**
+ * Cambia el estado mediante decidir_factura() (deja evidencia en aprobaciones).
+ * Aprobar exige los datos fiscales completos y el total aprobado: la lectura de la IA nunca aprueba sola.
+ */
+export async function decidirFactura(facturaId: string, estado: (typeof ESTADOS_REVISION)[number], motivo: string, totalAprobado?: number): Promise<R<null>> {
+  if (!ESTADOS_REVISION.includes(estado)) return { ok: false, error: "Estado no permitido." };
+  const supabase = await crearClienteServidor();
+  if (estado === "aprobada") {
+    const { data: f } = await supabase.from("facturas").select("rnc_proveedor, rnc_comprador, ncf, fecha_emision, total_ocr").eq("id", facturaId).maybeSingle();
+    if (!f) return { ok: false, error: "Factura no encontrada." };
+    const faltan = [!f.rnc_proveedor && "RNC del suplidor", !f.rnc_comprador && "RNC del comprador", !f.ncf && "NCF", !f.fecha_emision && "fecha de emisión"].filter(Boolean);
+    if (faltan.length) return { ok: false, error: `No se puede aprobar sin evidencia completa. Falta: ${faltan.join(", ")}.` };
+    if (typeof totalAprobado !== "number" || !(totalAprobado >= 0)) return { ok: false, error: "Indique el total aprobado." };
+  }
+  const { error } = await supabase.rpc("decidir_factura", { p_factura: facturaId, p_estado: estado, p_total_aprobado: estado === "aprobada" ? totalAprobado : null, p_motivo: motivo.trim() || null });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath(`/facturas/${facturaId}`);
+  revalidatePath("/facturas");
+  return { ok: true, datos: null };
+}
+
+/** Pide al encargado una foto nueva. Le aparece en su portal como observación con corrección solicitada. */
+export async function pedirNuevaFoto(facturaId: string, texto: string): Promise<R<null>> {
+  if (!texto.trim()) return { ok: false, error: "Escriba qué debe corregir el encargado." };
+  const supabase = await crearClienteServidor();
+  const { data: f } = await supabase.from("facturas").select("id, cocina_id, documento_id, documentos(envios(encargado_id))").eq("id", facturaId).maybeSingle();
+  const enc = (f?.documentos as unknown as { envios: { encargado_id: string } | null } | null)?.envios?.encargado_id;
+  if (!f || !enc) return { ok: false, error: "Factura no encontrada." };
+  const { error } = await supabase.from("observaciones").insert({ cocina_id: f.cocina_id, encargado_id: enc, documento_id: f.documento_id, factura_id: f.id, texto: texto.trim(), solicita_correccion: true });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath(`/facturas/${facturaId}`);
+  return { ok: true, datos: null };
+}
