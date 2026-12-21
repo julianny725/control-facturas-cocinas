@@ -1,0 +1,49 @@
+export type Cocina = {
+  id: string;
+  codigo: string;
+  nombre: string;
+  nombreCorto: string;
+  provincia: string;
+  color: string;
+};
+
+/** Las seis unidades independientes del sistema. */
+export const COCINAS: Cocina[] = [
+  { id: "soy-de-villa", codigo: "SDV", nombre: "Cocina Soy de Villa", nombreCorto: "Soy de Villa", provincia: "La Romana", color: "#00849c" },
+  { id: "grupo-verneti", codigo: "VRN", nombre: "Cocina Grupo Verneti", nombreCorto: "Verneti", provincia: "La Romana", color: "#d08c1a" },
+  { id: "hiltan-investments", codigo: "HLT", nombre: "Cocina Hiltan Investments SRL", nombreCorto: "Hiltan", provincia: "San Pedro de Macorís", color: "#4c5fd0" },
+  { id: "nonspill-corporation", codigo: "NSP", nombre: "Cocina Nonspill Corporation SRL", nombreCorto: "Nonspill", provincia: "San Pedro de Macorís", color: "#c0508f" },
+  { id: "oneal-green-services", codigo: "ONG", nombre: "Cocina O Neal Green Services SRL", nombreCorto: "O Neal Green", provincia: "Higüey, La Altagracia", color: "#7c55d8" },
+  { id: "grupo-blanco-cab", codigo: "GBC", nombre: "Cocina Grupo Blanco CAB SRL", nombreCorto: "Blanco CAB", provincia: "Higüey, La Altagracia", color: "#00b0a0" },
+];
+
+export const cocinaPorId = (id: string) => COCINAS.find((c) => c.id === id);
+
+export const CATEGORIAS_GASTO = [
+  "Alimentos", "Carnes", "Pollo", "Pescados", "Vegetales", "Frutas", "Víveres",
+  "Arroz y granos", "Aceites", "Condimentos", "Productos de limpieza", "Fumigación",
+  "Combustible", "Materiales", "Desechables", "Servicios", "Mantenimiento", "Otros",
+] as const;
+
+export type EstadoDocumento =
+  | "Aprobada"
+  | "Pendiente de revisión"
+  | "RNC no coincide"
+  | "Fuera del corte"
+  | "Posible duplicado"
+  | "Documento ilegible"
+  | "Datos incompletos"
+  | "Rechazada";
+
+export type Semaforo = "verde" | "amarillo" | "rojo";
+
+export const SEMAFORO_POR_ESTADO: Record<EstadoDocumento, Semaforo> = {
+  Aprobada: "verde",
+  "Pendiente de revisión": "amarillo",
+  "Datos incompletos": "amarillo",
+  "Documento ilegible": "amarillo",
+  "Fuera del corte": "amarillo",
+  "Posible duplicado": "rojo",
+  "RNC no coincide": "rojo",
+  Rechazada: "rojo",
+};

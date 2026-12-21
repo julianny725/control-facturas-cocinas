@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sistema Integral de Control Documental y Gastos por Cocina
 
-## Getting Started
+Plataforma web para recepción, auditoría con IA, control de suplidores y archivo
+documental de las seis cocinas. Construida con Next.js 16 (App Router), Tailwind CSS 4
+y Recharts. Base de datos, autenticación y almacenamiento: Supabase (desde la Fase 2).
 
-First, run the development server:
+## Cómo ejecutarla
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start   # versión de producción
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Estado por fases
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Fase | Alcance | Estado |
+|---|---|---|
+| 1 | Diseño general, identidad visual y dashboard | **Terminada** (con datos de demostración) |
+| 2 | Base de datos, empresas, cocinas, usuarios y permisos | Pendiente: requiere proyecto Supabase |
+| 3–14 | Ver instrucción maestra | Pendientes |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Fase 1: qué incluye
 
-## Learn More
+- **Identidad visual** en `src/app/globals.css`: azul petróleo (principal), azul noche
+  (navegación y encabezados), dorado suave (acento), blanco y gris claro (fondos),
+  coral (alertas), verde (aprobaciones), rojo (inconsistencias importantes), ámbar
+  (semáforo amarillo). Tipografías: Fraunces (títulos editoriales) e Inter (texto).
+- **Menú lateral izquierdo** con los 18 módulos agrupados; los que pertenecen a fases
+  futuras muestran su número de fase y abren una página de “módulo programado”.
+- **Búsqueda global** (`Ctrl/⌘ + K`) por módulo, cocina, suplidor, RNC, NCF y número de factura.
+- **Panel de notificaciones** con alertas nuevas y “marcar como leídas”.
+- **Dashboard ejecutivo** (`/`): 12 indicadores, filtros por período, cocina y encargado,
+  variación frente al período anterior, gráficos de gastos por cocina (por estado),
+  por categoría, comparación semanal y mensual (registrado frente a aprobado),
+  evolución de precios (índice base 100), cumplimiento por cocina, alertas prioritarias
+  y línea de actividad.
+- **Cocinas** (`/cocinas`): ficha de cada una de las seis unidades.
+- **Centro de alertas** (`/alertas`): tabla profesional con búsqueda y filtros, acciones
+  revisar / justificar / resolver / escalar con ventana de confirmación y motivo obligatorio.
+- **Diseño adaptable** a móvil, tableta y computadora; estilos de impresión.
 
-To learn more about Next.js, take a look at the following resources:
+### Reglas de negocio ya aplicadas en los cálculos (`src/lib/metricas.ts`)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Los importes del OCR se separan de los aprobados.
+- Posibles duplicados y rechazadas no se suman al gasto registrado.
+- Una factura pendiente nunca cuenta como gasto aprobado.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Importante: datos de demostración
 
-## Deploy on Vercel
+Mientras no exista la base de datos, `src/lib/demo-data.ts` genera datos ficticios
+(suplidores marcados “(demo)”, RNC y NCF inventados). Un aviso visible en todas las
+pantallas lo indica. Las acciones del centro de alertas **no se guardan** todavía y el
+diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabase.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Credenciales e integraciones pendientes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Integración | Qué necesita el administrador | Fase |
+|---|---|---|
+| Supabase (BD, Auth, Storage, Realtime) | Crear proyecto; `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | 2 |
+| OCR documental | Elegir proveedor (p. ej. Google Document AI, Azure Document Intelligence o AWS Textract) y su clave | 6 |
+| IA (auditoría, clasificación, asistente) | Clave de API del proveedor de IA | 7, 11 |
+| WhatsApp Business Platform | Cuenta Meta Business verificada, número, token permanente, plantillas aprobadas | 9 |
+| Correo transaccional | Proveedor (p. ej. Resend o SendGrid), clave y dominio verificado | 9 |
+| Publicación | Cuenta de hosting (p. ej. Vercel) y dominio | 14 |

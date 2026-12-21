@@ -1,26 +1,84 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Identidad visual — Sistema Integral de Control Documental */
+@theme {
+  --color-petroleo-50: #e8f3f5;
+  --color-petroleo-100: #c6e1e6;
+  --color-petroleo-200: #93c5cf;
+  --color-petroleo-300: #5fa6b4;
+  --color-petroleo-400: #2f8798;
+  --color-petroleo-500: #136f82;
+  --color-petroleo-600: #0e5a6b;
+  --color-petroleo-700: #0b4756;
+  --color-petroleo-800: #083642;
+  --color-petroleo-900: #06262f;
+
+  --color-noche-500: #1d3352;
+  --color-noche-600: #162a45;
+  --color-noche-700: #112139;
+  --color-noche-800: #0c1a2e;
+  --color-noche-900: #081322;
+
+  --color-dorado-100: #f6eedd;
+  --color-dorado-300: #e2cc9b;
+  --color-dorado-400: #d4b87c;
+  --color-dorado-500: #c9a55c;
+  --color-dorado-600: #a9873f;
+
+  --color-fondo: #f5f7f8;
+  --color-linea: #e3e8ec;
+  --color-tinta: #0f1b2a;
+  --color-suave: #5b6b7c;
+
+  --color-coral-50: #fff1ed;
+  --color-coral-500: #ef7a5f;
+  --color-coral-600: #d9604a;
+  --color-verde-50: #e9f7f0;
+  --color-verde-500: #2e9e6b;
+  --color-verde-600: #237f55;
+  --color-rojo-50: #fdecec;
+  --color-rojo-500: #c8343b;
+  --color-rojo-600: #a82930;
+  --color-ambar-50: #fff7e6;
+  --color-ambar-500: #e0a325;
+  --color-ambar-600: #b98113;
+
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-fraunces);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  background: var(--color-fondo);
+  color: var(--color-tinta);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-dorado-300);
+  color: var(--color-noche-900);
+}
+
+/* Barra de desplazamiento discreta */
+.scroll-fino::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scroll-fino::-webkit-scrollbar-thumb {
+  background: #c9d3da;
+  border-radius: 8px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
 }
