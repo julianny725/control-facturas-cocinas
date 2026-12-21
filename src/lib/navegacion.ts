@@ -41,7 +41,7 @@ export const MENU: GrupoMenu[] = [
   {
     titulo: "Administración",
     items: [
-      { href: "/asistente", etiqueta: "Asistente IA", icono: Bot, fase: 11 },
+      { href: "/asistente", etiqueta: "Asistente IA", icono: Bot },
       { href: "/encargados", etiqueta: "Encargados y accesos", icono: Users },
       { href: "/notificaciones", etiqueta: "WhatsApp y correo", icono: MessageCircle },
       { href: "/actividad", etiqueta: "Registro de actividad", icono: History },

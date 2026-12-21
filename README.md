@@ -26,7 +26,8 @@ npm run build && npm start   # versión de producción
 | 8 | Suplidores e inteligencia de precios | **Terminada en código** |
 | 9 | WhatsApp y correo | **Terminada en código**; el envío real requiere las credenciales de Meta y de Resend |
 | 10 | Monitoreo en tiempo real e historial de actividad | **Terminada en código** |
-| 11–14 | Ver instrucción maestra | Pendientes |
+| 11 | Asistente inteligente de control | **Terminada en código**; responde cuando se configure `ANTHROPIC_API_KEY` |
+| 12–14 | Ver instrucción maestra | Pendientes |
 
 ### Fase 1: qué incluye
 
@@ -174,6 +175,14 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
   porcentaje por cocina y por encargado, envíos, facturas, observados, correcciones e historial por encargado. Imprimible.
 - **Registro de actividad** (`/actividad`): filtros por cocina, tipo, persona y fechas; estado anterior y nuevo campo por campo;
   botón para verificar la cadena de huellas (detecta filas alteradas o borradas directamente en la base de datos).
+
+### Fase 11: qué incluye
+
+- **Asistente inteligente de control** (`/asistente`, permiso «Asistente IA»): Claude con seis herramientas de **solo lectura**
+  (buscar facturas, resumen de gastos, estado de envíos de la semana, facturas con un hallazgo de auditoría, alertas y variación de precios).
+  Cada consulta usa la sesión del usuario, así que solo ve sus cocinas. Separa lo aprobado de lo leído por OCR, indica el período,
+  excluye rechazadas y posibles duplicados de las sumas y enlaza las facturas que respaldan la respuesta (solo ids devueltos por las herramientas).
+  No puede aprobar ni modificar nada. Modelo configurable con `ASISTENTE_MODELO` (por defecto `claude-opus-5-5`).
 
 ### Pruebas de la base de datos
 
