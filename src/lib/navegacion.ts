@@ -15,7 +15,7 @@ export const MENU: GrupoMenu[] = [
       { href: "/", etiqueta: "Dashboard ejecutivo", icono: LayoutDashboard },
       { href: "/cocinas", etiqueta: "Cocinas", icono: Building2 },
       { href: "/alertas", etiqueta: "Centro de alertas", icono: Bell },
-      { href: "/monitoreo", etiqueta: "Monitoreo de envíos", icono: Radio, fase: 10 },
+      { href: "/monitoreo", etiqueta: "Monitoreo de envíos", icono: Radio },
     ],
   },
   {
@@ -35,7 +35,7 @@ export const MENU: GrupoMenu[] = [
       { href: "/precios", etiqueta: "Inteligencia de precios", icono: TrendingUp },
       { href: "/gastos", etiqueta: "Gastos y estadísticas", icono: Wallet, fase: 12 },
       { href: "/cortes", etiqueta: "Cortes semanales", icono: CalendarClock, fase: 13 },
-      { href: "/cumplimiento", etiqueta: "Cumplimiento", icono: BadgeCheck, fase: 10 },
+      { href: "/cumplimiento", etiqueta: "Cumplimiento", icono: BadgeCheck },
     ],
   },
   {
@@ -44,7 +44,7 @@ export const MENU: GrupoMenu[] = [
       { href: "/asistente", etiqueta: "Asistente IA", icono: Bot, fase: 11 },
       { href: "/encargados", etiqueta: "Encargados y accesos", icono: Users },
       { href: "/notificaciones", etiqueta: "WhatsApp y correo", icono: MessageCircle },
-      { href: "/actividad", etiqueta: "Registro de actividad", icono: History, fase: 10 },
+      { href: "/actividad", etiqueta: "Registro de actividad", icono: History },
       { href: "/configuracion", etiqueta: "Configuración", icono: Settings },
     ],
   },
