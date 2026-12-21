@@ -8,4 +8,4 @@ dropdb --if-exists "$DB" >/dev/null
 createdb "$DB"
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/00_supabase_shim.sql
 for f in migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f"; done
-psql -q -t -A -v ON_ERROR_STOP=1 -d "$DB" -f tests/01_pruebas_seguridad.sql 2>&1 | grep -v "^$" | sed -E 's/^psql:[^ ]+ (NOTICE|ERROR): +/\1: /'
+for f in tests/0[1-9]*.sql; do psql -q -t -A -v ON_ERROR_STOP=1 -d "$DB" -f "$f" 2>&1 | grep -v "^$" | sed -E 's/^psql:[^ ]+ (NOTICE|ERROR): +/\1: /'; done

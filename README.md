@@ -18,7 +18,10 @@ npm run build && npm start   # versión de producción
 |---|---|---|
 | 1 | Diseño general, identidad visual y dashboard | **Terminada** |
 | 2 | Base de datos, empresas, cocinas, usuarios y permisos | **Terminada en código y probada en PostgreSQL local**; falta conectar el proyecto Supabase real |
-| 3–14 | Ver instrucción maestra | Pendientes |
+| 3 | Portal móvil de encargados | **Terminada en código** (vista previa en modo demostración) |
+| 4 | Recepción múltiple de fotografías y documentos | **Terminada en código**; la subida real requiere Supabase |
+| 5 | Almacenamiento y archivo automático | **Terminada en código** |
+| 6–14 | Ver instrucción maestra | Pendientes |
 
 ### Fase 1: qué incluye
 
@@ -76,13 +79,35 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
 - Sin las variables de Supabase la app funciona en **modo demostración** (avisado en pantalla) y los módulos
   que necesitan datos reales muestran qué falta configurar.
 
+### Fases 3, 4 y 5: qué incluye
+
+- **Portal del encargado** (`/portal`, pensado para el celular): nombre, cocina, semana vigente, fecha y hora de
+  cierre con cuenta regresiva, facturas recibidas, pendientes, observaciones nuevas e historial de entregas.
+  Botones: tomar fotografías, seleccionar imágenes, subir facturas, ver mis documentos, consultar observaciones y
+  estado de mis entregas.
+- **Carga múltiple**: cámara, galería y archivos (JPG, JPEG, PNG, PDF), sin límite de cantidad; subida reanudable
+  (protocolo TUS de Supabase) de 3 en 3 con barra de progreso, reintentos automáticos y botón para reintentar
+  fallidos; confirmación con la hora de recepción fijada por el servidor y aviso si llegó fuera de plazo.
+- **Validación en el servidor**: se lee la firma real del archivo (no la extensión), el tamaño y la ruta; la huella
+  SHA-256 se calcula en el servidor. Un archivo idéntico a otro de la misma cocina se conserva y genera una alerta
+  de posible duplicado (nunca se elimina).
+- **Correcciones**: el encargado no puede modificar lo enviado; envía una corrección relacionada con el original.
+- **Observaciones**: administración escribe, el encargado lee y responde; nada se puede editar ni borrar.
+- **Períodos automáticos**: el período semanal se crea solo según el calendario configurado y cada envío se asigna a él.
+- **Archivo digital** (`/archivo`): Archivo general → año → cocina → mes → semana → facturas aprobadas, observadas,
+  pendientes, rechazadas, documentos originales, notas de crédito e informes. Búsqueda por RNC, NCF, suplidor,
+  importe, fecha, cocina, encargado, número de factura y categoría. Visor, descarga e impresión A4 (portada,
+  índice, numeración, cocina, semana y fecha de generación; fotografías sin recortes ni deformación).
+- **Límites técnicos reales**: 50 MB por archivo (límite del bucket y del plan gratuito de Supabase). Capacidad:
+  1 GB en el plan gratuito, 100 GB en Pro (US$0.0213 por GB adicional). El plan gratuito se pausa tras 1 semana sin uso.
+
 ### Pruebas de la base de datos
 
 ```bash
 sudo -u postgres ./supabase/tests/ejecutar.sh
 ```
 
-41 pruebas: aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
+53 pruebas: períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
 aprobación con evidencia, permisos por rol e individuales, historial inalterable, períodos cerrados y alertas.
 
 ### Activar Supabase

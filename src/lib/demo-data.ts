@@ -230,3 +230,29 @@ export const DATOS_DEMO = {
   actividad: ACTIVIDAD,
   historialPrecios: HISTORIAL_PRECIOS as Record<string, number | string>[],
 };
+
+/** Vista previa del portal del encargado (solo demostración). */
+export const PORTAL_DEMO = (() => {
+  const enc = ENCARGADOS[0];
+  const c = COCINAS[0];
+  const propias = FACTURAS.filter((f) => f.encargadoId === enc.id).slice(-12).reverse();
+  const ESTADO_BD: Record<string, string> = { "Aprobada": "aprobada", "Pendiente de revisión": "pendiente_revision", "RNC no coincide": "rnc_no_coincide", "Fuera del corte": "fuera_del_corte", "Posible duplicado": "posible_duplicado", "Documento ilegible": "documento_ilegible", "Datos incompletos": "datos_incompletos", "Rechazada": "rechazada" };
+  return {
+    nombre: enc.nombre, cocina: c.nombre, provincia: c.provincia,
+    periodo: { apertura: "2026-12-21T04:00:00.000Z", cierre: "2026-12-28T03:59:00.000Z" },
+    ahora: AHORA_DEMO.getTime(),
+    stats: { enviosSemana: 2, documentosSemana: 5, facturasSemana: 4, pendientes: 3 },
+    observaciones: [
+      { id: "o1", texto: "La foto de la factura de Carnes Selectas está cortada en el total. Por favor envíela completa.", creado: "2026-12-20T15:10:00.000Z", mia: false, respuestaA: null, leida: false, correccion: true, documento: "IMG_2041.jpg" },
+      { id: "o2", texto: "Recuerde enviar las facturas de combustible de la semana.", creado: "2026-12-17T13:00:00.000Z", mia: false, respuestaA: null, leida: true, correccion: false, documento: null },
+      { id: "o3", texto: "Enviadas hoy en la tarde.", creado: "2026-12-17T20:00:00.000Z", mia: true, respuestaA: "o2", leida: true, correccion: false, documento: null },
+    ],
+    envios: [
+      { id: "e1", recibido: "2026-12-21T13:42:00.000Z", archivos: 3, estado: "en_cola", fueraDePlazo: false, corrige: false },
+      { id: "e2", recibido: "2026-12-21T12:05:00.000Z", archivos: 2, estado: "procesado", fueraDePlazo: false, corrige: false },
+      { id: "e3", recibido: "2026-12-20T22:15:00.000Z", archivos: 4, estado: "procesado", fueraDePlazo: false, corrige: false },
+      { id: "e4", recibido: "2026-12-15T14:30:00.000Z", archivos: 1, estado: "procesado", fueraDePlazo: true, corrige: true },
+    ],
+    documentos: propias.map((f, i) => ({ id: f.id, nombre: `IMG_${2050 - i}.jpg`, tipo: "image/jpeg", tamano: 1800000 + i * 90000, subido: f.fechaRecepcion, envioId: "e1", estado: ESTADO_BD[f.estado], esCorreccion: false })),
+  };
+})();
