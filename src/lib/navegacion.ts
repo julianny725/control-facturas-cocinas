@@ -23,7 +23,7 @@ export const MENU: GrupoMenu[] = [
     items: [
       { href: "/facturas", etiqueta: "Facturas y OCR", icono: ScanText },
       { href: "/auditoria", etiqueta: "Auditoría inteligente", icono: ShieldCheck },
-      { href: "/notas-credito", etiqueta: "Notas de crédito", icono: ReceiptText, fase: 12 },
+      { href: "/notas-credito", etiqueta: "Notas de crédito", icono: ReceiptText },
       { href: "/archivo", etiqueta: "Archivo digital", icono: Archive },
       { href: "/expedientes", etiqueta: "Expedientes semanales", icono: FileStack, fase: 13 },
     ],
@@ -33,7 +33,7 @@ export const MENU: GrupoMenu[] = [
     items: [
       { href: "/suplidores", etiqueta: "Suplidores", icono: Truck },
       { href: "/precios", etiqueta: "Inteligencia de precios", icono: TrendingUp },
-      { href: "/gastos", etiqueta: "Gastos y estadísticas", icono: Wallet, fase: 12 },
+      { href: "/gastos", etiqueta: "Gastos y estadísticas", icono: Wallet },
       { href: "/cortes", etiqueta: "Cortes semanales", icono: CalendarClock, fase: 13 },
       { href: "/cumplimiento", etiqueta: "Cumplimiento", icono: BadgeCheck },
     ],

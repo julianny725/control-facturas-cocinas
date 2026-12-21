@@ -28,7 +28,7 @@ async function prepararImagen(bytes: Uint8Array) {
   return salida.toString("base64");
 }
 
-export async function leerDocumento(bytes: Uint8Array, tipo: string): Promise<ResultadoLectura> {
+export async function leerDocumento(bytes: Uint8Array, tipo: string, categorias: string[] = []): Promise<ResultadoLectura> {
   if (!process.env.ANTHROPIC_API_KEY) throw new ErrorLectura("Falta ANTHROPIC_API_KEY en el servidor.", "configuracion");
   const cliente = new Anthropic();
 
@@ -52,7 +52,9 @@ export async function leerDocumento(bytes: Uint8Array, tipo: string): Promise<Re
       fallbacks: "default",
       output_config: { effort: ESFUERZO, format: betaZodOutputFormat(EsquemaLectura) },
       system: INSTRUCCIONES_LECTURA,
-      messages: [{ role: "user", content: [bloque, { type: "text", text: "Lea este documento y devuelva sus datos." }] }],
+      messages: [{ role: "user", content: [bloque, { type: "text", text: categorias.length
+        ? `Lea este documento y devuelva sus datos. Clasifique cada línea y la factura en una de estas categorías de gasto (use el nombre exacto): ${categorias.join("; ")}.`
+        : "Lea este documento y devuelva sus datos." }] }],
     });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ErrorLectura("La clave de Anthropic no es válida o no tiene acceso al modelo.", "configuracion");

@@ -21,7 +21,7 @@ export type FacturaNormalizada = {
   confianza_ocr: number | null;
   lineas: {
     linea: number; descripcion: string | null; cantidad: number | null; unidad: string | null;
-    precio_unitario: number | null; descuento: number | null; itbis: number | null; subtotal: number | null; confianza: number | null;
+    precio_unitario: number | null; descuento: number | null; itbis: number | null; subtotal: number | null; confianza: number | null; categoria_id?: string | null;
   }[];
   verificaciones: Verificacion[];
   avisos: string[];

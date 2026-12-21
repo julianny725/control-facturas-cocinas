@@ -27,7 +27,8 @@ npm run build && npm start   # versión de producción
 | 9 | WhatsApp y correo | **Terminada en código**; el envío real requiere las credenciales de Meta y de Resend |
 | 10 | Monitoreo en tiempo real e historial de actividad | **Terminada en código** |
 | 11 | Asistente inteligente de control | **Terminada en código**; responde cuando se configure `ANTHROPIC_API_KEY` |
-| 12–14 | Ver instrucción maestra | Pendientes |
+| 12 | Gastos, estadísticas, notas de crédito y reportes | **Terminada en código** |
+| 13–14 | Ver instrucción maestra | Pendientes |
 
 ### Fase 1: qué incluye
 
@@ -184,13 +185,23 @@ diálogo lo dice. En la Fase 2 este archivo se sustituye por consultas a Supabas
   excluye rechazadas y posibles duplicados de las sumas y enlaza las facturas que respaldan la respuesta (solo ids devueltos por las herramientas).
   No puede aprobar ni modificar nada. Modelo configurable con `ASISTENTE_MODELO` (por defecto `claude-opus-5-5`).
 
+### Fase 12: qué incluye
+
+- **Gastos y estadísticas** (`/gastos`, permiso «Reportes»): filtros por período (semana, mes, trimestre, año, últimos 12 meses o fechas libres),
+  cocinas, categoría y suplidor. Separa siempre **aprobado neto** (total aprobado menos notas de crédito aprobadas), **pendiente** (leído por OCR,
+  aún no es gasto) y **observado**; rechazadas y posibles duplicados no se suman y se cuentan aparte. Gráficos por cocina, composición,
+  evolución semanal o mensual por cocina, categorías, suplidores y productos.
+- **Reportes** (`/api/reportes/gastos?formato=xlsx|pdf`): Excel con 8 hojas y PDF A4 con los mismos números que la pantalla (un solo cálculo en `src/lib/gastos-calculo.ts`).
+- **Categorías**: la lectura OCR propone la categoría de cada línea y de la factura; administración puede reclasificar (RPC `clasificar_factura`, queda en el historial de correcciones). Las categorías no se borran, solo se desactivan.
+- **Notas de crédito** (`/notas-credito`): registro con motivo, validación del NCF y del monto disponible, aprobación o rechazo por administración (RPC `decidir_nota_credito`).
+
 ### Pruebas de la base de datos
 
 ```bash
 sudo -u postgres ./supabase/tests/ejecutar.sh
 ```
 
-152 pruebas: integridad del historial, WhatsApp y correo (identificación por número, sin duplicados, registro inalterable), precios y suplidores, dígito verificador, auditoría (RNC autorizado, duplicados, fechas, re-auditoría tras corrección), lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
+167 pruebas: gastos y notas de crédito, integridad del historial, WhatsApp y correo (identificación por número, sin duplicados, registro inalterable), precios y suplidores, dígito verificador, auditoría (RNC autorizado, duplicados, fechas, re-auditoría tras corrección), lectura OCR (reserva sin duplicados, reintentos, una factura por documento), correcciones con evidencia, períodos automáticos y calendario configurable, observaciones, aislamiento por cocina, envíos a nombre ajeno, tipos de archivo, inmutabilidad de originales,
 aprobación con evidencia, permisos por rol e individuales, historial inalterable, períodos cerrados y alertas.
 
 ### Activar Supabase

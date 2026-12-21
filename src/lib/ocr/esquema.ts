@@ -41,6 +41,7 @@ export const EsquemaLectura = z.object({
     descuento: z.number().nullable(),
     itbis: z.number().nullable(),
     importe: z.number().nullable().describe("Importe total de la línea"),
+    categoria: z.string().nullable().describe("Categoría de gasto de esta línea: exactamente uno de los nombres de la lista de categorías dada. null si no se puede saber."),
     confianza: z.number().describe("0 a 100 para esta línea."),
   })).describe("Una entrada por cada renglón de productos o servicios, en el orden impreso. Vacío si no hay detalle legible."),
   subtotal: numero("Subtotal antes de impuestos"),
@@ -48,6 +49,7 @@ export const EsquemaLectura = z.object({
   itbis: numero("Total de ITBIS"),
   otros_cargos: numero("Otros cargos o impuestos (propina legal, ISC, etc.)"),
   total: numero("Total a pagar de la factura"),
+  categoria_principal: z.string().nullable().describe("Categoría de gasto que mejor describe la factura completa (la de mayor importe), exactamente uno de los nombres de la lista. null si no se puede saber."),
   observaciones: z.array(z.string()).describe("Detalles que la administración debe saber: tachaduras, enmiendas a mano, sellos de pagado, partes cortadas, varias facturas en una foto, etc."),
 });
 

@@ -33,6 +33,13 @@ function camposOcr(l: Lectura, n: FacturaNormalizada) {
   };
 }
 
+/** Categoría con mayor importe entre las líneas clasificadas. */
+function categoriaMayor(lineas: { subtotal: number | null; categoria_id?: string | null }[]) {
+  const suma = new Map<string, number>();
+  for (const l of lineas) if (l.categoria_id) suma.set(l.categoria_id, (suma.get(l.categoria_id) ?? 0) + (l.subtotal ?? 0));
+  return [...suma.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
 async function terminarLectura(admin: Admin, lecturaId: string, cambios: Record<string, unknown>) {
   await admin.from("lecturas_ocr").update({ ...cambios, terminado_en: new Date().toISOString() }).eq("id", lecturaId);
 }
@@ -103,18 +110,24 @@ export async function procesarDocumento(documentoId: string, usuarioId: string |
 
     const { data: blob, error: eDesc } = await admin.storage.from("documentos").download(doc.ruta_storage);
     if (eDesc || !blob) throw new ErrorLectura("No se pudo descargar el archivo del almacenamiento; se reintentará.", "reintentar");
-    const r = await leerDocumento(new Uint8Array(await blob.arrayBuffer()), doc.tipo_mime);
+    const { data: cats } = await admin.from("categorias_gastos").select("id, nombre").eq("activa", true).order("orden");
+    const r = await leerDocumento(new Uint8Array(await blob.arrayBuffer()), doc.tipo_mime, (cats ?? []).map((c) => c.nombre));
 
     const n = normalizarLectura(r.lectura);
+    // Clasificación por IA: solo se aceptan nombres de categorías existentes; lo demás queda sin clasificar.
+    const clave = (t: string | null | undefined) => (t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    const idCategoria = (t: string | null | undefined) => (cats ?? []).find((c) => clave(c.nombre) === clave(t))?.id ?? null;
+    n.lineas = n.lineas.map((x, i) => ({ ...x, categoria_id: idCategoria(r.lectura.lineas[i]?.categoria) }));
+    const categoriaFactura = idCategoria(r.lectura.categoria_principal) ?? categoriaMayor(n.lineas);
     const estado = estadoInicial(r.lectura, n);
     const { lineas, verificaciones, avisos, faltantes, confianza_ocr, ...valores } = n;
     const f = await crearFactura(admin, doc, {
-      ...valores, confianza_ocr, estado, semaforo: "amarillo",
+      ...valores, confianza_ocr, estado, semaforo: "amarillo", categoria_id: categoriaFactura,
       datos_ocr: {
         motor: r.modelo, respaldo: r.respaldo, leido_en: new Date().toISOString(), tipo_documento: r.lectura.tipo_documento,
         legible: r.lectura.legible, motivo_ilegible: r.lectura.motivo_ilegible, moneda: r.lectura.moneda.valor,
         otros_cargos: r.lectura.otros_cargos.valor, campos: camposOcr(r.lectura, n), lineas, verificaciones, avisos, faltantes,
-        observaciones: r.lectura.observaciones,
+        observaciones: r.lectura.observaciones, categoria_ia: r.lectura.categoria_principal,
       },
     }, lineas);
 

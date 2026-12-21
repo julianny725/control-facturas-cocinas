@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, LabelList,
+  Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend, LabelList, Pie, PieChart, Cell,
 } from "recharts";
 import { fmtRD, fmtRDc } from "@/lib/formato";
 
@@ -125,5 +125,50 @@ export function GraficoPrecioCocinas({ datos, series, unidad }: { datos: Record<
         ))}
       </LineChart>
     </ResponsiveContainer>
+  );
+}
+
+/** Evolución por cocina (una línea por cocina, color fijo de cada cocina). */
+export function GraficoEvolucion({ datos, series }: { datos: Record<string, number | string>[]; series: { id: string; nombre: string; color: string }[] }) {
+  return (
+    <ResponsiveContainer width="100%" height={280}>
+      <LineChart data={datos} margin={{ left: 4, right: 16, top: 8 }}>
+        <CartesianGrid vertical={false} stroke={REJILLA} />
+        <XAxis dataKey="periodo" tick={EJE} axisLine={false} tickLine={false} />
+        <YAxis tick={EJE} tickFormatter={fmtRDc} axisLine={false} tickLine={false} width={64} />
+        <Tooltip content={<Globo />} cursor={{ stroke: "#93c5cf", strokeDasharray: "3 3" }} />
+        <Legend iconType="circle" iconSize={8} formatter={LeyendaTexto} />
+        {series.map((s) => (
+          <Line isAnimationActive={false} key={s.id} type="monotone" dataKey={s.id} name={s.nombre} stroke={s.color} strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: s.color }} activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }} />
+        ))}
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Sectores: composición del gasto por estado (aprobado neto, pendiente, observado). */
+export function GraficoComposicion({ datos }: { datos: { nombre: string; valor: number; color: string }[] }) {
+  const total = datos.reduce((s, d) => s + d.valor, 0);
+  return (
+    <div className="flex flex-col items-center gap-4 sm:flex-row">
+      <ResponsiveContainer width={200} height={200}>
+        <PieChart>
+          <Tooltip content={<Globo />} />
+          <Pie isAnimationActive={false} data={datos} dataKey="valor" nameKey="nombre" innerRadius={58} outerRadius={92} paddingAngle={datos.filter((d) => d.valor > 0).length > 1 ? 2 : 0} stroke="#fff" strokeWidth={2}>
+            {datos.map((d) => <Cell key={d.nombre} fill={d.color} />)}
+          </Pie>
+        </PieChart>
+      </ResponsiveContainer>
+      <ul className="space-y-2 text-sm">
+        {datos.map((d) => (
+          <li key={d.nombre} className="flex items-center gap-2">
+            <span className="size-2.5 rounded-full" style={{ background: d.color }} />
+            <span className="text-noche-700">{d.nombre}</span>
+            <span className="num ml-3 font-medium text-noche-800">{fmtRD(d.valor)}</span>
+            <span className="text-xs text-suave">{total > 0 ? `${Math.round((d.valor / total) * 100)} %` : ""}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
