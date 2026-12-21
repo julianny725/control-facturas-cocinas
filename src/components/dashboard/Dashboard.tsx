@@ -73,8 +73,11 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
     const kp = indicadores(previo);
     const encs = encargado === "todos" ? encsVisibles : encsVisibles.filter((e) => e.id === encargado);
     const pendientes = encargadosPendientes(FACTURAS, encs, AHORA);
-    const cocinasCompletas = COCINAS.filter((c) => cocinaIds.includes(c.id)).filter((c) =>
-      encargadosPendientes(FACTURAS, ENCARGADOS.filter((e) => e.cocinaId === c.id), AHORA).length === 0).length;
+    // Una cocina sin encargados activos no cuenta como "completa": no tiene quién entregue.
+    const cocinasCompletas = COCINAS.filter((c) => cocinaIds.includes(c.id)).filter((c) => {
+      const propios = ENCARGADOS.filter((e) => e.cocinaId === c.id && e.activo);
+      return propios.length > 0 && encargadosPendientes(FACTURAS, propios, AHORA).length === 0;
+    }).length;
 
     const precios = HISTORIAL_PRECIOS.length === 0 ? [] : HISTORIAL_PRECIOS.map((fila) => {
       const out: Record<string, number | string> = { semana: fila.semana };
