@@ -10,19 +10,31 @@ import { correoConfigurado, enviarCorreo, htmlCorreo } from "./correo";
 type Admin = ReturnType<typeof crearClienteAdmin>;
 type Canal = "whatsapp" | "correo";
 
-export type AjustesNotificaciones = { correo_destinatarios: string[]; whatsapp_activo: boolean; correo_activo: boolean };
+export type AjustesNotificaciones = { correo_destinatarios: string[]; whatsapp_activo: boolean; correo_activo: boolean;
+  /** Resumen semanal para administración: activado salvo que se apague. */
+  resumen_semanal: boolean;
+  /** Números de WhatsApp de administración que reciben el resumen (solo dígitos, con código de país). */
+  whatsapp_administracion: string[] };
+
+export function ajustesDesde(valor: unknown): AjustesNotificaciones {
+  const v = (valor ?? {}) as Partial<AjustesNotificaciones>;
+  return {
+    correo_destinatarios: Array.isArray(v.correo_destinatarios) ? v.correo_destinatarios : [], whatsapp_activo: !!v.whatsapp_activo, correo_activo: !!v.correo_activo,
+    resumen_semanal: v.resumen_semanal !== false, whatsapp_administracion: Array.isArray(v.whatsapp_administracion) ? v.whatsapp_administracion : [],
+  };
+}
 
 export async function leerAjustes(admin: Admin): Promise<AjustesNotificaciones> {
   const { data } = await admin.from("configuraciones").select("valor").eq("clave", "notificaciones").maybeSingle();
-  const v = (data?.valor ?? {}) as Partial<AjustesNotificaciones>;
-  return { correo_destinatarios: Array.isArray(v.correo_destinatarios) ? v.correo_destinatarios : [], whatsapp_activo: !!v.whatsapp_activo, correo_activo: !!v.correo_activo };
+  return ajustesDesde(data?.valor);
 }
 
 /** Plantillas de WhatsApp aprobadas en Meta (nombres configurables). Sin plantilla, el aviso queda "sin configurar". */
-const PLANTILLAS = {
+export const PLANTILLAS = {
   correccion: () => process.env.WHATSAPP_PLANTILLA_CORRECCION,
   recordatorio: () => process.env.WHATSAPP_PLANTILLA_RECORDATORIO,
   cierre: () => process.env.WHATSAPP_PLANTILLA_CIERRE,
+  resumen: () => process.env.WHATSAPP_PLANTILLA_RESUMEN,
 };
 const IDIOMA = () => process.env.WHATSAPP_PLANTILLA_IDIOMA || "es";
 
@@ -92,19 +104,19 @@ async function ventanaAbierta(admin: Admin, telefono: string) {
   return (count ?? 0) > 0;
 }
 
-function porWhatsApp(admin: Admin, ajustes: AjustesNotificaciones, telefono: string, plantilla: string | undefined, parametros: string[], textoLibre: string) {
+export function porWhatsApp(admin: Admin, ajustes: AjustesNotificaciones, telefono: string, plantilla: string | undefined, parametros: string[], textoLibre: string) {
   return (): Promise<ResultadoEnvio> | string => {
     if (!whatsappConfigurado()) return "Falta conectar WhatsApp Business.";
     if (!ajustes.whatsapp_activo) return "WhatsApp está desactivado en Configuración › Notificaciones.";
     return ventanaAbierta(admin, telefono).then((abierta) => {
       if (abierta) return enviarTexto(telefono, textoLibre);
-      if (!plantilla) return { ok: false as const, error: "Falta la plantilla aprobada por Meta para este aviso (el encargado no ha escrito en 24 horas).", reintentar: false };
+      if (!plantilla) return { ok: false as const, error: "Falta la plantilla aprobada por Meta para este aviso (ese número no ha escrito a la plataforma en 24 horas).", reintentar: false };
       return enviarPlantilla(telefono, { nombre: plantilla, idioma: IDIOMA(), parametros });
     });
   };
 }
 
-function porCorreo(ajustes: AjustesNotificaciones, para: string[], asunto: string, html: string, texto: string, clave: string) {
+export function porCorreo(ajustes: AjustesNotificaciones, para: string[], asunto: string, html: string, texto: string, clave: string) {
   return (): Promise<ResultadoEnvio> | string => {
     if (!correoConfigurado()) return "Falta conectar el correo de la plataforma.";
     if (!ajustes.correo_activo) return "El correo está desactivado en Configuración › Notificaciones.";
@@ -113,7 +125,7 @@ function porCorreo(ajustes: AjustesNotificaciones, para: string[], asunto: strin
   };
 }
 
-const huella = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
+export const huella = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
 
 // ---------------------------------------------------------------------------
 // Eventos

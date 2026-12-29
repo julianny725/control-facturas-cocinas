@@ -40,6 +40,7 @@ Haga los pasos en orden. No hace falta saber programar.
 **Para repetir las pruebas automáticas (personal técnico):**
 
 - `npm run prueba:bd` corre las 191 pruebas de la base de datos. Necesita PostgreSQL local.
+- `npm run prueba:resumen` comprueba el resumen semanal con datos de ejemplo.
 - `npm run prueba:expedientes` corre las 6 pruebas de los PDF, el Excel y la impresión.
 
 ---
@@ -102,6 +103,28 @@ El archivo `vercel.json` ya programa dos tareas:
 - Revisión de lecturas pendientes, cada 30 minutos.
 
 Vercel les envía la clave `CRON_SECRET` automáticamente. Esta frecuencia necesita el plan Pro.
+
+### Correo sin dominio propio (para recibir usted el resumen semanal)
+
+Resend permite enviar sin dominio, pero **solo al mismo correo con el que se creó la cuenta**. Alcanza para el resumen semanal y las alertas. Para escribir a los encargados o a otras personas hace falta verificar un dominio.
+
+1. En **resend.com**, cree la cuenta con el correo donde quiere recibir el resumen.
+2. En **API Keys → Create API Key**, copie la clave.
+3. En Vercel, agregue `RESEND_API_KEY` con esa clave y `CORREO_REMITENTE` con el valor `Facturas <onboarding@resend.dev>`. Después haga **Redeploy**.
+4. En **WhatsApp y correo**, agregue ese mismo correo como destinatario, marque **Enviar por correo** y guarde.
+
+### Resumen semanal
+
+Sale a las 8:00 a. m. siguientes al cierre, una vez por persona. Se puede ver, compartir o enviar a mano desde **WhatsApp y correo**.
+
+Para que llegue por WhatsApp, cree en Meta una plantilla de categoría **Utilidad**, idioma **Español (es)**, y ponga su nombre en `WHATSAPP_PLANTILLA_RESUMEN`. Texto:
+
+> Resumen de facturas de la semana {{1}}.
+> Gasto: {{2}}.
+> Por cocina: {{3}}.
+> No enviaron: {{4}}.
+> Alertas: {{5}}.
+> Entre a la plataforma para ver el detalle.
 
 ### Paso G. WhatsApp (cuando tenga la cuenta de Meta)
 
