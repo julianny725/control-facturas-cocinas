@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard, Building2, Radio, ScanText, ShieldCheck, TrendingUp, Truck,
   Users, CalendarClock, BadgeCheck, Bot, Archive, Wallet, FileStack, Bell,
-  History, Settings, ReceiptText, MessageCircle,
+  History, Settings, ReceiptText, MessageCircle, HandCoins,
 } from "lucide-react";
 
 export type ItemMenu = { href: string; etiqueta: string; icono: LucideIcon; fase?: number };
@@ -34,6 +34,7 @@ export const MENU: GrupoMenu[] = [
       { href: "/suplidores", etiqueta: "Suplidores", icono: Truck },
       { href: "/precios", etiqueta: "Precios", icono: TrendingUp },
       { href: "/gastos", etiqueta: "Gastos y estadísticas", icono: Wallet },
+      { href: "/cuentas-por-pagar", etiqueta: "Cuentas por pagar", icono: HandCoins },
       { href: "/cortes", etiqueta: "Cortes semanales", icono: CalendarClock },
       { href: "/cumplimiento", etiqueta: "Cumplimiento", icono: BadgeCheck },
     ],
