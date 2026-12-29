@@ -20,7 +20,7 @@ export async function leerPendientes(): Promise<R<{ leidas: number; errores: str
   const s = await conPermiso("documentos.recibir", "facturas.revisar");
   if (!s) return { ok: false, error: "No tiene permiso para procesar documentos." };
   try {
-    const r = await procesarPendientes(10);
+    const r = await procesarPendientes(10, s.id);
     revalidatePath("/facturas");
     return {
       ok: true,

@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import sharp from "sharp";
+import { falla400DeCuenta, fallaDeCuenta } from "@/lib/ia/fallas";
 import { EsquemaLectura, INSTRUCCIONES_LECTURA, type Lectura } from "./esquema";
 
 export const MODELO_LECTURA = process.env.OCR_MODELO || "claude-opus-5-5";
@@ -13,7 +14,7 @@ const PDF_MAXIMO = 20 * 1024 * 1024;
 /**
  * reintentar: falla pasajera del servicio.
  * manual: el documento no se puede leer automáticamente; pasa a revisión humana.
- * configuracion: falta o es inválida la clave; no se toca el documento.
+ * configuracion: problema de la clave o de la cuenta de Claude; no se toca el documento.
  */
 export type TipoFalla = "reintentar" | "manual" | "configuracion";
 export class ErrorLectura extends Error {
@@ -57,7 +58,11 @@ export async function leerDocumento(bytes: Uint8Array, tipo: string, categorias:
         : "Lea este documento y devuelva sus datos." }] }],
     });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new ErrorLectura("La clave de Anthropic no es válida o no tiene acceso al modelo.", "configuracion");
+    // Fallas de la cuenta: no se toca el documento, para no crear facturas vacías que no se pueden borrar.
+    const cuenta = fallaDeCuenta(e, MODELO_LECTURA) ?? (e instanceof Anthropic.BadRequestError
+      ? await falla400DeCuenta(cliente, MODELO_LECTURA).catch(() => { throw new ErrorLectura("El servicio de IA rechazó la lectura y no se pudo confirmar la causa; se reintentará.", "reintentar"); })
+      : null);
+    if (cuenta) throw new ErrorLectura(cuenta, "configuracion");
     if (e instanceof Anthropic.BadRequestError) throw new ErrorLectura(`El servicio rechazó el documento: ${e.message}`, "manual");
     if (e instanceof Anthropic.RateLimitError) throw new ErrorLectura("Límite de uso del servicio de IA alcanzado; se reintentará.", "reintentar");
     if (e instanceof Anthropic.APIError) throw new ErrorLectura(`Error del servicio de IA (${e.status ?? "sin conexión"}); se reintentará.`, "reintentar");
