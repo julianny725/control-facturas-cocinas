@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "prueba:expedientes": "tsx --conditions=react-server tests/expedientes.prueba.mts",
+    "prueba:enlaces": "tsx --conditions=react-server tests/enlaces.prueba.mts",
     "prueba:bd": "cd supabase && ./tests/ejecutar.sh"
   },
   "dependencies": {
