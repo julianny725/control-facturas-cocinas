@@ -72,7 +72,7 @@ export function ListaFacturas({ filas, pendientes, cocinas, demo, iaLista, puede
   return (
     <div className="space-y-5">
       {(pendientes.length > 0 || puedeProcesar) && (
-        <Tarjeta titulo="Documentos sin leer" subtitulo={demo ? "En demostración no hay documentos reales en cola." : `${fmtN(pendientes.length)} documento(s) recibidos todavía no tienen factura.`}
+        <Tarjeta titulo="Documentos sin leer" subtitulo={demo ? "En demostración no hay documentos reales en cola." : `${fmtN(pendientes.length)} documento(s) recibidos todavía no se han leído.`}
           accion={puedeProcesar && !demo ? (
             <Boton onClick={leer} disabled={ocupado || !iaLista || sinLeer === 0} title={!iaLista ? "Falta configurar la clave de IA" : undefined}>
               {ocupado && !releyendo ? <Loader2 className="size-4 animate-spin" /> : <ScanText className="size-4" />} Leer pendientes

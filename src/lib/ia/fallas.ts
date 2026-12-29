@@ -23,19 +23,3 @@ export function fallaDeCuenta(e: unknown, modelo: string): string | null {
   if (e instanceof Anthropic.RateLimitError && e.errorCode && TOPES.has(e.errorCode)) return `La cuenta de Claude llegó a su tope de gasto.${detalle(e)}`;
   return null;
 }
-
-/**
- * Un error 400 puede ser del documento o de la cuenta (tope de gasto propio, clave sin espacio de trabajo).
- * Se distingue con una solicitud mínima sin documento: si también da 400, el problema es la cuenta.
- */
-export async function falla400DeCuenta(cliente: Anthropic, modelo: string): Promise<string | null> {
-  try {
-    await cliente.messages.create({ model: modelo, max_tokens: 16, messages: [{ role: "user", content: "Responda: ok" }] });
-    return null;
-  } catch (e) {
-    if (e instanceof Anthropic.BadRequestError) return `Claude rechaza las solicitudes de esta cuenta.${detalle(e)}`;
-    const cuenta = fallaDeCuenta(e, modelo);
-    if (cuenta) return cuenta;
-    throw e; // saturación o conexión: no se sabe la causa todavía
-  }
-}
