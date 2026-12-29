@@ -6,12 +6,13 @@ import { Boton } from "./Tarjeta";
 
 /** Ventana de confirmación accesible, basada en <dialog>. */
 export function DialogoConfirmacion({
-  abierto, titulo, mensaje, textoConfirmar = "Confirmar", peligro, onConfirmar, onCancelar, children,
+  abierto, titulo, mensaje, textoConfirmar = "Confirmar", textoCancelar = "Cancelar", peligro, onConfirmar, onCancelar, children,
 }: {
   abierto: boolean;
   titulo: string;
   mensaje: React.ReactNode;
   textoConfirmar?: string;
+  textoCancelar?: string;
   peligro?: boolean;
   onConfirmar: () => void;
   onCancelar: () => void;
@@ -43,7 +44,7 @@ export function DialogoConfirmacion({
         </div>
         {children && <div className="mt-4">{children}</div>}
         <div className="mt-6 flex justify-end gap-2">
-          <Boton variante="secundario" onClick={onCancelar}>Cancelar</Boton>
+          <Boton variante="secundario" onClick={onCancelar}>{textoCancelar}</Boton>
           <Boton variante={peligro ? "peligro" : "primario"} onClick={onConfirmar}>{textoConfirmar}</Boton>
         </div>
       </div>

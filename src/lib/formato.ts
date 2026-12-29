@@ -22,7 +22,7 @@ const local = (iso: string) => new Date(new Date(iso).getTime() + OFFSET_RD);
 const dos = (n: number) => String(n).padStart(2, "0");
 
 export const fmtFecha = (iso: string) => { const d = local(iso); return `${dos(d.getUTCDate())} ${MESES[d.getUTCMonth()]}`; };
-export const fmtHora = (iso: string) => { const d = local(iso); return `${dos(d.getUTCHours())}:${dos(d.getUTCMinutes())}`; };
+export const fmtHora = (iso: string) => { const d = local(iso); const h = d.getUTCHours(); return `${h % 12 || 12}:${dos(d.getUTCMinutes())}\u00a0${h < 12 ? "a." : "p."}\u00a0m.`; };
 
 /** Con centavos: RD$1,250.50 (para facturas individuales). */
 export function fmtRD2(n: number) {

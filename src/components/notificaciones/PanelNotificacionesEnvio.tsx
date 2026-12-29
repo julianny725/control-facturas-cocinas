@@ -28,14 +28,20 @@ const ENTRANTE: Record<string, string> = {
 };
 const destino = (n: FilaNotificacion) => (n.canal === "whatsapp" && /^\d+$/.test(n.destinatario) ? fmtTelefono(n.destinatario) : n.destinatario);
 
-function Requisito({ listo, nombre, detalle }: { listo: boolean; nombre: string; detalle: string }) {
+function Requisito({ listo, nombre, tecnico, detalle }: { listo: boolean; nombre: string; tecnico: string; detalle: string }) {
   return (
     <li className="flex items-start gap-2.5 py-1.5">
       {listo ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-verde-500" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-ambar-500" />}
       <div className="min-w-0 text-sm">
-        <code className="font-mono text-[12.5px] font-semibold text-noche-800">{nombre}</code>
-        <span className={clsx("ml-2 text-xs", listo ? "text-verde-600" : "text-ambar-600")}>{listo ? "configurado" : "falta"}</span>
-        <p className="text-xs text-suave">{detalle}</p>
+        <span className="font-semibold text-noche-800">{nombre}</span>
+        <span className={clsx("ml-2 text-xs", listo ? "text-verde-600" : "text-ambar-600")}>{listo ? "listo" : "falta"}</span>
+        {!listo && (
+          <details className="text-xs text-suave">
+            <summary className="cursor-pointer text-petroleo-700">Cómo configurarlo</summary>
+            <p className="mt-1">{detalle}</p>
+            <p className="mt-1">En Vercel se guarda como <code className="break-all font-mono text-noche-800">{tecnico}</code></p>
+          </details>
+        )}
       </div>
     </li>
   );
@@ -79,13 +85,13 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
         <Tarjeta titulo={<span className="flex items-center gap-2"><MessageCircle className="size-4 text-petroleo-600" />WhatsApp Business</span>}
           subtitulo="Recibir fotos de facturas y avisar a los encargados">
           <ul className="divide-y divide-linea">
-            <Requisito listo={canales.whatsapp} nombre="WHATSAPP_TOKEN · WHATSAPP_PHONE_NUMBER_ID" detalle="Meta for Developers → su app → WhatsApp → Configuración de la API (token permanente de usuario del sistema)." />
-            <Requisito listo={canales.webhook} nombre="WHATSAPP_APP_SECRET · WHATSAPP_VERIFY_TOKEN" detalle="Secreto de la app (Configuración › Básica) y una palabra clave que usted inventa para verificar el webhook." />
-            <Requisito listo={!!canales.plantillaCorreccion} nombre="WHATSAPP_PLANTILLA_CORRECCION" detalle={canales.plantillaCorreccion ? `Plantilla: ${canales.plantillaCorreccion}` : "Plantilla aprobada por Meta con 3 variables: nombre, cocina y motivo."} />
-            <Requisito listo={!!canales.plantillaRecordatorio} nombre="WHATSAPP_PLANTILLA_RECORDATORIO" detalle={canales.plantillaRecordatorio ? `Plantilla: ${canales.plantillaRecordatorio}` : "Plantilla aprobada con 3 variables: nombre, cocina y fecha de cierre."} />
+            <Requisito listo={canales.whatsapp} nombre="Permiso para enviar mensajes" tecnico="WHATSAPP_TOKEN y WHATSAPP_PHONE_NUMBER_ID" detalle="Meta for Developers → su app → WhatsApp → Configuración de la API (token permanente de usuario del sistema)." />
+            <Requisito listo={canales.webhook} nombre="Permiso para recibir fotos" tecnico="WHATSAPP_APP_SECRET y WHATSAPP_VERIFY_TOKEN" detalle="Secreto de la app (Configuración › Básica) y una palabra clave que usted inventa para verificar el webhook." />
+            <Requisito listo={!!canales.plantillaCorreccion} nombre="Mensaje para pedir una foto nueva" tecnico="WHATSAPP_PLANTILLA_CORRECCION" detalle={canales.plantillaCorreccion ? `Plantilla: ${canales.plantillaCorreccion}` : "Plantilla aprobada por Meta con 3 variables: nombre, cocina y motivo."} />
+            <Requisito listo={!!canales.plantillaRecordatorio} nombre="Mensaje de recordatorio" tecnico="WHATSAPP_PLANTILLA_RECORDATORIO" detalle={canales.plantillaRecordatorio ? `Plantilla: ${canales.plantillaRecordatorio}` : "Plantilla aprobada con 3 variables: nombre, cocina y fecha de cierre."} />
           </ul>
           <div className="mt-3 rounded-xl bg-fondo p-3 text-xs">
-            <p className="text-suave">Dirección del webhook para pegar en Meta (campo <b>messages</b>):</p>
+            <p className="text-suave">Dirección para pegar en Meta (campo <b>messages</b>):</p>
             <div className="mt-1 flex items-center gap-2">
               <code className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-noche-800">{canales.urlWebhook}</code>
               <button type="button" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-petroleo-700 hover:bg-white"
@@ -99,8 +105,8 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
         <Tarjeta titulo={<span className="flex items-center gap-2"><Mail className="size-4 text-petroleo-600" />Correo</span>}
           subtitulo="Resúmenes de alertas altas para administración y avisos a encargados con correo">
           <ul className="divide-y divide-linea">
-            <Requisito listo={canales.correo} nombre="RESEND_API_KEY · CORREO_REMITENTE" detalle={canales.remitente ? `Remitente: ${canales.remitente}` : "resend.com → API Keys, con un dominio verificado. Remitente, p. ej.: Facturas <avisos@sudominio.com>"} />
-            <Requisito listo={canales.cron} nombre="CRON_SECRET" detalle="Tarea programada cada hora a /api/notificaciones: recordatorios antes del cierre y resumen de alertas." />
+            <Requisito listo={canales.correo} nombre="Correo de la plataforma" tecnico="RESEND_API_KEY y CORREO_REMITENTE" detalle={canales.remitente ? `Remitente: ${canales.remitente}` : "resend.com → API Keys, con un dominio verificado. Remitente, p. ej.: Facturas <avisos@sudominio.com>"} />
+            <Requisito listo={canales.cron} nombre="Avisos automáticos cada hora" tecnico="CRON_SECRET" detalle="Envía los recordatorios antes del cierre y resumen de alertas." />
           </ul>
 
           <div className="mt-4 space-y-3 border-t border-linea pt-4">
@@ -194,7 +200,7 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
                     <td className="px-5 py-2.5">
                       <span className={clsx("inline-block rounded-full px-2 py-0.5 text-xs font-medium", ENTRANTE[m.estado] ?? ENTRANTE.recibido)}>{m.estado[0].toUpperCase() + m.estado.slice(1)}</span>
                       {m.detalle && <p className="mt-1 max-w-sm text-xs text-suave">{m.detalle}</p>}
-                      {m.documentoId && <Link href="/facturas" className="text-xs text-petroleo-700 hover:underline">Ver en Facturas y OCR</Link>}
+                      {m.documentoId && <Link href="/facturas" className="text-xs text-petroleo-700 hover:underline">Ver en Facturas</Link>}
                     </td>
                   </tr>
                 ))}

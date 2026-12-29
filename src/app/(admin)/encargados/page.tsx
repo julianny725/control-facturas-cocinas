@@ -31,7 +31,7 @@ async function Contenido() {
     return {
       id: e.id, nombre: e.nombre_completo, telefono: e.telefono, whatsapp: e.whatsapp, correo: e.correo, usuario: e.usuario,
       cocinaId: e.cocina_id, estado: e.estado_acceso, registro: e.fecha_registro, ultimaActividad: e.ultima_actividad,
-      enlaceVigenteHasta: vigente?.expira_en ?? null,
+      enlaceVigenteHasta: vigente?.expira_en ?? null, enlaceSinRevocar: enlaces.some((l) => !l.revocado_en),
       enviosTotales: envios.length,
       enviosSemana: envios.filter((x) => x.recibido_en >= semana).length,
     };

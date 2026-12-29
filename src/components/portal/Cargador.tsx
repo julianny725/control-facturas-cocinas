@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Upload as Tus } from "tus-js-client";
 import { AlertTriangle, CheckCircle2, FileText, ImageIcon, Loader2, RotateCcw, Send, X } from "lucide-react";
 import clsx from "clsx";
@@ -15,12 +15,14 @@ type Item = {
   ruta?: string; subido?: boolean; duplicado?: boolean; vista?: string;
 };
 export type Confirmacion = { recibidoEn: string; documentos: number; fueraDePlazo: boolean; duplicados: number };
+/** Qué se perdería si el encargado sale ahora de la pantalla de envío. */
+export type SinTerminar = { fotos: number; enviando: boolean };
 export type CargadorRef = { abrir: (modo: "camara" | "galeria" | "archivos") => void };
 
 const SIMULTANEOS = 3;
 
-export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEnvioId?: string; corrigeDocumentoId?: string; onTerminado: (c: Confirmacion) => void }>(
-  function Cargador({ habilitado, corrigeEnvioId, corrigeDocumentoId, onTerminado }, ref) {
+export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEnvioId?: string; corrigeDocumentoId?: string; onTerminado: (c: Confirmacion) => void; onSinTerminar: (s: SinTerminar) => void }>(
+  function Cargador({ habilitado, corrigeEnvioId, corrigeDocumentoId, onTerminado, onSinTerminar }, ref) {
     const [items, setItems] = useState<Item[]>([]);
     const [enviando, setEnviando] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,8 @@ export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEn
       setItems((xs) => xs.filter((x) => x.id !== id || x.estado === "listo" || x.estado === "subiendo" || x.estado === "validando"));
     }
 
-    async function subir(item: Item, token: string) {
+    /** Devuelve si quedó recibido y si es igual a otro enviado antes. */
+    async function subir(item: Item, token: string): Promise<{ recibido: boolean; duplicado: boolean }> {
       const e = envio.current!;
       const ruta = item.ruta ?? `${e.cocinaId}/${e.anio}/${e.envioId}/${item.id}.${extensionDe(item.tipo)}`;
       actualizar(item.id, { estado: "subiendo", ruta, error: undefined });
@@ -83,9 +86,10 @@ export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEn
       if (!r.ok) {
         // Si el servidor rechazó el contenido, el archivo se descartó: no se reintenta con la misma ruta.
         actualizar(item.id, { estado: "error", error: r.error, subido: false, ruta: undefined });
-        return;
+        return { recibido: false, duplicado: false };
       }
       actualizar(item.id, { estado: "listo", duplicado: !!r.datos.duplicadoDe });
+      return { recibido: true, duplicado: !!r.datos.duplicadoDe };
     }
 
     async function enviar(soloFallidos = false) {
@@ -101,15 +105,19 @@ export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEn
           envio.current = r.datos;
         }
         const cola = items.filter((x) => (soloFallidos ? x.estado === "error" && x.tipo && x.archivo.size <= TAMANO_MAXIMO && x.archivo.size > 0 : x.estado === "en_espera"));
-        let i = 0;
+        const conError = items.filter((x) => x.estado === "error" && !cola.includes(x)).length;
+        let recibidos = 0, duplicados = items.filter((x) => x.duplicado).length, i = 0;
         const trabajador = async () => {
           while (i < cola.length) {
             const item = cola[i++];
-            try { await subir(item, token); }
-            catch (err) { actualizar(item.id, { estado: "error", error: `Fallo de conexión: ${(err as Error).message ?? err}. Puede reintentar.` }); }
+            try { const r = await subir(item, token); if (r.recibido) recibidos++; if (r.duplicado) duplicados++; }
+            catch (err) { console.error("Envío de", item.archivo.name, err); actualizar(item.id, { estado: "error", error: "No se pudo enviar. Revise su internet y toque «Reintentar»." }); }
           }
         };
         await Promise.all(Array.from({ length: SIMULTANEOS }, trabajador));
+        // La entrega se confirma sola: no hace falta un segundo toque.
+        const yaRecibidos = items.filter((x) => x.estado === "listo").length;
+        if (recibidos + yaRecibidos > 0) await confirmar(recibidos === cola.length && conError === 0, duplicados);
       } catch (e) {
         setError((e as Error).message);
       } finally {
@@ -117,17 +125,26 @@ export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEn
       }
     }
 
-    async function terminar() {
+    /** Registra la entrega. Si todo llegó, limpia la lista; si algo falló, la deja para reintentar. */
+    async function confirmar(completo: boolean, duplicados: number) {
       if (!envio.current) return;
-      setEnviando(true);
       const r = await finalizarEnvio(envio.current.envioId);
-      setEnviando(false);
-      if (!r.ok) { setError(r.error); return; }
-      onTerminado({ ...r.datos, duplicados: items.filter((x) => x.duplicado).length });
+      if (!r.ok) throw new Error(r.error);
+      if (!completo) return;
+      onTerminado({ ...r.datos, duplicados });
       items.forEach((x) => x.vista && URL.revokeObjectURL(x.vista));
       setItems([]);
       setComentario("");
       envio.current = null;
+    }
+
+    /** Sale con lo que sí llegó, sin los archivos que fallaron. */
+    async function terminarSinFallidos() {
+      setError(null);
+      setEnviando(true);
+      try { await confirmar(true, items.filter((x) => x.duplicado).length); }
+      catch (e) { setError((e as Error).message); }
+      finally { setEnviando(false); }
     }
 
     const listos = items.filter((x) => x.estado === "listo").length;
@@ -135,6 +152,15 @@ export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEn
     const fallidos = items.filter((x) => x.estado === "error").length;
     const reintentables = items.filter((x) => x.estado === "error" && x.tipo && x.archivo.size > 0 && x.archivo.size <= TAMANO_MAXIMO).length;
     const ocupado = enviando || items.some((x) => x.estado === "subiendo" || x.estado === "validando");
+    const porEnviar = items.length - listos;
+
+    useEffect(() => { onSinTerminar({ fotos: porEnviar, enviando: ocupado }); }, [porEnviar, ocupado, onSinTerminar]);
+    useEffect(() => {
+      if (!porEnviar && !ocupado) return;
+      const avisar = (e: BeforeUnloadEvent) => e.preventDefault();
+      window.addEventListener("beforeunload", avisar);
+      return () => window.removeEventListener("beforeunload", avisar);
+    }, [porEnviar, ocupado]);
 
     return (
       <div className="space-y-4">
@@ -199,9 +225,10 @@ export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEn
             </button>
           )}
           {listos > 0 && enEspera === 0 && !ocupado && (
-            <button onClick={terminar} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-noche-800 text-sm font-semibold text-white">
-              <CheckCircle2 className="size-4 text-dorado-400" /> Terminar envío ({listos} recibidos{fallidos ? `, ${fallidos} con error` : ""})
-            </button>
+            <>
+              <p role="status" className="rounded-xl bg-verde-50 px-3 py-2 text-sm text-verde-600">{listos === 1 ? "1 archivo ya quedó recibido" : `${listos} archivos ya quedaron recibidos`}.{fallidos > 0 && ` ${fallidos === 1 ? "Falta 1 que no llegó" : `Faltan ${fallidos} que no llegaron`}.`}</p>
+              <button onClick={terminarSinFallidos} className="h-11 rounded-xl text-sm font-semibold text-noche-700 underline">{fallidos > 0 ? "Terminar sin los que fallaron" : "Terminar"}</button>
+            </>
           )}
         </div>
       </div>

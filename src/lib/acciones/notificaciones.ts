@@ -1,8 +1,10 @@
 "use server";
 
+import { mensajeError } from "@/lib/errores";
 import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
+import { revisarPresupuestos } from "@/lib/presupuesto";
 import { avisarAlertasAltas, enviarRecordatorios, type EstadoAviso } from "@/lib/notificaciones/enviar";
 
 type R<T> = { ok: true; datos: T } | { ok: false; error: string };
@@ -19,7 +21,7 @@ export async function guardarAjustesNotificaciones(v: { correo_destinatarios: st
   const { error, count } = await supabase.from("configuraciones")
     .update({ valor: { correo_destinatarios: correos, whatsapp_activo: !!v.whatsapp_activo, correo_activo: !!v.correo_activo }, actualizado_en: new Date().toISOString() }, { count: "exact" })
     .eq("clave", "notificaciones");
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: mensajeError(error, "Notificaciones") };
   if (!count) return { ok: false, error: "No tiene permiso para esta operación." };
   revalidatePath("/notificaciones");
   return { ok: true, datos: null };
@@ -29,12 +31,13 @@ export async function guardarAjustesNotificaciones(v: { correo_destinatarios: st
 export async function ejecutarAvisos(): Promise<R<{ recordatorios: Record<string, number>; alertas: number; estadoAlertas: EstadoAviso }>> {
   const sesion = await obtenerSesion();
   if (!sesion?.permisos.has("configuracion.gestionar")) return { ok: false, error: "No tiene permiso para esta operación." };
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false, error: "Falta SUPABASE_SERVICE_ROLE_KEY en el servidor." };
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false, error: "Falta una clave de la base de datos en el servidor. Avise a quien administra la plataforma." };
   try {
+    await revisarPresupuestos();
     const [r, a] = await Promise.all([enviarRecordatorios(), avisarAlertasAltas()]);
     revalidatePath("/notificaciones");
     return { ok: true, datos: { recordatorios: r.avisos.reduce<Record<string, number>>((m, x) => ({ ...m, [x]: (m[x] ?? 0) + 1 }), {}), alertas: a.alertas, estadoAlertas: a.estado } };
   } catch (e) {
-    return { ok: false, error: (e as Error).message };
+    return { ok: false, error: mensajeError(e as Error, "Avisos") };
   }
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { mensajeError } from "@/lib/errores";
 import Anthropic from "@anthropic-ai/sdk";
 import { obtenerSesion } from "@/lib/sesion";
 import { fallaDeCuenta } from "@/lib/ia/fallas";
@@ -18,6 +19,6 @@ export async function preguntarAsistente(historial: Turno[]): Promise<R<Respuest
     if (cuenta) return { ok: false, error: cuenta };
     if (e instanceof Anthropic.RateLimitError) return { ok: false, error: "El servicio de IA está ocupado. Intente en un minuto." };
     if (e instanceof Anthropic.APIError) return { ok: false, error: `El servicio de IA respondió con un error (${e.status ?? "sin código"}). Intente de nuevo.` };
-    return { ok: false, error: (e as Error).message };
+    return { ok: false, error: mensajeError(e as Error, "Asistente") };
   }
 }

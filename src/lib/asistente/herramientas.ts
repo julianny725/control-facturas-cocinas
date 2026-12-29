@@ -91,7 +91,7 @@ export function crearHerramientas(ctx: Contexto) {
 
   const resumenGastos = betaZodTool({
     name: "resumen_gastos",
-    description: "Suma importes de facturas por cocina, categoría, suplidor, semana, mes o estado, en un rango de fechas de emisión. Separa siempre: aprobado (total aprobado por administración), pendiente de revisión y observado (estos dos con el total leído por OCR, no aprobado). Excluye de las sumas las rechazadas y los posibles duplicados (se informan aparte). Las facturas sin fecha de emisión se informan aparte.",
+    description: "Suma importes de facturas por cocina, categoría, suplidor, semana, mes o estado, en un rango de fechas de emisión. Separa siempre: aprobado (total aprobado por administración), pendiente de revisión y observado (estos dos con el total leído automáticamente, no aprobado). Excluye de las sumas las rechazadas y los posibles duplicados (se informan aparte). Las facturas sin fecha de emisión se informan aparte.",
     inputSchema: z.object({
       desde: fecha, hasta: fecha,
       agrupar_por: z.enum(["cocina", "categoria", "suplidor", "semana", "mes", "estado"]),
@@ -143,7 +143,7 @@ export function crearHerramientas(ctx: Contexto) {
         totales: { aprobado: r2(tot.aprobado), notas_credito_aprobadas: creditos, aprobado_neto: r2(tot.aprobado - creditos), pendiente_leido_ocr: r2(tot.pendiente), observado_leido_ocr: r2(tot.observado) },
         excluidas_de_las_sumas: excluidas,
         facturas_sin_fecha_de_emision_recibidas_en_el_periodo: sinFecha.length,
-        nota: "La categoría y el suplidor se toman de la factura completa. Lo pendiente y observado es lo leído por OCR: no es gasto aprobado.",
+        nota: "La categoría y el suplidor se toman de la factura completa. Lo pendiente y observado es lo leído automáticamente: no es gasto aprobado.",
       });
     },
   });

@@ -37,7 +37,7 @@ function fichaDemo(id: string): DetalleFactura | null {
       avisos: [], faltantes: [], observaciones: [], duplicadoDe: null,
     },
     lineas: [], correcciones: [], decisiones: [], lecturas: [], observaciones: [], reemplazaA: null, reemplazadaPor: null, categorias: [], auditoria: null,
-    permisos: { corregir: false, revisar: false, aprobar: false, procesar: false, excepcion: false }, semanaCerrada: false,
+    permisos: { corregir: false, revisar: false, aprobar: false, procesar: false, excepcion: false }, semanaCerrada: false, siguiente: null, porRevisar: 0,
   };
 }
 
@@ -46,7 +46,7 @@ async function FichaReal({ params }: { params: Promise<{ id: string }> }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const f = await cargarFactura(id);
   if (!f) notFound();
-  return <RevisionFactura f={f} demo={false} />;
+  return <RevisionFactura key={f.id} f={f} demo={false} />;
 }
 
 async function FichaDemo({ params }: { params: Promise<{ id: string }> }) {

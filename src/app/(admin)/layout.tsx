@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, LogOut } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
+import { AvisoLectura } from "@/components/sistema/AvisoLectura";
 import { Cargando } from "@/components/sistema/Cargando";
 import { supabaseConfigurado } from "@/lib/supabase/config";
 import { obtenerSesion } from "@/lib/sesion";
@@ -34,6 +36,7 @@ async function PieUsuario() {
         <p className="truncate text-sm font-medium">{nombre}</p>
         <p className="text-[11px] text-white/50">{s ? ROLES[s.rol] : "Modo demostración"}</p>
       </div>
+      {s && <Link href="/cuenta" className="rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white" title="Cambiar mi contraseña" aria-label="Cambiar mi contraseña"><KeyRound className="size-4" /></Link>}
       {s && (
         <form action={cerrarSesion}>
           <button className="rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white" title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut className="size-4" /></button>
@@ -46,6 +49,7 @@ async function PieUsuario() {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <AppShell demo={!supabaseConfigurado} pieUsuario={<Suspense fallback={null}><PieUsuario /></Suspense>}>
+      {supabaseConfigurado && <Suspense fallback={null}><AvisoLectura /></Suspense>}
       <Suspense fallback={<Cargando />}>
         <Guardia>{children}</Guardia>
       </Suspense>

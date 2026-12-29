@@ -23,7 +23,7 @@ npm run build && npm start   # versión de producción
 | 5 | Almacenamiento y archivo automático | **Terminada en código** |
 | 6 | OCR: lectura de facturas con Claude y corrección manual | **Terminada en código**; la lectura real requiere `ANTHROPIC_API_KEY` y Supabase |
 | 7 | Auditoría de RNC, fechas, NCF y duplicados | **Terminada en código** |
-| 8 | Suplidores e inteligencia de precios | **Terminada en código** |
+| 8 | Suplidores e inteligencia de precios (incluye comparación entre cocinas en `/precios`) | **Terminada en código** |
 | 9 | WhatsApp y correo | **Terminada en código**; el envío real requiere las credenciales de Meta y de Resend |
 | 10 | Monitoreo en tiempo real e historial de actividad | **Terminada en código** |
 | 11 | Asistente inteligente de control | **Terminada en código**; responde cuando se configure `ANTHROPIC_API_KEY` |

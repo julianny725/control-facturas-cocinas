@@ -27,8 +27,8 @@ const fmtFechaCorta = (d: string | null) => (d ? `${d.slice(8, 10)}/${d.slice(5,
 
 type Edicion = { id: string | null; nombre_comercial: string; razon_social: string; rnc: string; telefono: string; contacto: string; notas: string };
 
-export function ListaSuplidores({ filas, cocinas, puedeGestionar }: { filas: FilaSuplidor[]; cocinas: Cocina[]; puedeGestionar: boolean }) {
-  const [q, setQ] = useState("");
+export function ListaSuplidores({ inicial, filas, cocinas, puedeGestionar }: { inicial: string; filas: FilaSuplidor[]; cocinas: Cocina[]; puedeGestionar: boolean }) {
+  const [q, setQ] = useState(inicial);
   const [soloSinRegistrar, setSoloSinRegistrar] = useState(false);
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   const [error, setError] = useState<string | null>(null);

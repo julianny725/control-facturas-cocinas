@@ -9,7 +9,7 @@
  *  - Una factura pendiente nunca se cuenta como gasto aprobado.
  */
 import type { Cocina, EstadoDocumento } from "./cocinas";
-import type { Encargado, Factura } from "./demo-data";
+import type { Encargado, Entrega, Factura } from "./demo-data";
 import { inicioSemana, inicioMes, SEMANA_MS } from "./periodos";
 
 export const ESTADOS_PENDIENTES: EstadoDocumento[] = ["Pendiente de revisión", "Datos incompletos", "Documento ilegible"];
@@ -79,18 +79,19 @@ export function serieMensual(fs: Factura[], ahora: number, meses = 12) {
   });
 }
 
-/** Encargados activos que no han enviado nada en la semana vigente. */
-export function encargadosPendientes(fs: Factura[], encargados: Encargado[], ahora: number) {
+/** Encargados activos que no han enviado nada en la semana vigente. Cuenta el envío, aunque aún no se haya leído. */
+export function encargadosPendientes(entregas: Entrega[], encargados: Encargado[], ahora: number) {
   const a = inicioSemana(ahora);
-  const enviaron = new Set(fs.filter((f) => t(f.fechaRecepcion) >= a && t(f.fechaRecepcion) <= ahora).map((f) => f.encargadoId));
+  const enviaron = new Set(entregas.filter((x) => t(x.recibido) >= a && t(x.recibido) <= ahora).map((x) => x.encargadoId));
   return encargados.filter((e) => e.activo && !enviaron.has(e.id));
 }
 
 /**
  * Cumplimiento por cocina: % de (encargado activo × semana) con al menos
  * un envío recibido antes del cierre, en las últimas N semanas cerradas.
+ * Las semanas anteriores al registro del encargado no cuentan. Null: todavía no hay ninguna semana que evaluar.
  */
-export function cumplimientoPorCocina(fs: Factura[], encargados: Encargado[], cocinas: Cocina[], ahora: number, semanas = 8) {
+export function cumplimientoPorCocina(entregas: Entrega[], encargados: Encargado[], cocinas: Cocina[], ahora: number, semanas = 8) {
   const fin = inicioSemana(ahora);
   return cocinas.map((c) => {
     const encs = encargados.filter((e) => e.cocinaId === c.id && e.activo);
@@ -98,10 +99,11 @@ export function cumplimientoPorCocina(fs: Factura[], encargados: Encargado[], co
     for (let i = 1; i <= semanas; i++) {
       const a = fin - i * SEMANA_MS, b = a + SEMANA_MS;
       for (const e of encs) {
+        if (e.registro && t(e.registro) >= b) continue;
         total++;
-        if (fs.some((f) => f.encargadoId === e.id && t(f.fechaRecepcion) >= a && t(f.fechaRecepcion) < b)) ok++;
+        if (entregas.some((x) => x.encargadoId === e.id && !x.tarde && t(x.recibido) >= a && t(x.recibido) < b)) ok++;
       }
     }
-    return { id: c.id, cocina: c.nombreCorto, pct: total ? Math.round((ok / total) * 100) : 0, color: c.color };
+    return { id: c.id, cocina: c.nombreCorto, pct: total ? Math.round((ok / total) * 100) : null, color: c.color };
   });
 }

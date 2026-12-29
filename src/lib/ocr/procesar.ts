@@ -1,8 +1,11 @@
 import "server-only";
+import { revisarPresupuestos } from "@/lib/presupuesto";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { ErrorLectura, MODELO_LECTURA, leerDocumento } from "./extraer";
 import { estadoInicial, normalizarLectura, type FacturaNormalizada } from "./normalizar";
 import type { Lectura } from "./esquema";
+import { soloVacias } from "./vacias";
+import { avisarLecturaDetenida, lecturaFunciona } from "./detenida";
 
 type Admin = ReturnType<typeof crearClienteAdmin>;
 export type ResultadoProceso =
@@ -11,6 +14,29 @@ export type ResultadoProceso =
   | { documentoId: string; resultado: "error"; motivo: string; configuracion: boolean };
 
 const MAX_INTENTOS = 3;
+/** Cuántas fotos se leen a la vez. Más no ayuda: Claude empieza a rechazar por exceso de solicitudes. */
+const A_LA_VEZ = 4;
+
+/** Lee varios documentos a la vez. Deja de empezar nuevos si falla la cuenta de Claude, se llega al límite o se acaba el tiempo. */
+async function leerVarios(ids: string[], quien: Solicitante | null, limite: number, hasta: number) {
+  const cola = [...ids], resultados: ResultadoProceso[] = [];
+  let enCurso = 0, hechos = 0, parar = false;
+  await Promise.all(Array.from({ length: Math.min(A_LA_VEZ, ids.length) }, async () => {
+    while (!parar && cola.length && hechos + enCurso < limite && Date.now() < hasta) {
+      enCurso++;
+      try {
+        const r = await procesarDocumento(cola.shift()!, quien);
+        resultados.push(r);
+        if (r.resultado !== "omitido") hechos++;
+        if (r.resultado === "error" && r.configuracion) parar = true; // sin clave válida no tiene sentido seguir
+      } finally { enCurso--; }
+    }
+  }));
+  return resultados;
+}
+
+/** Quién pidió la lectura. decidir cambia el estado con su sesión, para que quede como evidencia a su nombre. */
+export type Solicitante = { id: string; decidir: (facturaId: string, estado: string, motivo: string) => Promise<string | null> };
 
 export const iaConfigurada = () => Boolean(process.env.ANTHROPIC_API_KEY) && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
@@ -65,6 +91,40 @@ async function crearFactura(admin: Admin, doc: DocumentoProceso, valores: Record
   return f;
 }
 
+type Vacia = { id: string; codigo: string; cocina_id: string };
+
+/** Reserva la relectura de un documento cuya factura quedó vacía (reservar_lectura no admite documentos con factura). */
+async function reservarRelectura(admin: Admin, documentoId: string, f: Vacia, usuarioId: string): Promise<string | null> {
+  const { data: previas } = await admin.from("lecturas_ocr").select("id, intento, estado, iniciado_en").eq("documento_id", documentoId).order("intento", { ascending: false });
+  const colgada = (previas ?? []).find((l) => l.estado === "procesando" && Date.now() - Date.parse(l.iniciado_en) > 15 * 60000);
+  if (colgada) await terminarLectura(admin, colgada.id, { estado: "con_errores", error: "Tiempo de lectura agotado" });
+  // El índice único de lecturas en curso impide dos lecturas a la vez.
+  const { data, error } = await admin.from("lecturas_ocr")
+    .insert({ documento_id: documentoId, cocina_id: f.cocina_id, motor: MODELO_LECTURA, intento: (previas?.[0]?.intento ?? 0) + 1, solicitado_por: usuarioId }).select("id").single();
+  if (error && error.code !== "23505") throw new Error(error.message);
+  return data?.id ?? null;
+}
+
+/** Llena una factura vacía con lo leído. Las líneas van primero: si algo falla, la factura sigue vacía y se puede repetir. */
+async function completarFactura(admin: Admin, f: Vacia, estado: string, valores: Record<string, unknown>, lineas: FacturaNormalizada["lineas"], quien: Solicitante) {
+  if (lineas.length) {
+    const { error } = await admin.from("detalle_facturas").upsert(lineas.map((x) => ({ factura_id: f.id, ...x })), { onConflict: "factura_id,linea" });
+    if (error) throw new Error(error.message);
+  }
+  const { data, error } = await soloVacias(admin.from("facturas").update(valores).eq("id", f.id)).select("id").maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Alguien completó la factura mientras se leía; no se cambió nada.");
+  let final = "datos_incompletos";
+  if (estado !== final) {
+    const e = await quien.decidir(f.id, estado, "Lectura automática completada en un nuevo intento.");
+    if (e) console.error("Estado de", f.codigo, e); else final = estado;
+  }
+  const { error: e2 } = await admin.rpc("auditar_factura_servidor", { p_factura: f.id });
+  if (e2) console.error("Auditoría de", f.codigo, e2.message);
+  await admin.from("alertas").update({ estado: "resuelta" }).eq("factura_id", f.id).eq("tipo", "Lectura manual requerida").eq("estado", "nueva");
+  return { id: f.id, codigo: f.codigo, estado: final };
+}
+
 type DocumentoProceso = {
   id: string; cocina_id: string; ruta_storage: string; tipo_mime: string; sha256: string; subido_en: string; nombre_original: string;
   documento_original_id: string | null; envios: { periodo_id: string | null; encargado_id: string } | null;
@@ -79,11 +139,21 @@ async function alerta(admin: Admin, doc: DocumentoProceso, facturaId: string, ti
 
 /**
  * Lee un documento y crea su factura. El original nunca se modifica.
- * usuarioId: quien pidió la lectura manualmente (null = automático, con límite de intentos).
+ * quien: quien pidió la lectura manualmente (null = automático, con límite de intentos).
+ * Solo una lectura manual puede volver a leer un documento cuya factura quedó vacía.
  */
-export async function procesarDocumento(documentoId: string, usuarioId: string | null = null): Promise<ResultadoProceso> {
+export async function procesarDocumento(documentoId: string, quien: Solicitante | null = null): Promise<ResultadoProceso> {
   const admin = crearClienteAdmin();
-  const { data: lecturaId, error: eRes } = await admin.rpc("reservar_lectura", { p_documento: documentoId, p_motor: MODELO_LECTURA, p_usuario: usuarioId, p_max_intentos: MAX_INTENTOS });
+  const usuarioId = quien?.id ?? null;
+  let vacia: Vacia | null = null;
+  if (quien) {
+    const { data, error } = await soloVacias(admin.from("facturas").select("id, codigo, cocina_id").eq("documento_id", documentoId)).maybeSingle();
+    if (error) return { documentoId, resultado: "error", motivo: error.message, configuracion: false };
+    vacia = data;
+  }
+  const { data: lecturaId, error: eRes } = vacia && quien
+    ? await reservarRelectura(admin, documentoId, vacia, quien.id).then((data) => ({ data, error: null }), (error: Error) => ({ data: null, error }))
+    : await admin.rpc("reservar_lectura", { p_documento: documentoId, p_motor: MODELO_LECTURA, p_usuario: usuarioId, p_max_intentos: MAX_INTENTOS });
   if (eRes) return { documentoId, resultado: "error", motivo: eRes.message, configuracion: false };
   if (!lecturaId) return { documentoId, resultado: "omitido", motivo: "Ya tiene factura, está en lectura o agotó los intentos automáticos." };
 
@@ -97,7 +167,7 @@ export async function procesarDocumento(documentoId: string, usuarioId: string |
 
   try {
     // Archivo idéntico a uno anterior: no se gasta una lectura y no se duplica el gasto.
-    const { data: previo } = await admin.from("documentos").select("id, nombre_original, subido_en").eq("sha256", doc.sha256).eq("cocina_id", doc.cocina_id)
+    const { data: previo } = vacia ? { data: null } : await admin.from("documentos").select("id, nombre_original, subido_en").eq("sha256", doc.sha256).eq("cocina_id", doc.cocina_id)
       .lt("subido_en", doc.subido_en).order("subido_en").limit(1).maybeSingle();
     if (previo) {
       const f = await crearFactura(admin, doc, {
@@ -121,15 +191,18 @@ export async function procesarDocumento(documentoId: string, usuarioId: string |
     const categoriaFactura = idCategoria(r.lectura.categoria_principal) ?? categoriaMayor(n.lineas);
     const estado = estadoInicial(r.lectura, n);
     const { lineas, verificaciones, avisos, faltantes, confianza_ocr, ...valores } = n;
-    const f = await crearFactura(admin, doc, {
-      ...valores, confianza_ocr, estado, semaforo: "amarillo", categoria_id: categoriaFactura,
+    const datos = {
+      ...valores, confianza_ocr, categoria_id: categoriaFactura,
       datos_ocr: {
         motor: r.modelo, respaldo: r.respaldo, leido_en: new Date().toISOString(), tipo_documento: r.lectura.tipo_documento,
         legible: r.lectura.legible, motivo_ilegible: r.lectura.motivo_ilegible, moneda: r.lectura.moneda.valor,
         otros_cargos: r.lectura.otros_cargos.valor, campos: camposOcr(r.lectura, n), lineas, verificaciones, avisos, faltantes,
         observaciones: r.lectura.observaciones, categoria_ia: r.lectura.categoria_principal,
       },
-    }, lineas);
+    };
+    const f = vacia && quien
+      ? await completarFactura(admin, vacia, estado, datos, lineas, quien)
+      : await crearFactura(admin, doc, { ...datos, estado, semaforo: "amarillo" }, lineas);
 
     if (estado === "documento_ilegible") {
       await alerta(admin, doc, f.id, "Documento ilegible", "media", `${f.codigo}: ${r.lectura.motivo_ilegible ?? "No se pudieron leer los datos principales."}`, "Pedir al encargado una foto nueva y completa.");
@@ -144,11 +217,13 @@ export async function procesarDocumento(documentoId: string, usuarioId: string |
       await alerta(admin, doc, f.id, "Tipo de documento", "baja", `${f.codigo}: el documento parece ser «${r.lectura.tipo_documento.replaceAll("_", " ")}», no una factura con comprobante fiscal.`, "Confirmar si corresponde registrarlo como gasto.");
     }
 
+    await lecturaFunciona(admin);
     await terminarLectura(admin, lecturaId, { estado: estado === "documento_ilegible" ? "ilegible" : "procesado", motor: r.modelo, tokens_entrada: r.tokensEntrada, tokens_salida: r.tokensSalida });
     return { documentoId, resultado: "factura", facturaId: f.id, estado };
   } catch (e) {
     const err = e instanceof ErrorLectura ? e : new ErrorLectura(e instanceof Error ? e.message : String(e), "reintentar");
     await terminarLectura(admin, lecturaId, { estado: "con_errores", error: err.message.slice(0, 500) });
+    if (err.tipo === "configuracion") await avisarLecturaDetenida(admin, err.message);
     const { count } = await admin.from("lecturas_ocr").select("id", { count: "exact", head: true }).eq("documento_id", documentoId);
     const agotado = err.tipo === "reintentar" && !usuarioId && (count ?? 0) >= MAX_INTENTOS;
     if (err.tipo === "manual" || agotado) {
@@ -168,32 +243,33 @@ export async function procesarEnvio(envioId: string) {
   const admin = crearClienteAdmin();
   await admin.from("envios").update({ estado_procesamiento: "procesando" }).eq("id", envioId);
   const { data: docs } = await admin.from("documentos").select("id").eq("envio_id", envioId).order("subido_en");
-  const resultados: ResultadoProceso[] = [];
-  for (const d of docs ?? []) resultados.push(await procesarDocumento(d.id));
+  const resultados = await leerVarios((docs ?? []).map((d) => d.id), null, Infinity, Date.now() + 200000);
   await actualizarEnvio(admin, envioId);
+  await revisarPresupuestos();
   return resultados;
 }
 
 async function actualizarEnvio(admin: Admin, envioId: string) {
   const { data: docs } = await admin.from("documentos").select("id, facturas(id)").eq("envio_id", envioId);
   const sinFactura = (docs ?? []).filter((d) => !(d.facturas as unknown as { id: string }[] | null)?.length).length;
-  await admin.from("envios").update({ estado_procesamiento: sinFactura === 0 && (docs?.length ?? 0) > 0 ? "procesado" : "con_errores" }).eq("id", envioId);
+  await admin.from("envios").update({ cantidad_archivos: docs?.length ?? 0, estado_procesamiento: sinFactura === 0 && (docs?.length ?? 0) > 0 ? "procesado" : "con_errores" }).eq("id", envioId);
 }
 
 /** Lee los documentos que todavía no tienen factura (para el botón manual y la tarea programada). */
-export async function procesarPendientes(limite = 10, usuarioId: string | null = null) {
+export async function procesarPendientes(limite = 10, quien: Solicitante | null = null, segundos = 200) {
   const admin = crearClienteAdmin();
   const { data, error } = await admin.from("documentos").select("id, envio_id, facturas!left(id)").is("facturas", null).order("subido_en").limit(limite * 3);
   if (error) throw new Error(error.message);
-  const resultados: ResultadoProceso[] = [];
-  const envios = new Set<string>();
-  for (const d of data ?? []) {
-    if (resultados.filter((r) => r.resultado !== "omitido").length >= limite) break;
-    const r = await procesarDocumento(d.id, usuarioId);
-    resultados.push(r);
-    envios.add(d.envio_id);
-    if (r.resultado === "error" && r.configuracion) break; // sin clave válida no tiene sentido seguir
+  const cola = (data ?? []).map((d) => ({ id: d.id as string, envio_id: d.envio_id as string }));
+  if (quien) {
+    const { data: v, error: e2 } = await soloVacias(admin.from("facturas").select("documento_id, documentos!inner(envio_id)")).order("creado_en").limit(limite);
+    if (e2) throw new Error(e2.message);
+    for (const f of v ?? []) cola.push({ id: f.documento_id, envio_id: (f.documentos as unknown as { envio_id: string }).envio_id });
   }
+  const resultados = await leerVarios(cola.map((d) => d.id), quien, limite, Date.now() + segundos * 1000);
+  const envioDe = new Map(cola.map((d) => [d.id, d.envio_id]));
+  const envios = new Set(resultados.map((r) => envioDe.get(r.documentoId)!));
   for (const e of envios) await actualizarEnvio(admin, e);
+  if (resultados.length) await revisarPresupuestos();
   return resultados;
 }
