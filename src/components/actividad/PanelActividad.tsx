@@ -17,6 +17,7 @@ export const ENTIDADES: Record<string, string> = {
   usuario_cocinas: "Cocinas de un usuario", rol_permisos: "Permiso de rol", configuraciones: "Configuración", empresas: "Empresa", rnc_autorizados: "RNC autorizado",
   proveedores: "Suplidor", periodos_semanales: "Período semanal", categorias_gastos: "Categoría de gasto", notas_credito: "Nota de crédito", cocinas: "Cocina",
   observaciones: "Observación",
+  datos_606: "Datos del 606",
 };
 const VERBO: Record<string, string> = { insert: "Creó", update: "Modificó", delete: "Intentó borrar" };
 const ROL: Record<string, string> = { administrador_general: "Administrador", auditor: "Auditor", asistente_administrativo: "Asistente", encargado_cocina: "Encargado" };
