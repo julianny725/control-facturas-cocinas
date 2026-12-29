@@ -106,7 +106,7 @@ export function PanelGastos({ cocinas, facturas, notas, categorias, puedeCategor
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {[
           { t: "Gasto aprobado neto", v: fmtRD(total.neto), d: `${fmtRD(total.aprobado)} aprobado − ${fmtRD(total.creditos)} en créditos`, c: "text-verde-600" },
-          { t: "Pendiente de revisión", v: fmtRD(total.pendiente), d: "Leído por OCR · aún no es gasto aprobado", c: "text-ambar-600" },
+          { t: "Pendiente de revisión", v: fmtRD(total.pendiente), d: "Leído automáticamente · aún no es gasto aprobado", c: "text-ambar-600" },
           { t: "Observado", v: fmtRD(total.observado), d: "RNC, corte, ilegible o incompleto", c: "text-coral-600" },
           { t: "Facturas", v: fmtN(total.facturas), d: "Distintas, sin duplicados ni rechazadas", c: "text-noche-800" },
           { t: "No sumadas", v: fmtN(excl.length), d: `${excl.filter((x) => x.motivo === "posible_duplicado").length} posibles duplicados · ${excl.filter((x) => x.motivo === "rechazada").length} rechazadas`, c: "text-noche-800" },

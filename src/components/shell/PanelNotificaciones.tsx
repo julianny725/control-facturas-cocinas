@@ -1,19 +1,52 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck } from "lucide-react";
 import { ALERTAS } from "@/lib/demo-data";
-import { cocinaPorId } from "@/lib/cocinas";
-import { fmtHora, fmtFecha } from "@/lib/formato";
+import { alertasNuevas, type AvisoCampana } from "@/lib/acciones/buscar";
+import { fmtFecha } from "@/lib/formato";
 import { PuntoPrioridad } from "@/components/ui/Insignias";
+
+const VISTAS = "campana-vistas-hasta";
 
 export function PanelNotificaciones({ demo }: { demo: boolean }) {
   const [abierto, setAbierto] = useState(false);
-  const [leidas, setLeidas] = useState<Set<string>>(new Set());
+  const [datos, setDatos] = useState<{ total: number; lista: AvisoCampana[] } | null>(null);
+  const [fallo, setFallo] = useState(false);
+  const [vistasHasta, setVistasHasta] = useState("");
   const ref = useRef<HTMLDivElement>(null);
-  const nuevas = demo ? ALERTAS.filter((a) => a.estado === "Nueva") : [];
-  const sinLeer = nuevas.filter((a) => !leidas.has(a.id)).length;
+
+  const cargar = useCallback(async () => {
+    if (demo) {
+      const lista = ALERTAS.filter((a) => a.estado === "Nueva").map((a) => ({ id: a.id, tipo: a.tipo, motivo: a.motivo, prioridad: a.prioridad, fecha: a.fecha, facturaId: null }));
+      setDatos({ total: lista.length, lista });
+      return;
+    }
+    const r = await alertasNuevas().catch(() => null);
+    setFallo(!r);
+    if (r) setDatos(r);
+  }, [demo]);
+
+  useEffect(() => {
+    const primera = setTimeout(() => {
+      try { setVistasHasta(localStorage.getItem(VISTAS) ?? ""); } catch { /* navegador sin almacenamiento */ }
+      void cargar();
+    }, 0);
+    const id = setInterval(() => { if (!document.hidden) void cargar(); }, 120000);
+    return () => { clearTimeout(primera); clearInterval(id); };
+  }, [cargar]);
+
+  const nuevas = datos?.lista ?? [];
+  const vista = (a: AvisoCampana) => a.fecha <= vistasHasta;
+  const sinVer = nuevas.filter((a) => !vista(a)).length;
+  // Si hay más alertas que las que caben en la lista y ninguna de ellas se ha visto, se muestra el total real.
+  const sinLeer = sinVer === nuevas.length ? datos?.total ?? 0 : sinVer;
+  const marcarVistas = () => {
+    const hasta = nuevas[0]?.fecha ?? "";
+    setVistasHasta(hasta);
+    try { localStorage.setItem(VISTAS, hasta); } catch { /* solo afecta al contador */ }
+  };
 
   useEffect(() => {
     const fuera = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false); };
@@ -24,33 +57,35 @@ export function PanelNotificaciones({ demo }: { demo: boolean }) {
   return (
     <div className="relative" ref={ref}>
       <button
-        onClick={() => setAbierto((v) => !v)}
+        onClick={() => { if (!abierto) void cargar(); setAbierto(!abierto); }}
         className="relative grid size-10 place-items-center rounded-xl border border-linea bg-white text-noche-700 hover:border-petroleo-200"
-        aria-label={`Notificaciones (${sinLeer} sin leer)`}
+        aria-label={`Alertas nuevas (${sinLeer} sin ver)`}
       >
         <Bell className="size-[18px]" />
         {sinLeer > 0 && (
-          <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-coral-500 px-1 text-[10.5px] font-semibold text-white ring-2 ring-white">{sinLeer}</span>
+          <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-coral-500 px-1 text-[10.5px] font-semibold text-white ring-2 ring-white">{sinLeer > 99 ? "99+" : sinLeer}</span>
         )}
       </button>
       {abierto && (
         <div className="absolute right-0 z-50 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5">
           <div className="flex items-center justify-between border-b border-linea px-4 py-3">
-            <p className="font-display text-base font-semibold">Notificaciones</p>
-            <button onClick={() => setLeidas(new Set(nuevas.map((a) => a.id)))} className="flex items-center gap-1 text-xs font-medium text-petroleo-600 hover:underline">
-              <CheckCheck className="size-3.5" /> Marcar como leídas
+            <p className="font-display text-base font-semibold">Alertas nuevas</p>
+            <button onClick={marcarVistas} className="flex items-center gap-1 text-xs font-medium text-petroleo-600 hover:underline">
+              <CheckCheck className="size-3.5" /> Marcar como vistas
             </button>
           </div>
           <ul className="scroll-fino max-h-96 divide-y divide-linea overflow-y-auto">
-            {nuevas.length === 0 && <li className="px-4 py-8 text-center text-xs text-suave">No hay notificaciones nuevas. Las alertas en tiempo real se activan en la Fase 10.</li>}
+            {nuevas.length === 0 && <li className="px-4 py-8 text-center text-xs text-suave">{fallo ? "No se pudieron cargar las alertas. Revise su conexión." : datos ? "No hay alertas nuevas." : "Cargando…"}</li>}
             {nuevas.map((a) => (
-              <li key={a.id} className={`flex gap-3 px-4 py-3 ${leidas.has(a.id) ? "opacity-60" : ""}`}>
-                <PuntoPrioridad prioridad={a.prioridad} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium text-tinta">{a.tipo}</p>
-                  <p className="truncate text-xs text-suave">{cocinaPorId(a.cocinaId)?.nombreCorto} · {a.documento}</p>
-                </div>
-                <span className="whitespace-nowrap text-[11px] text-suave">{fmtFecha(a.fecha)} {fmtHora(a.fecha)}</span>
+              <li key={a.id}>
+                <Link href={a.facturaId ? `/facturas/${a.facturaId}` : "/alertas"} onClick={() => setAbierto(false)} className={`flex gap-3 px-4 py-3 hover:bg-petroleo-50 ${vista(a) ? "opacity-60" : ""}`}>
+                  <PuntoPrioridad prioridad={a.prioridad} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-medium text-tinta">{a.tipo}</span>
+                    <span className="line-clamp-2 text-xs text-suave">{a.motivo}</span>
+                  </span>
+                  <span className="whitespace-nowrap text-[11px] text-suave">{fmtFecha(a.fecha)}</span>
+                </Link>
               </li>
             ))}
           </ul>

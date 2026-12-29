@@ -1,6 +1,7 @@
 import "server-only";
 import { colorCocina, ESTADO_DESDE_BD, type Cocina } from "./cocinas";
-import type { Actividad, Alerta, Encargado, Factura } from "./demo-data";
+import { preciosPorSemana } from "./precios-tablero";
+import type { Actividad, Alerta, Encargado, Entrega, Factura } from "./demo-data";
 import { crearClienteServidor } from "./supabase/server";
 
 type Cliente = Awaited<ReturnType<typeof crearClienteServidor>>;
@@ -40,7 +41,7 @@ export async function cargarDatosDashboard() {
   const ahora = Date.now();
   const desde = new Date(ahora - 400 * 86400000).toISOString().slice(0, 10);
 
-  const [cocinas, facturas, encargados, alertas, actividad] = await Promise.all([
+  const [cocinas, facturas, encargados, alertas, actividad, envios, precios] = await Promise.all([
     cargarCocinas(supabase),
     todas<{
       id: string; codigo: string; cocina_id: string; proveedor_id: string | null; ncf: string | null; total_ocr: number | null;
@@ -51,9 +52,13 @@ export async function cargarDatosDashboard() {
         .select("id, codigo, cocina_id, proveedor_id, ncf, total_ocr, total_aprobado, estado, fecha_emision, creado_en, categorias_gastos(nombre), documentos(envios(encargado_id, recibido_en))")
         .or(`fecha_emision.gte.${desde},fecha_emision.is.null`)
         .order("creado_en").range(a, b) as never),
-    supabase.from("encargados").select("id, nombre_completo, cocina_id, estado_acceso"),
-    supabase.from("alertas").select("id, tipo, prioridad, cocina_id, encargado_id, motivo, accion_recomendada, estado, creado_en, facturas(codigo)").order("creado_en", { ascending: false }).limit(200),
+    supabase.from("encargados").select("id, nombre_completo, cocina_id, estado_acceso, fecha_registro"),
+    supabase.from("alertas").select("id, tipo, prioridad, cocina_id, encargado_id, motivo, accion_recomendada, estado, creado_en, facturas(id, codigo), documentos(facturas(id, codigo))").order("creado_en", { ascending: false }).limit(200),
     supabase.from("actividad").select("id, ocurrido_en, cocina_id, accion, entidad, entidad_id, motivo").order("id", { ascending: false }).limit(50),
+    todas<{ encargado_id: string; recibido_en: string; fuera_de_plazo: boolean }>((a, b) =>
+      supabase.from("envios").select("encargado_id, recibido_en, fuera_de_plazo").gt("cantidad_archivos", 0).gte("recibido_en", new Date(ahora - 70 * 86400000).toISOString()).order("recibido_en").range(a, b)),
+    todas<{ producto_normalizado: string; precio_unitario: number; fecha: string }>((a, b) =>
+      supabase.from("historial_precios").select("producto_normalizado, precio_unitario, fecha").gte("fecha", new Date(ahora - 120 * 86400000).toISOString().slice(0, 10)).order("fecha").order("id").range(a, b)),
   ]);
 
   const f: Factura[] = facturas.map((x) => {
@@ -68,18 +73,24 @@ export async function cargarDatosDashboard() {
     };
   });
 
-  const e: Encargado[] = (encargados.data ?? []).map((x) => ({ id: x.id, nombre: x.nombre_completo, cocinaId: x.cocina_id, activo: x.estado_acceso === "activo" }));
+  const e: Encargado[] = (encargados.data ?? []).map((x) => ({ id: x.id, nombre: x.nombre_completo, cocinaId: x.cocina_id, activo: x.estado_acceso === "activo", registro: x.fecha_registro }));
+  const entregas: Entrega[] = envios.map((x) => ({ encargadoId: x.encargado_id, recibido: x.recibido_en, tarde: x.fuera_de_plazo }));
+  const evolucion = preciosPorSemana(precios.map((x) => ({ producto: x.producto_normalizado, fecha: x.fecha, precio: Number(x.precio_unitario) })), ahora);
 
-  const al: Alerta[] = (alertas.data ?? []).map((x) => ({
+  const al: Alerta[] = (alertas.data ?? []).map((x) => {
+    const porDocumento = (x.documentos as unknown as { facturas: { id: string; codigo: string } | { id: string; codigo: string }[] | null } | null)?.facturas;
+    const fac = (x.facturas as unknown as { id: string; codigo: string } | null) ?? (Array.isArray(porDocumento) ? porDocumento[0] : porDocumento) ?? null;
+    return {
     id: x.id, tipo: x.tipo, prioridad: PRIORIDAD[x.prioridad] ?? "Media", cocinaId: x.cocina_id ?? "", encargadoId: x.encargado_id ?? "",
-    documento: (x.facturas as unknown as { codigo: string } | null)?.codigo ?? "—", motivo: x.motivo, accion: x.accion_recomendada ?? "",
+    documento: fac?.codigo ?? "—", facturaId: fac?.id ?? null, motivo: x.motivo, accion: x.accion_recomendada ?? "",
     fecha: x.creado_en, estado: ESTADO_ALERTA[x.estado] ?? "Nueva",
-  }));
+    };
+  });
 
   const ac: Actividad[] = (actividad.data ?? []).map((x) => ({
     id: String(x.id), fecha: x.ocurrido_en, cocinaId: x.cocina_id ?? "", tipo: TIPO_ACT(x.entidad),
     texto: `${x.accion === "insert" ? "Registro" : x.accion === "update" ? "Cambio" : x.accion} en ${x.entidad}${x.motivo ? `: ${x.motivo}` : ""}`,
   }));
 
-  return { ahora, cocinas, facturas: f, encargados: e, alertas: al, actividad: ac, historialPrecios: [] as Record<string, number | string>[] };
+  return { ahora, cocinas, facturas: f, encargados: e, alertas: al, actividad: ac, entregas, historialPrecios: evolucion.filas, productosPrecio: evolucion.productos };
 }

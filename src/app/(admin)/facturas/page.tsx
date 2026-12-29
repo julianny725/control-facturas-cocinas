@@ -11,7 +11,10 @@ import { iaConfigurada } from "@/lib/ocr/procesar";
 import { DATOS_DEMO, SUPLIDORES } from "@/lib/demo-data";
 import type { FilaFactura } from "@/lib/tipos-facturas";
 
-export const metadata: Metadata = { title: "Facturas y OCR" };
+/** Las fotos se leen con Claude después de responder; un envío grande tarda varios minutos. */
+export const maxDuration = 300;
+
+export const metadata: Metadata = { title: "Facturas" };
 
 const ESTADO_BD: Record<string, string> = { "Aprobada": "aprobada", "Pendiente de revisión": "pendiente_revision", "RNC no coincide": "rnc_no_coincide", "Fuera del corte": "fuera_del_corte", "Posible duplicado": "posible_duplicado", "Documento ilegible": "documento_ilegible", "Datos incompletos": "datos_incompletos", "Rechazada": "rechazada" };
 
@@ -38,7 +41,7 @@ async function FacturasReales() {
 export default function Facturas() {
   return (
     <div className="space-y-6">
-      <EncabezadoPagina antetitulo="Documentos" titulo="Facturas y OCR"
+      <EncabezadoPagina antetitulo="Documentos" titulo="Facturas"
         descripcion="Cada documento recibido se lee automáticamente. Los datos quedan para revisión: se comparan con la foto original y se corrigen dejando constancia." />
       {supabaseConfigurado
         ? <Suspense fallback={<Cargando texto="Cargando facturas…" />}><FacturasReales /></Suspense>

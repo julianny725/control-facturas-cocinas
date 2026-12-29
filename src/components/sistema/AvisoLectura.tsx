@@ -18,7 +18,7 @@ export async function AvisoLectura() {
       <div>
         <p className="font-semibold text-rojo-600">La lectura de facturas está detenida</p>
         <p className="mt-0.5 text-noche-800">Las fotos se siguen recibiendo y guardando, pero no se leen. {motivo}</p>
-        <p className="mt-1 text-noche-800">Cuando lo resuelva, entre a <Link href="/facturas" className="font-semibold text-petroleo-700 underline">Facturas y OCR</Link> y pulse «Leer pendientes». Este aviso se quita solo cuando una lectura sale bien.</p>
+        <p className="mt-1 text-noche-800">Cuando lo resuelva, entre a <Link href="/facturas" className="font-semibold text-petroleo-700 underline">Facturas</Link> y pulse «Leer pendientes». Este aviso se quita solo cuando una lectura sale bien.</p>
       </div>
     </div>
   );

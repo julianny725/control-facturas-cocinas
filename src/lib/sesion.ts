@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { crearClienteServidor } from "./supabase/server";
+import { sesionRevocada } from "./revocacion";
 import { supabaseConfigurado } from "./supabase/config";
 
 export type Sesion = {
@@ -19,6 +20,10 @@ export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
   if (!uid) return null;
   const { data: u } = await supabase.from("usuarios").select("id, nombre_completo, rol_id, activo").eq("id", uid).maybeSingle();
   if (!u || !u.activo) return null;
+  if (u.rol_id === "encargado_cocina") {
+    const { data: enc } = await supabase.from("encargados").select("id").eq("usuario_id", uid).maybeSingle();
+    if (enc && (await sesionRevocada(enc.id, claims.claims))) return null;
+  }
   const [{ data: rp }, { data: up }] = await Promise.all([
     supabase.from("rol_permisos").select("permiso_id").eq("rol_id", u.rol_id),
     supabase.from("usuario_permisos").select("permiso_id, concedido").eq("usuario_id", uid),

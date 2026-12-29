@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import clsx from "clsx";
 import { ChevronRight, Download, Eye, FileText, Folder, FolderOpen, Image as ImageIcon, Printer, Search, X } from "lucide-react";
@@ -15,6 +16,9 @@ export type FilaArchivo = {
   id: string; nombre: string; tipo: string; tamano: number; cocinaId: string; recibido: string; fueraDePlazo: boolean; encargado: string; esCorreccion: boolean;
   factura: { codigo: string; estado: string; ncf: string | null; rnc: string | null; suplidor: string | null; total: number | null; emision: string | null; categoria: string | null } | null;
 };
+
+/** Notas de crédito e informes: tienen su propia pantalla o archivo. Sin cocina, es de las seis. */
+export type ExtraArchivo = { id: string; carpeta: "notas" | "informes"; cocinaId: string | null; fecha: string; titulo: string; detalle: string; href: string; archivo: boolean };
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const CARPETAS = [
@@ -41,7 +45,7 @@ const local = (iso: string) => new Date(new Date(iso).getTime() - 4 * 3600000);
 
 type Ruta = { anio?: number; cocina?: string; mes?: number; semana?: number; carpeta?: IdCarpeta };
 
-export function ArchivoDigital({ filas, cocinas, demo }: { filas: FilaArchivo[]; cocinas: Cocina[]; demo: boolean }) {
+export function ArchivoDigital({ filas, extras, cocinas, demo }: { filas: FilaArchivo[]; extras: ExtraArchivo[]; cocinas: Cocina[]; demo: boolean }) {
   const [ruta, setRuta] = useState<Ruta>({});
   const [q, setQ] = useState("");
   const [visor, setVisor] = useState<{ url: string; tipo: string; nombre: string } | null>(null);
@@ -54,7 +58,11 @@ export function ArchivoDigital({ filas, cocinas, demo }: { filas: FilaArchivo[];
     return { ...f, anio: d.getUTCFullYear(), mes: d.getUTCMonth(), semana: inicioSemana(new Date(f.recibido).getTime()), carpeta: carpetaDe(f) };
   }), [filas]);
 
-  const anios = [...new Set(enriquecidas.map((f) => f.anio))].sort((a, b) => b - a);
+  const otros = useMemo(() => extras.map((x) => {
+    const d = local(x.fecha);
+    return { ...x, anio: d.getUTCFullYear(), mes: d.getUTCMonth(), semana: inicioSemana(new Date(x.fecha).getTime()) };
+  }), [extras]);
+  const anios = [...new Set([...enriquecidas, ...otros].map((f) => f.anio))].sort((a, b) => b - a);
 
   const busqueda = q.trim().toLowerCase();
   const filtradas = enriquecidas.filter((f) => {
@@ -67,7 +75,6 @@ export function ArchivoDigital({ filas, cocinas, demo }: { filas: FilaArchivo[];
     if (ruta.mes !== undefined && f.mes !== ruta.mes) return false;
     if (ruta.semana !== undefined && f.semana !== ruta.semana) return false;
     if (ruta.carpeta && ruta.carpeta !== "originales" && f.carpeta !== ruta.carpeta) return false;
-    if (ruta.carpeta === "notas" || ruta.carpeta === "informes") return false;
     return true;
   });
 
@@ -75,6 +82,12 @@ export function ArchivoDigital({ filas, cocinas, demo }: { filas: FilaArchivo[];
   const base = enriquecidas.filter((f) =>
     (ruta.anio === undefined || f.anio === ruta.anio) && (!ruta.cocina || f.cocinaId === ruta.cocina) &&
     (ruta.mes === undefined || f.mes === ruta.mes) && (ruta.semana === undefined || f.semana === ruta.semana));
+
+  const baseOtros = otros.filter((x) =>
+    (ruta.anio === undefined || x.anio === ruta.anio) && (!ruta.cocina || !x.cocinaId || x.cocinaId === ruta.cocina) &&
+    (ruta.mes === undefined || x.mes === ruta.mes) && (ruta.semana === undefined || x.semana === ruta.semana));
+  const todo = [...base, ...baseOtros];
+  const enCarpeta = baseOtros.filter((x) => x.carpeta === ruta.carpeta);
 
   const etiquetaSemana = (s: number) => `Semana del ${fmtFecha(new Date(s).toISOString())}`;
   const migas = [
@@ -113,7 +126,7 @@ export function ArchivoDigital({ filas, cocinas, demo }: { filas: FilaArchivo[];
     <button onClick={onClick} className="group flex items-center gap-3 rounded-2xl border border-linea bg-white p-4 text-left transition hover:border-petroleo-200 hover:shadow-sm">
       <Folder className={clsx("size-8 shrink-0 group-hover:hidden", color ?? "text-dorado-500")} />
       <FolderOpen className={clsx("hidden size-8 shrink-0 group-hover:block", color ?? "text-dorado-500")} />
-      <span className="min-w-0"><span className="block truncate text-sm font-semibold text-noche-800">{t}</span><span className="text-xs text-suave">{n} {n === 1 ? "documento" : "documentos"}</span></span>
+      <span className="min-w-0"><span className="block truncate text-sm font-semibold text-noche-800">{t}</span><span className="text-xs text-suave">{n} {n === 1 ? "elemento" : "elementos"}</span></span>
     </button>
   );
 
@@ -142,22 +155,39 @@ export function ArchivoDigital({ filas, cocinas, demo }: { filas: FilaArchivo[];
 
       {!busqueda && nivel !== "docs" && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {nivel === "anio" && (anios.length ? anios.map((a) => <Carpeta key={a} t={String(a)} n={enriquecidas.filter((f) => f.anio === a).length} onClick={() => setRuta({ anio: a })} />)
+          {nivel === "anio" && (anios.length ? anios.map((a) => <Carpeta key={a} t={String(a)} n={todo.filter((f) => f.anio === a).length} onClick={() => setRuta({ anio: a })} />)
             : <p className="col-span-full rounded-2xl bg-white p-10 text-center text-sm text-suave">El archivo está vacío. Los documentos aparecerán aquí automáticamente cuando los encargados los envíen.</p>)}
-          {nivel === "cocina" && cocinas.map((c) => <Carpeta key={c.id} t={c.nombre} n={base.filter((f) => f.cocinaId === c.id).length} onClick={() => setRuta({ ...ruta, cocina: c.id })} />)}
-          {nivel === "mes" && [...new Set(base.map((f) => f.mes))].sort((a, b) => b - a).map((m) => <Carpeta key={m} t={MESES[m]} n={base.filter((f) => f.mes === m).length} onClick={() => setRuta({ ...ruta, mes: m })} />)}
-          {nivel === "semana" && [...new Set(base.map((f) => f.semana))].sort((a, b) => b - a).map((s) => <Carpeta key={s} t={etiquetaSemana(s)} n={base.filter((f) => f.semana === s).length} onClick={() => setRuta({ ...ruta, semana: s })} />)}
+          {nivel === "cocina" && cocinas.map((c) => <Carpeta key={c.id} t={c.nombre} n={todo.filter((f) => !f.cocinaId || f.cocinaId === c.id).length} onClick={() => setRuta({ ...ruta, cocina: c.id })} />)}
+          {nivel === "mes" && [...new Set(todo.map((f) => f.mes))].sort((a, b) => b - a).map((m) => <Carpeta key={m} t={MESES[m]} n={todo.filter((f) => f.mes === m).length} onClick={() => setRuta({ ...ruta, mes: m })} />)}
+          {nivel === "semana" && [...new Set(todo.map((f) => f.semana))].sort((a, b) => b - a).map((s) => <Carpeta key={s} t={etiquetaSemana(s)} n={todo.filter((f) => f.semana === s).length} onClick={() => setRuta({ ...ruta, semana: s })} />)}
           {nivel === "carpeta" && CARPETAS.map((c) => (
             <Carpeta key={c.id} t={c.t} color={c.c} onClick={() => setRuta({ ...ruta, carpeta: c.id })}
-              n={c.id === "originales" ? base.length : c.id === "notas" || c.id === "informes" ? 0 : base.filter((f) => f.carpeta === c.id).length} />
+              n={c.id === "originales" ? base.length : c.id === "notas" || c.id === "informes" ? baseOtros.filter((x) => x.carpeta === c.id).length : base.filter((f) => f.carpeta === c.id).length} />
           ))}
         </div>
       )}
 
-      {(busqueda || nivel === "docs") && (
+      {!busqueda && (ruta.carpeta === "notas" || ruta.carpeta === "informes") && (
+        <Tarjeta titulo={CARPETAS.find((c) => c.id === ruta.carpeta)!.t} subtitulo={ruta.carpeta === "notas" ? "Notas registradas en esta semana." : "Informes de esta semana. Se crean al cerrar la semana o desde Expedientes semanales."}>
+          {enCarpeta.length === 0 ? <p className="py-8 text-center text-sm text-suave">No hay nada en esta carpeta.</p> : (
+            <ul className="divide-y divide-linea">
+              {enCarpeta.map((x) => (
+                <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                  <span><span className="block font-medium text-noche-800">{x.titulo}</span><span className="text-xs text-suave">{x.detalle}</span></span>
+                  {x.archivo
+                    ? <a href={x.href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-petroleo-700 hover:underline"><Download className="size-4" /> Descargar</a>
+                    : <Link href={x.href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-petroleo-700 hover:underline"><Eye className="size-4" /> Abrir</Link>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+      )}
+
+      {(busqueda || (nivel === "docs" && ruta.carpeta !== "notas" && ruta.carpeta !== "informes")) && (
         <Tarjeta
           titulo={busqueda ? `Resultados de “${q}”` : CARPETAS.find((c) => c.id === ruta.carpeta)?.t}
-          subtitulo={`${filtradas.length} documentos${ruta.carpeta === "notas" ? " · las notas de crédito se registran desde la Fase 12" : ruta.carpeta === "informes" ? " · los informes se generan con el cierre semanal (Fase 13)" : ""}`}
+          subtitulo={`${filtradas.length} ${filtradas.length === 1 ? "documento" : "documentos"}`}
           accion={filtradas.length > 0 && <Boton variante="secundario" disabled={pendiente} onClick={() => imprimir(filtradas, busqueda ? "Resultados de búsqueda" : CARPETAS.find((c) => c.id === ruta.carpeta)!.t)}><Printer className="size-4" /> Imprimir todo</Boton>}
           cuerpoClassName="p-0 pt-3"
         >

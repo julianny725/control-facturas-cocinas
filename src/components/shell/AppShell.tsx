@@ -9,7 +9,7 @@ import { PanelNotificaciones } from "./PanelNotificaciones";
 function Reloj() {
   const [txt, setTxt] = useState("");
   useEffect(() => {
-    const f = new Intl.DateTimeFormat("es-DO", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Santo_Domingo" });
+    const f = new Intl.DateTimeFormat("es-DO", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "America/Santo_Domingo" });
     const tick = () => { const t = f.format(new Date()); setTxt(t.charAt(0).toUpperCase() + t.slice(1)); };
     tick();
     const id = setInterval(tick, 30000);

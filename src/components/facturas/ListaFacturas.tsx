@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import clsx from "clsx";
 import { AlertTriangle, FileWarning, Loader2, RefreshCw, ScanText, Search } from "lucide-react";
@@ -34,6 +35,7 @@ export function ListaFacturas({ filas, pendientes, cocinas, demo, iaLista, puede
 }) {
   const [grupo, setGrupo] = useState<(typeof GRUPOS)[number]["id"]>("revisar");
   const [cocina, setCocina] = useState("");
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [mensaje, setMensaje] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [ocupado, iniciar] = useTransition();
@@ -72,7 +74,7 @@ export function ListaFacturas({ filas, pendientes, cocinas, demo, iaLista, puede
   return (
     <div className="space-y-5">
       {(pendientes.length > 0 || puedeProcesar) && (
-        <Tarjeta titulo="Documentos sin leer" subtitulo={demo ? "En demostración no hay documentos reales en cola." : `${fmtN(pendientes.length)} documento(s) recibidos todavía no se han leído.`}
+        <Tarjeta titulo="Documentos sin leer" subtitulo={demo ? "En demostración no hay documentos reales en cola." : pendientes.length === 1 ? "1 documento recibido todavía no se ha leído." : `${fmtN(pendientes.length)} documentos recibidos todavía no se han leído.`}
           accion={puedeProcesar && !demo ? (
             <Boton onClick={leer} disabled={ocupado || !iaLista || sinLeer === 0} title={!iaLista ? "Falta configurar la clave de IA" : undefined}>
               {ocupado && !releyendo ? <Loader2 className="size-4 animate-spin" /> : <ScanText className="size-4" />} Leer pendientes
@@ -149,7 +151,7 @@ export function ListaFacturas({ filas, pendientes, cocinas, demo, iaLista, puede
               </thead>
               <tbody className="divide-y divide-linea">
                 {visibles.slice(0, 300).map((f) => (
-                  <tr key={f.id} className="hover:bg-petroleo-50/50">
+                  <tr key={f.id} onClick={(e) => { if (!(e.target as HTMLElement).closest("a") && !window.getSelection()?.toString()) router.push(`/facturas/${f.id}`); }} className="cursor-pointer hover:bg-petroleo-50/50">
                     <td className="whitespace-nowrap px-4 py-2.5"><Link href={`/facturas/${f.id}`} className="font-mono text-[13px] font-semibold text-petroleo-700 hover:underline">{f.codigo}</Link></td>
                     <td className="px-3 py-2.5 text-noche-700">{nombreCocina(f.cocinaId)}</td>
                     <td className="max-w-[220px] px-3 py-2.5">

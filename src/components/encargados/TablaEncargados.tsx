@@ -11,7 +11,7 @@ import { cambiarEstadoEncargado, generarEnlace, guardarEncargado, revocarEnlaces
 export type FilaEncargado = {
   id: string; nombre: string; telefono: string | null; whatsapp: string | null; correo: string | null; usuario: string | null;
   cocinaId: string; estado: "pendiente" | "activo" | "inactivo" | "revocado"; registro: string; ultimaActividad: string | null;
-  enlaceVigenteHasta: string | null; enviosTotales: number; enviosSemana: number;
+  enlaceVigenteHasta: string | null; enlaceSinRevocar: boolean; enviosTotales: number; enviosSemana: number;
 };
 
 const ESTADO: Record<FilaEncargado["estado"], string> = {
@@ -95,7 +95,7 @@ export function TablaEncargados({ filas, cocinas, puedeGestionar }: { filas: Fil
                       <div className="flex justify-end gap-1">
                         <Icono titulo="Generar enlace y enviar por WhatsApp" onClick={() => pedirEnlace(f)} disabled={pendiente || f.estado !== "activo"}><Link2 className="size-4" /></Icono>
                         <Icono titulo="Editar" onClick={() => setEditando(f)}><Pencil className="size-4" /></Icono>
-                        {f.enlaceVigenteHasta && <Icono titulo="Revocar enlaces" onClick={() => setConfirmar({ titulo: "Revocar enlaces", mensaje: `Los enlaces de ${f.nombre} dejarán de funcionar de inmediato.`, peligro: true, accion: () => revocarEnlaces(f.id) })}><ShieldOff className="size-4" /></Icono>}
+                        {f.enlaceSinRevocar && <Icono titulo="Revocar enlaces y cerrar sesión" onClick={() => setConfirmar({ titulo: "Revocar enlaces y cerrar sesión", mensaje: `Los enlaces de ${f.nombre} dejarán de funcionar y su teléfono saldrá del portal de inmediato. Para volver a entrar necesitará un enlace nuevo.`, peligro: true, accion: () => revocarEnlaces(f.id) })}><ShieldOff className="size-4" /></Icono>}
                         {f.estado === "activo"
                           ? <Icono titulo="Desactivar" onClick={() => setConfirmar({ titulo: "Desactivar encargado", mensaje: `${f.nombre} no podrá entrar ni enviar documentos. Sus envíos anteriores se conservan.`, peligro: true, accion: () => cambiarEstadoEncargado(f.id, "inactivo") })}><UserX className="size-4" /></Icono>
                           : f.estado !== "pendiente" && <Icono titulo="Activar" onClick={() => setConfirmar({ titulo: "Activar encargado", mensaje: `${f.nombre} podrá volver a entrar con un enlace nuevo.`, accion: () => cambiarEstadoEncargado(f.id, "activo") })}><UserCheck className="size-4" /></Icono>}
@@ -163,7 +163,7 @@ export function TablaEncargados({ filas, cocinas, puedeGestionar }: { filas: Fil
                 : <span className="self-center text-xs text-coral-600">Registre un número de WhatsApp para enviarlo directamente.</span>}
               {"share" in navigator && <Boton variante="fantasma" onClick={() => navigator.share({ title: "Enlace de acceso", text: textoWhatsApp(enlace) }).catch(() => {})}>Compartir</Boton>}
             </div>
-            <p className="text-[11px] text-suave">“Enviar por WhatsApp” abre WhatsApp Web o la aplicación con el mensaje listo; usted lo envía. El envío automático por WhatsApp Business Platform se activa en la Fase 9.</p>
+            <p className="text-[11px] text-suave">“Enviar por WhatsApp” abre WhatsApp Web o la aplicación con el mensaje listo; usted lo envía.</p>
           </div>
         )}
       </DialogoConfirmacion>

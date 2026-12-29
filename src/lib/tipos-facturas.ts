@@ -73,6 +73,9 @@ export type DetalleFactura = {
   permisos: { corregir: boolean; revisar: boolean; aprobar: boolean; procesar: boolean; excepcion: boolean };
   /** La semana de la factura ya se cerró: cualquier decisión es una excepción autorizada. */
   semanaCerrada: boolean;
+  /** La próxima factura sin decisión, en el orden de la lista, y cuántas faltan sin contar esta. */
+  siguiente: { id: string; codigo: string } | null;
+  porRevisar: number;
 };
 
 export const ETIQUETA_CAMPO: Record<string, string> = {

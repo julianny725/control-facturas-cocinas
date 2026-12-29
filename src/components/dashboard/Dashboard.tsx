@@ -7,7 +7,7 @@ import {
   Printer, ArrowRight, Filter, RotateCcw, Send, ScanText, Sparkles, ShieldCheck, Inbox,
 } from "lucide-react";
 import type { Cocina } from "@/lib/cocinas";
-import { PRODUCTOS_PRECIO, type Actividad, type Alerta, type Encargado, type Factura } from "@/lib/demo-data";
+import type { Actividad, Alerta, Encargado, Entrega, Factura } from "@/lib/demo-data";
 import { PERIODOS, rangoAnterior, rangoPeriodo, type ClavePeriodo } from "@/lib/periodos";
 import {
   cumplimientoPorCocina, encargadosPendientes, enRango, gastosPorCategoria, gastosPorCocina, indicadores, serieMensual, serieSemanal,
@@ -25,7 +25,9 @@ export type DatosDashboard = {
   encargados: Encargado[];
   alertas: Alerta[];
   actividad: Actividad[];
+  entregas: Entrega[];
   historialPrecios: Record<string, number | string>[];
+  productosPrecio: { id: string; nombre: string }[];
 };
 const var_ = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
 
@@ -37,7 +39,7 @@ const ICONO_ACT: Record<Actividad["tipo"], { i: React.ElementType; c: string }> 
   admin: { i: ShieldCheck, c: "bg-verde-50 text-verde-600" },
 };
 
-const SERIES_PRECIO = PRODUCTOS_PRECIO.map((p, i) => ({ id: p.id, nombre: p.nombre, color: ["#00849c", "#d08c1a", "#4c5fd0", "#c0508f"][i] }));
+const COLOR_PRECIO = ["#00849c", "#d08c1a", "#4c5fd0", "#c0508f"];
 
 function Selector({ etiqueta, valor, onCambio, opciones }: { etiqueta: string; valor: string; onCambio: (v: string) => void; opciones: { v: string; t: string }[] }) {
   return (
@@ -55,7 +57,8 @@ function Selector({ etiqueta, valor, onCambio, opciones }: { etiqueta: string; v
 }
 
 export function Dashboard({ datos }: { datos: DatosDashboard }) {
-  const { ahora: AHORA, cocinas: COCINAS, facturas: FACTURAS, encargados: ENCARGADOS, alertas: ALERTAS, actividad: ACTIVIDAD, historialPrecios: HISTORIAL_PRECIOS } = datos;
+  const { ahora: AHORA, cocinas: COCINAS, facturas: FACTURAS, encargados: ENCARGADOS, alertas: ALERTAS, actividad: ACTIVIDAD, entregas: ENTREGAS, historialPrecios: HISTORIAL_PRECIOS, productosPrecio } = datos;
+  const SERIES_PRECIO = productosPrecio.map((p, i) => ({ ...p, color: COLOR_PRECIO[i] }));
   const cocinaPorId = (id: string) => COCINAS.find((c) => c.id === id);
   const [periodo, setPeriodo] = useState<ClavePeriodo>("mes");
   const [cocina, setCocina] = useState("todas");
@@ -72,16 +75,19 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
     const k = indicadores(actual);
     const kp = indicadores(previo);
     const encs = encargado === "todos" ? encsVisibles : encsVisibles.filter((e) => e.id === encargado);
-    const pendientes = encargadosPendientes(FACTURAS, encs, AHORA);
+    const pendientes = encargadosPendientes(ENTREGAS, encs, AHORA);
     // Una cocina sin encargados activos no cuenta como "completa": no tiene quién entregue.
     const cocinasCompletas = COCINAS.filter((c) => cocinaIds.includes(c.id)).filter((c) => {
       const propios = ENCARGADOS.filter((e) => e.cocinaId === c.id && e.activo);
-      return propios.length > 0 && encargadosPendientes(FACTURAS, propios, AHORA).length === 0;
+      return propios.length > 0 && encargadosPendientes(ENTREGAS, propios, AHORA).length === 0;
     }).length;
 
-    const precios = HISTORIAL_PRECIOS.length === 0 ? [] : HISTORIAL_PRECIOS.map((fila) => {
+    const precios = HISTORIAL_PRECIOS.map((fila) => {
       const out: Record<string, number | string> = { semana: fila.semana };
-      for (const p of PRODUCTOS_PRECIO) out[p.id] = ((fila as Record<string, number | string>)[p.id] as number) / ((HISTORIAL_PRECIOS[0] as Record<string, number | string>)[p.id] as number) * 100;
+      for (const p of productosPrecio) {
+        const base = HISTORIAL_PRECIOS.find((x) => x[p.id] !== undefined)?.[p.id] as number | undefined;
+        if (base && fila[p.id] !== undefined) out[p.id] = ((fila[p.id] as number) / base) * 100;
+      }
       return out;
     });
 
@@ -92,7 +98,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
       porCategoria: gastosPorCategoria(actual),
       semanal: serieSemanal(base, AHORA),
       mensual: serieMensual(base, AHORA),
-      cumplimiento: cumplimientoPorCocina(FACTURAS, ENCARGADOS, COCINAS, AHORA).filter((c) => cocinaIds.includes(c.id)),
+      cumplimiento: cumplimientoPorCocina(ENTREGAS, ENCARGADOS, COCINAS, AHORA).filter((c) => cocinaIds.includes(c.id)),
       alertas: ALERTAS.filter((a) => a.estado === "Nueva" && cocinaIds.includes(a.cocinaId) && a.prioridad !== "Baja").slice(0, 5),
       actividad: ACTIVIDAD.filter((a) => (cocina === "todas" && !a.cocinaId) || cocinaIds.includes(a.cocinaId)).slice(0, 7),
     };
@@ -106,8 +112,8 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
     <div className="space-y-6">
       <EncabezadoPagina
         antetitulo="Administración central"
-        titulo="Dashboard ejecutivo"
-        descripcion="Recepción, auditoría y gastos de las seis cocinas en una sola vista. Los importes aprobados se separan siempre de los detectados por OCR."
+        titulo="Tablero general"
+        descripcion="Recepción, auditoría y gastos de las seis cocinas en una sola vista. Los importes aprobados se separan siempre de los leídos automáticamente."
         acciones={
           <>
             <Boton variante="secundario" onClick={() => window.print()}><Printer className="size-4" /> Imprimir</Boton>
@@ -171,7 +177,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
                   </div>
                   <p className="mt-1 line-clamp-2 text-xs text-suave">{a.motivo}</p>
                   <p className="mt-1 text-[11px] text-suave">
-                    <span className="font-medium text-noche-700">{cocinaPorId(a.cocinaId)?.nombreCorto}</span> · {a.documento} · {fmtFecha(a.fecha)} {fmtHora(a.fecha)}
+                    <span className="font-medium text-noche-700">{cocinaPorId(a.cocinaId)?.nombreCorto}</span> · {a.facturaId ? <Link href={`/facturas/${a.facturaId}`} className="font-semibold text-petroleo-700 underline">{a.documento}</Link> : a.documento} · {fmtFecha(a.fecha)} {fmtHora(a.fecha)}
                   </p>
                 </div>
               </li>
@@ -194,8 +200,8 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
         <Tarjeta className="xl:col-span-2" titulo="Gastos por categoría" subtitulo={`Gasto registrado · ${etiquetaPeriodo}`}>
           {d.porCategoria.length ? <GraficoCategorias datos={d.porCategoria} /> : <p className="py-10 text-center text-sm text-suave">Sin facturas en el período.</p>}
         </Tarjeta>
-        <Tarjeta className="xl:col-span-3" titulo="Evolución de precios" subtitulo="Índice de precio unitario (base 100 = hace 15 semanas) · productos de referencia">
-          {d.precios.length === 0 ? <p className="py-16 text-center text-sm text-suave">Aún no hay historial de precios. Se llena automáticamente al procesar facturas (Fase 8).</p> : <>
+        <Tarjeta className="xl:col-span-3" titulo="Evolución de precios" subtitulo="100 = primer precio de cada producto en las últimas 15 semanas">
+          {d.precios.length < 2 ? <p className="mx-auto max-w-md py-16 text-center text-sm text-suave">{d.precios.length === 0 ? <>Aún no hay precios para comparar. Se llenan al aprobar facturas que tengan los productos que usted agregó en <Link href="/precios" className="font-semibold text-petroleo-700 underline">Precios</Link>.</> : "Ya hay precios de esta semana. La gráfica aparece cuando haya al menos dos semanas."}</p> : <>
           <GraficoPrecios datos={d.precios} series={SERIES_PRECIO} />
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {SERIES_PRECIO.map((s) => {
@@ -216,7 +222,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
         <Tarjeta className="xl:col-span-3" titulo="Indicadores de cumplimiento" subtitulo="Envíos recibidos antes del cierre · últimas 8 semanas cerradas">
           <ul className="space-y-4">
             {d.cumplimiento.map((c) => {
-              const tono = c.pct >= 85 ? "bg-verde-500" : c.pct >= 65 ? "bg-ambar-500" : "bg-coral-500";
+              const tono = (c.pct ?? 0) >= 85 ? "bg-verde-500" : (c.pct ?? 0) >= 65 ? "bg-ambar-500" : "bg-coral-500";
               const pend = d.pendientes.filter((e) => e.cocinaId === c.id);
               return (
                 <li key={c.id}>
@@ -224,11 +230,11 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
                     <span className="font-medium text-tinta">{c.cocina}</span>
                     <span className="flex items-baseline gap-3">
                       {pend.length > 0 && <span className="text-[11px] text-coral-600">{pend.length} sin enviar esta semana</span>}
-                      <span className="num font-semibold text-noche-800">{c.pct} %</span>
+                      <span className="num font-semibold text-noche-800">{c.pct === null ? "Sin semanas cerradas" : `${c.pct} %`}</span>
                     </span>
                   </div>
                   <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fondo">
-                    <div className={`h-full rounded-full ${tono}`} style={{ width: `${c.pct}%` }} />
+                    <div className={`h-full rounded-full ${tono}`} style={{ width: `${c.pct ?? 0}%` }} />
                   </div>
                 </li>
               );

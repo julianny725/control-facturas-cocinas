@@ -64,7 +64,7 @@ export async function cargarMonitoreo() {
     if (!l.terminado_en) continue;
     const ok = l.estado === "procesado";
     ev.push({ id: `l-${l.id}`, momento: l.terminado_en, tipo: ok ? "ocr" : "ocr_error", cocinaId: l.cocina_id,
-      texto: ok ? `OCR leyó una factura de ${nombreCocina(l.cocina_id)}` : `OCR no pudo leer un documento de ${nombreCocina(l.cocina_id)} (${l.estado.replace("_", " ")})`,
+      texto: ok ? `Se leyó una factura de ${nombreCocina(l.cocina_id)}` : `No se pudo leer un documento de ${nombreCocina(l.cocina_id)} (${l.estado.replace("_", " ")})`,
       detalle: ok ? undefined : l.error ?? undefined, nivel: ok ? undefined : "amarillo" });
   }
   for (const a of auditorias.data ?? []) {

@@ -57,7 +57,7 @@ export async function excelGastos(d: Datos) {
     ws.columns = [
       { header: etiqueta, key: "clave", width: 34 }, { header: "Aprobado", key: "aprobado", width: 16, style: { numFmt: MONEDA } },
       { header: "Notas de crédito", key: "creditos", width: 16, style: { numFmt: MONEDA } }, { header: "Aprobado neto", key: "neto", width: 16, style: { numFmt: MONEDA } },
-      { header: "Pendiente (OCR)", key: "pendiente", width: 16, style: { numFmt: MONEDA } }, { header: "Observado (OCR)", key: "observado", width: 16, style: { numFmt: MONEDA } },
+      { header: "Pendiente (leído)", key: "pendiente", width: 16, style: { numFmt: MONEDA } }, { header: "Observado (leído)", key: "observado", width: 16, style: { numFmt: MONEDA } },
       { header: "Facturas", key: "facturas", width: 10 },
     ];
     ws.addRows(filas);
@@ -72,7 +72,7 @@ export async function excelGastos(d: Datos) {
   for (const l of describirFiltros(d)) res.addRow([l]);
   res.addRow([`Generado: ${d.generado.slice(0, 16).replace("T", " ")} UTC por ${d.usuario}`]);
   res.addRow([]);
-  for (const [k, v] of [["Aprobado", c.total.aprobado], ["Notas de crédito aprobadas", c.total.creditos], ["Aprobado neto", c.total.neto], ["Pendiente de revisión (leído por OCR)", c.total.pendiente], ["Observado (leído por OCR)", c.total.observado]] as const) {
+  for (const [k, v] of [["Aprobado", c.total.aprobado], ["Notas de crédito aprobadas", c.total.creditos], ["Aprobado neto", c.total.neto], ["Pendiente de revisión (leído automáticamente)", c.total.pendiente], ["Observado (leído automáticamente)", c.total.observado]] as const) {
     const r = res.addRow([k, v]); r.getCell(2).numFmt = MONEDA;
   }
   res.addRow(["Facturas incluidas", c.total.facturas]);
@@ -92,7 +92,7 @@ export async function excelGastos(d: Datos) {
   wf.columns = [
     { header: "Código", key: "codigo", width: 12 }, { header: "Cocina", key: "cocina", width: 14 }, { header: "Fecha", key: "fecha", width: 12 }, { header: "Fecha estimada", key: "est", width: 10 },
     { header: "Suplidor", key: "proveedor", width: 30 }, { header: "RNC suplidor", key: "rnc", width: 14 }, { header: "NCF", key: "ncf", width: 16 }, { header: "Estado", key: "estado", width: 20 },
-    { header: "Categoría", key: "categoria", width: 20 }, { header: "Total leído (OCR)", key: "ocr", width: 16, style: { numFmt: MONEDA } }, { header: "Total aprobado", key: "aprobado", width: 16, style: { numFmt: MONEDA } },
+    { header: "Categoría", key: "categoria", width: 20 }, { header: "Total leído", key: "ocr", width: 16, style: { numFmt: MONEDA } }, { header: "Total aprobado", key: "aprobado", width: 16, style: { numFmt: MONEDA } },
   ];
   wf.addRows(c.facturas.map((f) => ({ codigo: f.codigo, cocina: c.nombre(f.cocinaId), fecha: f.fecha, est: f.fechaEstimada ? "sí (recepción)" : "", proveedor: f.proveedor, rnc: f.rnc, ncf: f.ncf, estado: ESTADO[f.estado] ?? f.estado, categoria: f.categoria ?? "Sin clasificar", ocr: f.totalOcr, aprobado: f.totalAprobado })));
   wf.autoFilter = { from: "A1", to: "K1" }; encabezado(wf);
@@ -102,7 +102,7 @@ export async function excelGastos(d: Datos) {
   wn.addRows(c.notas.map((n) => ({ fecha: n.fecha, cocina: c.nombre(n.cocinaId), tipo: n.tipo.replace("_", " "), ncf: n.ncf, factura: d.facturas.find((f) => f.id === n.facturaId)?.codigo, monto: n.monto }))); encabezado(wn);
 
   const we = wb.addWorksheet("No sumadas");
-  we.columns = [{ header: "Código", key: "codigo", width: 12 }, { header: "Cocina", key: "cocina", width: 14 }, { header: "Fecha", key: "fecha", width: 12 }, { header: "Motivo", key: "motivo", width: 20 }, { header: "Total leído (OCR)", key: "monto", width: 16, style: { numFmt: MONEDA } }];
+  we.columns = [{ header: "Código", key: "codigo", width: 12 }, { header: "Cocina", key: "cocina", width: 14 }, { header: "Fecha", key: "fecha", width: 12 }, { header: "Motivo", key: "motivo", width: 20 }, { header: "Total leído", key: "monto", width: 16, style: { numFmt: MONEDA } }];
   we.addRows(c.excluidas.map((x) => ({ codigo: x.codigo, cocina: c.nombre(x.cocinaId), fecha: x.fecha, motivo: x.motivo === "rechazada" ? "Rechazada" : "Posible duplicado", monto: x.monto }))); encabezado(we);
 
   return Buffer.from(await wb.xlsx.writeBuffer());
@@ -121,7 +121,7 @@ export async function pdfGastos(d: Datos) {
   h.y -= 6;
   h.tabla(["Concepto", "Importe"], [
     ["Aprobado por administración", fmtRD(c.total.aprobado)], ["Notas de crédito aprobadas", `-${fmtRD(c.total.creditos)}`], ["Aprobado neto", fmtRD(c.total.neto)],
-    ["Pendiente de revisión (leído por OCR, no aprobado)", fmtRD(c.total.pendiente)], ["Observado (leído por OCR, no aprobado)", fmtRD(c.total.observado)],
+    ["Pendiente de revisión (leído automáticamente, no aprobado)", fmtRD(c.total.pendiente)], ["Observado (leído automáticamente, no aprobado)", fmtRD(c.total.observado)],
     ["Facturas incluidas", String(c.total.facturas)], ["No sumadas (posibles duplicados y rechazadas)", String(c.excluidas.length)],
   ], [380, 135], ["i", "d"]);
   const resumen = (titulo: string, etiqueta: string, filas: typeof c.porCocina) => {
@@ -135,7 +135,7 @@ export async function pdfGastos(d: Datos) {
     h.espacio(60); h.texto("Productos (facturas aprobadas)", { size: 13, bold: true, color: PETROLEO });
     h.tabla(["Producto", "Cantidad", "Importe", "Fact."], c.productos.slice(0, 30).map((p) => [p.producto, `${p.cantidad} ${p.unidad}`, fmtRD(p.monto), String(p.facturas)]), [235, 100, 125, 55], ["i", "d", "d", "d"]);
   }
-  h.texto("Lo pendiente y lo observado es lo leído por OCR y no es gasto aprobado. Los posibles duplicados y las facturas rechazadas no se suman.", { size: 8, color: SUAVE });
+  h.texto("Lo pendiente y lo observado es lo leído automáticamente y no es gasto aprobado. Los posibles duplicados y las facturas rechazadas no se suman.", { size: 8, color: SUAVE });
   h.paginas.forEach((p, i) => {
     const t = `Página ${i + 1} de ${h.paginas.length}`;
     p.drawText(t, { x: A4[0] - 40 - h.f.widthOfTextAtSize(t, 8), y: 24, size: 8, font: h.f, color: SUAVE });

@@ -1,5 +1,6 @@
 "use server";
 
+import { mensajeError } from "@/lib/errores";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -9,7 +10,7 @@ import { avisarCierre } from "@/lib/notificaciones/enviar";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIPOS: TipoGuardado[] = ["completo", "aprobadas", "observadas", "resumen", "excel"];
-const limpiar = (m: string) => (m.includes("row-level security") ? "No tiene permiso para esta operación." : m);
+const limpiar = (m: string) => (mensajeError(m, "Expediente"));
 
 export type ResultadoArchivo = { nombre: string; ok: boolean; error?: string; paginas?: number | null; tamano?: number };
 

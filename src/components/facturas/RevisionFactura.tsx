@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import clsx from "clsx";
 import {
-  ArrowLeft, Check, CircleAlert, CircleDashed, ExternalLink, FileText, Loader2, MessageSquareWarning, Minus, Plus, Printer, RotateCcw, RotateCw, Save, ShieldCheck, X, ZoomIn, ZoomOut,
+  ArrowLeft, ArrowRight, Check, CircleAlert, CircleDashed, ExternalLink, FileText, Loader2, MessageSquareWarning, Minus, Plus, Printer, RotateCcw, RotateCw, Save, ShieldCheck, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { Boton, Tarjeta } from "@/components/ui/Tarjeta";
 import { InsigniaEstado } from "@/components/ui/Insignias";
@@ -123,7 +123,8 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
     const r = await decidirFactura(f.id, decision.estado, decision.motivo, total, f.semanaCerrada ? excepcion : undefined);
     if (!r.ok) { setMensaje({ tipo: "error", texto: r.error }); return; }
     setDecision(null); setExcepcion("");
-    setMensaje({ tipo: "ok", texto: f.semanaCerrada ? "Decisión registrada como excepción autorizada de una semana cerrada." : "Decisión registrada con su evidencia." });
+    window.scrollTo({ top: 0 }); // el resultado y «Siguiente factura» están arriba
+    setMensaje({ tipo: "ok", texto: f.semanaCerrada ? "Decisión registrada como excepción autorizada de una semana cerrada." : "Decisión registrada." + (r.datos.alertas ? ` También se ${r.datos.alertas === 1 ? "cerró 1 alerta" : `cerraron ${r.datos.alertas} alertas`} de esta factura.` : "") });
   });
 
   const enviarFoto = () => iniciar(async () => {
@@ -154,6 +155,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
         <h1 className="font-mono text-xl font-semibold text-noche-800">{f.codigo}</h1>
         <InsigniaEstado estado={ESTADO_DESDE_BD[f.estado] ?? "Pendiente de revisión"} />
         {f.fueraDePlazo && <span className="rounded-full bg-coral-50 px-2 py-0.5 text-[11px] font-semibold text-coral-600">Recibida fuera de plazo</span>}
+        {f.siguiente && !decidida && <EnlaceSiguiente f={f} />}
       </div>
       <p className="-mt-2 text-sm text-suave">
         {f.cocinaNombre} · enviada por {f.encargado || "—"} el {fechaLarga(f.recibido)}
@@ -163,6 +165,9 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
 
       {demo && <p className="rounded-xl bg-dorado-100 px-4 py-2.5 text-sm text-noche-700">Modo demostración: los datos son ficticios y las acciones están desactivadas.</p>}
       {mensaje && <p role="status" className={clsx("rounded-xl px-4 py-2.5 text-sm", mensaje.tipo === "ok" ? "bg-verde-50 text-verde-600" : "bg-rojo-50 text-rojo-600")}>{mensaje.texto}</p>}
+      {decidida && !demo && (f.siguiente
+        ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-petroleo-200 bg-petroleo-50 px-4 py-3 text-sm text-noche-800"><span>{f.porRevisar === 1 ? "Queda 1 factura por revisar." : `Quedan ${f.porRevisar} facturas por revisar.`}</span><EnlaceSiguiente f={f} principal /></div>
+        : <p className="rounded-2xl bg-verde-50 px-4 py-3 text-sm text-verde-600">No quedan más facturas por revisar.</p>)}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="xl:sticky xl:top-4 xl:self-start"><Visor doc={f.documento} facturaId={f.id} /></div>
@@ -212,7 +217,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                               valores[k] === "" ? "border-ambar-500/50" : "border-linea", (k.startsWith("rnc") || k === "ncf") && "font-mono")}
                             placeholder={valores[k] === "" ? "No leído" : undefined}
                           />
-                          {difiere && <span className="mt-1 block text-[11px] text-suave">El OCR leyó: <span className="font-mono">{leido || "nada"}</span></span>}
+                          {difiere && <span className="mt-1 block text-[11px] text-suave">Se leyó: <span className="font-mono">{leido || "nada"}</span></span>}
                         </label>
                       );
                     })}
@@ -301,7 +306,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                       <input value={decision.total} onChange={(e) => setDecision({ ...decision, total: e.target.value })} inputMode="decimal" className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm tabular-nums" />
                     </label>
                   )}
-                  <label className="block text-xs font-medium text-noche-600">Motivo {decision.estado === "aprobada" ? "(opcional)" : "(obligatorio)"}
+                  <label className="block text-xs font-medium text-noche-600">Motivo {decision.estado === "aprobada" ? "(opcional)" : decision.estado === "pendiente_revision" ? "(obligatorio)" : "(obligatorio; el encargado lo verá en su portal)"}
                     <textarea value={decision.motivo} onChange={(e) => setDecision({ ...decision, motivo: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm" />
                   </label>
                   <div className="flex gap-2">
@@ -356,6 +361,14 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
   );
 }
 
+function EnlaceSiguiente({ f, principal }: { f: DetalleFactura; principal?: boolean }) {
+  return (
+    <Link href={`/facturas/${f.siguiente!.id}`} className={clsx("inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium", principal ? "bg-petroleo-600 text-white hover:bg-petroleo-700" : "ml-auto border border-linea bg-white text-petroleo-700 hover:bg-petroleo-50")}>
+      Siguiente factura <ArrowRight className="size-4" />
+    </Link>
+  );
+}
+
 function Historial({ f }: { f: DetalleFactura }) {
   const [pestana, setPestana] = useState<"correcciones" | "decisiones" | "lecturas" | "observaciones">("correcciones");
   const pestanas = [
@@ -379,7 +392,7 @@ function Historial({ f }: { f: DetalleFactura }) {
           {f.correcciones.map((c, i) => (
             <li key={i} className="border-l-2 border-petroleo-200 pl-3">
               <p className="text-noche-800"><strong>{ETIQUETA_CAMPO[c.campo] ?? c.campo}</strong>{c.linea !== null && ` (línea ${c.linea})`}: <span className="font-mono text-suave line-through">{c.anterior ?? "vacío"}</span> <Minus className="inline size-3" /> <span className="font-mono">{c.nuevo ?? "vacío"}</span></p>
-              <p className="text-xs text-suave">{c.usuario} · {fechaLarga(c.fecha)} · «{c.motivo}»{c.valorOcr !== null && ` · OCR: ${c.valorOcr}`}</p>
+              <p className="text-xs text-suave">{c.usuario} · {fechaLarga(c.fecha)} · «{c.motivo}»{c.valorOcr !== null && ` · se leyó: ${c.valorOcr}`}</p>
             </li>
           ))}
         </ul>

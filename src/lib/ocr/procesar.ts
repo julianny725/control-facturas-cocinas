@@ -13,6 +13,26 @@ export type ResultadoProceso =
   | { documentoId: string; resultado: "error"; motivo: string; configuracion: boolean };
 
 const MAX_INTENTOS = 3;
+/** Cuántas fotos se leen a la vez. Más no ayuda: Claude empieza a rechazar por exceso de solicitudes. */
+const A_LA_VEZ = 4;
+
+/** Lee varios documentos a la vez. Deja de empezar nuevos si falla la cuenta de Claude, se llega al límite o se acaba el tiempo. */
+async function leerVarios(ids: string[], quien: Solicitante | null, limite: number, hasta: number) {
+  const cola = [...ids], resultados: ResultadoProceso[] = [];
+  let enCurso = 0, hechos = 0, parar = false;
+  await Promise.all(Array.from({ length: Math.min(A_LA_VEZ, ids.length) }, async () => {
+    while (!parar && cola.length && hechos + enCurso < limite && Date.now() < hasta) {
+      enCurso++;
+      try {
+        const r = await procesarDocumento(cola.shift()!, quien);
+        resultados.push(r);
+        if (r.resultado !== "omitido") hechos++;
+        if (r.resultado === "error" && r.configuracion) parar = true; // sin clave válida no tiene sentido seguir
+      } finally { enCurso--; }
+    }
+  }));
+  return resultados;
+}
 
 /** Quién pidió la lectura. decidir cambia el estado con su sesión, para que quede como evidencia a su nombre. */
 export type Solicitante = { id: string; decidir: (facturaId: string, estado: string, motivo: string) => Promise<string | null> };
@@ -222,8 +242,7 @@ export async function procesarEnvio(envioId: string) {
   const admin = crearClienteAdmin();
   await admin.from("envios").update({ estado_procesamiento: "procesando" }).eq("id", envioId);
   const { data: docs } = await admin.from("documentos").select("id").eq("envio_id", envioId).order("subido_en");
-  const resultados: ResultadoProceso[] = [];
-  for (const d of docs ?? []) resultados.push(await procesarDocumento(d.id));
+  const resultados = await leerVarios((docs ?? []).map((d) => d.id), null, Infinity, Date.now() + 200000);
   await actualizarEnvio(admin, envioId);
   return resultados;
 }
@@ -235,25 +254,19 @@ async function actualizarEnvio(admin: Admin, envioId: string) {
 }
 
 /** Lee los documentos que todavía no tienen factura (para el botón manual y la tarea programada). */
-export async function procesarPendientes(limite = 10, quien: Solicitante | null = null) {
+export async function procesarPendientes(limite = 10, quien: Solicitante | null = null, segundos = 200) {
   const admin = crearClienteAdmin();
   const { data, error } = await admin.from("documentos").select("id, envio_id, facturas!left(id)").is("facturas", null).order("subido_en").limit(limite * 3);
   if (error) throw new Error(error.message);
-  const resultados: ResultadoProceso[] = [];
-  const envios = new Set<string>();
   const cola = (data ?? []).map((d) => ({ id: d.id as string, envio_id: d.envio_id as string }));
   if (quien) {
     const { data: v, error: e2 } = await soloVacias(admin.from("facturas").select("documento_id, documentos!inner(envio_id)")).order("creado_en").limit(limite);
     if (e2) throw new Error(e2.message);
     for (const f of v ?? []) cola.push({ id: f.documento_id, envio_id: (f.documentos as unknown as { envio_id: string }).envio_id });
   }
-  for (const d of cola) {
-    if (resultados.filter((r) => r.resultado !== "omitido").length >= limite) break;
-    const r = await procesarDocumento(d.id, quien);
-    resultados.push(r);
-    envios.add(d.envio_id);
-    if (r.resultado === "error" && r.configuracion) break; // sin clave válida no tiene sentido seguir
-  }
+  const resultados = await leerVarios(cola.map((d) => d.id), quien, limite, Date.now() + segundos * 1000);
+  const envioDe = new Map(cola.map((d) => [d.id, d.envio_id]));
+  const envios = new Set(resultados.map((r) => envioDe.get(r.documentoId)!));
   for (const e of envios) await actualizarEnvio(admin, e);
   return resultados;
 }

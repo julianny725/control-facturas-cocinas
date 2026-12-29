@@ -26,7 +26,7 @@ export default function Gastos() {
   return (
     <div className="space-y-6">
       <EncabezadoPagina antetitulo="Control" titulo="Gastos y estadísticas"
-        descripcion="Consolidado de las seis cocinas por semana, mes, año, suplidor, categoría y producto. Lo aprobado por administración se muestra separado de lo leído por OCR que aún no se aprueba." />
+        descripcion="Consolidado de las seis cocinas por semana, mes, año, suplidor, categoría y producto. Lo aprobado por administración se muestra separado de lo leído automáticamente que aún no se aprueba." />
       {supabaseConfigurado ? <Suspense fallback={<Cargando texto="Calculando gastos…" />}><Real /></Suspense> : <ConectarSupabase modulo="Gastos y estadísticas" />}
     </div>
   );

@@ -1,5 +1,6 @@
 "use server";
 
+import { mensajeError } from "@/lib/errores";
 import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
@@ -48,7 +49,7 @@ export async function guardarEncargado(form: FormData): Promise<Resultado> {
     if (e3) throw new Error(e3.message);
   } catch (e) {
     revalidatePath("/encargados");
-    return { ok: true, aviso: `El encargado quedó registrado, pero su cuenta de acceso no se pudo crear (${(e as Error).message}). Queda en estado “pendiente”.` };
+    return { ok: true, aviso: `El encargado quedó registrado, pero su cuenta de acceso no se pudo crear. ${mensajeError(e as Error, "Cuenta del encargado")} Queda en estado “pendiente”.` };
   }
   revalidatePath("/encargados");
   return { ok: true };
@@ -91,7 +92,6 @@ export async function revocarEnlaces(id: string): Promise<Resultado> {
 }
 
 function traducir(m: string) {
-  if (m.includes("row-level security")) return "No tiene permiso para esta operación.";
   if (m.includes("encargados_usuario_key")) return "Ese nombre de usuario ya existe.";
-  return m;
+  return mensajeError(m, "Encargados");
 }

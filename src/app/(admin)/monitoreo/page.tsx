@@ -33,7 +33,7 @@ export default function Monitoreo() {
   return (
     <div className="space-y-6">
       <EncabezadoPagina antetitulo="General" titulo="Monitoreo de envíos"
-        descripcion="Lo que llega de cada cocina en este momento: envíos, documentos, lectura OCR, auditoría y alertas, sin recargar la página." />
+        descripcion="Lo que llega de cada cocina en este momento: envíos, documentos, lectura, auditoría y alertas, sin recargar la página." />
       {supabaseConfigurado ? <Suspense fallback={<Cargando texto="Conectando…" />}><Real /></Suspense> : <ConectarSupabase modulo="Monitoreo de envíos" />}
     </div>
   );

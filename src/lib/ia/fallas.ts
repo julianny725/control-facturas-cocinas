@@ -15,7 +15,7 @@ export function fallaDeCuenta(e: unknown, modelo: string): string | null {
   if (e instanceof Anthropic.AuthenticationError) {
     const clave = (process.env.ANTHROPIC_API_KEY ?? "").trim();
     const pista = /^sk-ant-[\w-]+$/.test(clave) ? "Está mal copiada, vencida o eliminada." : "Lo guardado no parece una clave completa (debe empezar por sk-ant- y no llevar espacios ni puntos).";
-    return `Claude no reconoce la clave guardada en ANTHROPIC_API_KEY. ${pista}${detalle(e)}`;
+    return `Claude no reconoce la clave guardada en la plataforma. ${pista}${detalle(e)}`;
   }
   if (e instanceof Anthropic.PaymentRequiredError) return `La cuenta de Claude no tiene saldo o hay un problema con el pago.${detalle(e)}`;
   if (e instanceof Anthropic.PermissionDeniedError) return `Claude reconoce la clave, pero la cuenta no le da permiso.${detalle(e)}`;

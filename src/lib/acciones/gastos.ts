@@ -1,10 +1,11 @@
 "use server";
 
+import { mensajeError } from "@/lib/errores";
 import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 type R = { ok: true } | { ok: false; error: string };
-const fallo = (m: string): R => ({ ok: false, error: m.includes("row-level security") || m.includes("permission") ? "No tiene permiso para gestionar categorías." : m.includes("duplicate") ? "Ya existe una categoría con ese nombre." : m });
+const fallo = (m: string): R => ({ ok: false, error: m.includes("row-level security") || m.includes("permission") ? "No tiene permiso para gestionar categorías." : m.includes("duplicate") ? "Ya existe una categoría con ese nombre." : mensajeError(m, "Categorías") });
 
 export async function crearCategoria(nombre: string): Promise<R> {
   const n = nombre.trim();

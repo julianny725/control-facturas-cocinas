@@ -1,11 +1,12 @@
 "use server";
 
+import { mensajeError } from "@/lib/errores";
 import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 type R = { ok: true } | { ok: false; error: string };
 const TIPOS = ["nota_credito", "devolucion", "anulacion", "ajuste"];
-const limpiar = (m: string) => (m.includes("row-level security") ? "No tiene permiso para esta operación." : m);
+const limpiar = (m: string) => (mensajeError(m, "Nota de crédito"));
 
 export async function registrarNota(v: { facturaId: string; tipo: string; ncf: string; ncfModificado: string; fecha: string; monto: number; motivo: string }): Promise<R> {
   if (!TIPOS.includes(v.tipo)) return { ok: false, error: "Tipo no válido." };

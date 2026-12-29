@@ -6,6 +6,7 @@ import { soloVacias } from "./ocr/vacias";
 import type { Auditoria, DetalleFactura, DocumentoSinFactura, FilaFactura, LineaDetalle } from "./tipos-facturas";
 
 type Uno<T> = T | null;
+const POR_REVISAR = ["pendiente_revision", "datos_incompletos", "documento_ilegible", "posible_duplicado", "rnc_no_coincide", "fuera_del_corte"];
 const nombre = (u: unknown) => (u as Uno<{ nombre_completo: string }>)?.nombre_completo ?? "Usuario del sistema";
 
 export async function cargarFacturas() {
@@ -57,7 +58,8 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
   if (!f) return null;
   const doc = f.documentos as unknown as { id: string; nombre_original: string; tipo_mime: string; ruta_storage: string; envios: Uno<{ recibido_en: string; fuera_de_plazo: boolean; encargados: Uno<{ nombre_completo: string }> }> };
 
-  const [firmada, lineas, correcciones, decisiones, lecturas, observaciones, reemplaza, reemplazadaPor, categorias, auditoria] = await Promise.all([
+  const sinDecidir = () => supabase.from("facturas").select("id, codigo", { count: "exact" }).in("estado", POR_REVISAR).neq("id", id).order("creado_en", { ascending: false });
+  const [firmada, lineas, correcciones, decisiones, lecturas, observaciones, reemplaza, reemplazadaPor, categorias, auditoria, anterior, primera] = await Promise.all([
     supabase.storage.from("documentos").createSignedUrl(doc.ruta_storage, 900),
     supabase.from("detalle_facturas").select("linea, descripcion, cantidad, unidad, precio_unitario, subtotal, itbis, descuento, anulada, confianza").eq("factura_id", id).order("linea"),
     supabase.from("correcciones_factura").select("campo, linea, valor_ocr, valor_anterior, valor_nuevo, motivo, creado_en, usuarios(nombre_completo)").eq("factura_id", id).order("creado_en", { ascending: false }),
@@ -68,6 +70,9 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
     supabase.from("facturas").select("id, codigo").eq("reemplaza_factura_id", id).limit(1).maybeSingle(),
     supabase.from("categorias_gastos").select("id, nombre").eq("activa", true).order("orden"),
     supabase.from("auditoria_vigente").select("semaforo, estado_sugerido, hallazgos, explicacion, creado_en").eq("factura_id", id).maybeSingle(),
+    // La lista va de la más nueva a la más vieja: sigue la anterior en fecha y, al llegar al final, se vuelve al principio.
+    sinDecidir().lt("creado_en", f.creado_en).limit(1).maybeSingle(),
+    sinDecidir().limit(1),
   ]);
 
   const o = (f.datos_ocr ?? {}) as Record<string, unknown>;
@@ -102,6 +107,7 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
     } : null,
     permisos: { corregir: p.has("facturas.corregir"), revisar: p.has("facturas.revisar"), aprobar: p.has("facturas.aprobar"), procesar: p.has("documentos.recibir") || p.has("facturas.revisar"), excepcion: p.has("periodos.gestionar") },
     semanaCerrada: (f.periodos_semanales as unknown as Uno<{ estado: string }>)?.estado === "cerrado",
+    siguiente: anterior.data ?? primera.data?.[0] ?? null, porRevisar: primera.count ?? 0,
   };
 }
 
