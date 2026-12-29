@@ -9,12 +9,15 @@ import type { Cocina } from "@/lib/cocinas";
 import { fmtFecha, fmtHora } from "@/lib/formato";
 import { fmtTelefono } from "@/lib/notificaciones/telefono";
 import { ejecutarAvisos, guardarAjustesNotificaciones } from "@/lib/acciones/notificaciones";
+import type { AjustesNotificaciones } from "@/lib/notificaciones/enviar";
+import { ResumenSemanal } from "./ResumenSemanal";
 import type { EstadoCanales, FilaEntrante, FilaNotificacion } from "@/lib/datos-notificaciones";
 
-type Ajustes = { correo_destinatarios: string[]; whatsapp_activo: boolean; correo_activo: boolean };
+type Ajustes = AjustesNotificaciones;
 
 const AVISO: Record<string, string> = {
   correccion: "Corrección solicitada", recordatorio: "Recordatorio de envío", alertas_altas: "Resumen de alertas altas", acuse_recibo: "Acuse de recibo",
+  cierre_semanal: "Cierre de la semana", resumen_semanal: "Resumen semanal",
 };
 const ESTADO: Record<FilaNotificacion["estado"], { texto: string; clase: string }> = {
   pendiente: { texto: "Enviando", clase: "bg-fondo text-suave" },
@@ -81,7 +84,8 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-2">
+      {puedeGestionar && <ResumenSemanal ajustes={a} cambiar={setA} guardar={() => guardar(a)} cambiado={cambiado} guardando={ocupado} canales={canales} />}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Tarjeta titulo={<span className="flex items-center gap-2"><MessageCircle className="size-4 text-petroleo-600" />WhatsApp Business</span>}
           subtitulo="Recibir fotos de facturas y avisar a los encargados">
           <ul className="divide-y divide-linea">
@@ -89,6 +93,7 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
             <Requisito listo={canales.webhook} nombre="Permiso para recibir fotos" tecnico="WHATSAPP_APP_SECRET y WHATSAPP_VERIFY_TOKEN" detalle="Secreto de la app (Configuración › Básica) y una palabra clave que usted inventa para verificar el webhook." />
             <Requisito listo={!!canales.plantillaCorreccion} nombre="Mensaje para pedir una foto nueva" tecnico="WHATSAPP_PLANTILLA_CORRECCION" detalle={canales.plantillaCorreccion ? `Plantilla: ${canales.plantillaCorreccion}` : "Plantilla aprobada por Meta con 3 variables: nombre, cocina y motivo."} />
             <Requisito listo={!!canales.plantillaRecordatorio} nombre="Mensaje de recordatorio" tecnico="WHATSAPP_PLANTILLA_RECORDATORIO" detalle={canales.plantillaRecordatorio ? `Plantilla: ${canales.plantillaRecordatorio}` : "Plantilla aprobada con 3 variables: nombre, cocina y fecha de cierre."} />
+            <Requisito listo={!!canales.plantillaResumen} nombre="Mensaje del resumen semanal" tecnico="WHATSAPP_PLANTILLA_RESUMEN" detalle="Plantilla aprobada con 5 variables: semana, gasto, detalle por cocina, quién no envió y alertas." />
           </ul>
           <div className="mt-3 rounded-xl bg-fondo p-3 text-xs">
             <p className="text-suave">Dirección para pegar en Meta (campo <b>messages</b>):</p>
@@ -119,7 +124,7 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
               ))}
             </div>
             <div>
-              <p className="text-xs font-medium text-noche-700">Destinatarios del resumen de alertas</p>
+              <p className="text-xs font-medium text-noche-700">Quién recibe las alertas y el resumen semanal</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {a.correo_destinatarios.map((c) => (
                   <span key={c} className="inline-flex items-center gap-1 rounded-full bg-petroleo-50 px-2.5 py-1 text-xs text-petroleo-800">
