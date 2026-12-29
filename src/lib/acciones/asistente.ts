@@ -2,7 +2,8 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { obtenerSesion } from "@/lib/sesion";
-import { responder, type Respuesta, type Turno } from "@/lib/asistente/asistente";
+import { fallaDeCuenta } from "@/lib/ia/fallas";
+import { MODELO_ASISTENTE, responder, type Respuesta, type Turno } from "@/lib/asistente/asistente";
 
 type R<T> = { ok: true; datos: T } | { ok: false; error: string };
 
@@ -13,7 +14,8 @@ export async function preguntarAsistente(historial: Turno[]): Promise<R<Respuest
   try {
     return { ok: true, datos: await responder(historial) };
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { ok: false, error: "La clave de Claude no es válida o no tiene acceso. Revise ANTHROPIC_API_KEY en el servidor." };
+    const cuenta = fallaDeCuenta(e, MODELO_ASISTENTE);
+    if (cuenta) return { ok: false, error: cuenta };
     if (e instanceof Anthropic.RateLimitError) return { ok: false, error: "El servicio de IA está ocupado. Intente en un minuto." };
     if (e instanceof Anthropic.APIError) return { ok: false, error: `El servicio de IA respondió con un error (${e.status ?? "sin código"}). Intente de nuevo.` };
     return { ok: false, error: (e as Error).message };
