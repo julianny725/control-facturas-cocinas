@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 // /api/ocr y /api/notificaciones se protegen con CRON_SECRET; /api/whatsapp con la firma de Meta.
-const PUBLICAS = ["/ingresar", "/acceso", "/qr", "/api/ocr", "/api/notificaciones", "/api/whatsapp"];
+const PUBLICAS = ["/ingresar", "/recuperar", "/acceso", "/qr", "/api/ocr", "/api/notificaciones", "/api/whatsapp"];
 
 /** Renueva la sesión de Supabase en cada solicitud y protege el panel administrativo. */
 export async function proxy(request: NextRequest) {
@@ -28,6 +28,11 @@ export async function proxy(request: NextRequest) {
 
   if (!data?.claims && !esPublica) {
     const destino = request.nextUrl.clone();
+    if (ruta === "/portal") { // el encargado no tiene contraseña: se le explica cómo volver a entrar
+      destino.pathname = "/acceso/invalido";
+      destino.search = "?motivo=sesion";
+      return NextResponse.redirect(destino);
+    }
     destino.pathname = "/ingresar";
     destino.search = ruta === "/" ? "" : `?volver=${encodeURIComponent(ruta)}`;
     return NextResponse.redirect(destino);

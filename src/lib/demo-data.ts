@@ -243,9 +243,9 @@ export const PORTAL_DEMO = (() => {
     ahora: AHORA_DEMO.getTime(),
     stats: { enviosSemana: 2, documentosSemana: 5, facturasSemana: 4, pendientes: 3 },
     observaciones: [
-      { id: "o1", texto: "La foto de la factura de Carnes Selectas está cortada en el total. Por favor envíela completa.", creado: "2026-12-20T15:10:00.000Z", mia: false, respuestaA: null, leida: false, correccion: true, documento: "IMG_2041.jpg" },
-      { id: "o2", texto: "Recuerde enviar las facturas de combustible de la semana.", creado: "2026-12-17T13:00:00.000Z", mia: false, respuestaA: null, leida: true, correccion: false, documento: null },
-      { id: "o3", texto: "Enviadas hoy en la tarde.", creado: "2026-12-17T20:00:00.000Z", mia: true, respuestaA: "o2", leida: true, correccion: false, documento: null },
+      { id: "o1", texto: "La foto de la factura de Carnes Selectas está cortada en el total. Por favor envíela completa.", creado: "2026-12-20T15:10:00.000Z", mia: false, respuestaA: null, leida: false, correccion: true, documento: "IMG_2041.jpg", documentoId: "d-demo", envioId: "e3" },
+      { id: "o2", texto: "Recuerde enviar las facturas de combustible de la semana.", creado: "2026-12-17T13:00:00.000Z", mia: false, respuestaA: null, leida: true, correccion: false, documento: null, documentoId: null, envioId: null },
+      { id: "o3", texto: "Enviadas hoy en la tarde.", creado: "2026-12-17T20:00:00.000Z", mia: true, respuestaA: "o2", leida: true, correccion: false, documento: null, documentoId: null, envioId: null },
     ],
     envios: [
       { id: "e1", recibido: "2026-12-21T13:42:00.000Z", archivos: 3, estado: "en_cola", fueraDePlazo: false, corrige: false },
@@ -253,6 +253,6 @@ export const PORTAL_DEMO = (() => {
       { id: "e3", recibido: "2026-12-20T22:15:00.000Z", archivos: 4, estado: "procesado", fueraDePlazo: false, corrige: false },
       { id: "e4", recibido: "2026-12-15T14:30:00.000Z", archivos: 1, estado: "procesado", fueraDePlazo: true, corrige: true },
     ],
-    documentos: propias.map((f, i) => ({ id: f.id, nombre: `IMG_${2050 - i}.jpg`, tipo: "image/jpeg", tamano: 1800000 + i * 90000, subido: f.fechaRecepcion, envioId: "e1", estado: ESTADO_BD[f.estado], esCorreccion: false })),
+    documentos: propias.map((f, i) => ({ id: f.id, nombre: `IMG_${2050 - i}.jpg`, tipo: "image/jpeg", tamano: 1800000 + i * 90000, subido: f.fechaRecepcion, envioId: "e1", estado: ESTADO_BD[f.estado], esCorreccion: false, originalId: null })),
   };
 })();

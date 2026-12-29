@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import clsx from "clsx";
 import {
-  ArrowLeft, Check, CircleAlert, CircleDashed, ExternalLink, FileText, Loader2, MessageSquareWarning, Minus, Plus, Printer, RotateCw, Save, ShieldCheck, X, ZoomIn, ZoomOut,
+  ArrowLeft, Check, CircleAlert, CircleDashed, ExternalLink, FileText, Loader2, MessageSquareWarning, Minus, Plus, Printer, RotateCcw, RotateCw, Save, ShieldCheck, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { Boton, Tarjeta } from "@/components/ui/Tarjeta";
 import { InsigniaEstado } from "@/components/ui/Insignias";
@@ -191,7 +191,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
             </Tarjeta>
           )}
 
-          <Tarjeta titulo="Datos de la factura" subtitulo={editable ? "Corrija mirando el original. Cada cambio queda registrado con su motivo." : decidida ? "La factura ya tiene una decisión final y no se puede corregir." : "Solo lectura."}
+          <Tarjeta titulo="Datos de la factura" subtitulo={editable ? "Corrija mirando el original. Cada cambio queda registrado con su motivo." : decidida ? "La factura ya tiene una decisión. Para corregirla, use «Cambiar la decisión» más abajo." : "Solo lectura."}
             accion={f.confianza !== null ? <span className="text-xs text-suave">Confianza general <ChipConfianza valor={f.confianza} /></span> : undefined}>
             <div className="space-y-5">
               {GRUPOS.map((g) => (
@@ -307,6 +307,32 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                   <div className="flex gap-2">
                     <Boton onClick={decidir} disabled={ocupado || hayCambios || (f.semanaCerrada && excepcion.trim().length < 10) || (decision.estado !== "aprobada" && !decision.motivo.trim()) || (decision.estado === "aprobada" && leerMonto(decision.total) === null)}>
                       {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />} Confirmar
+                    </Boton>
+                    <Boton variante="fantasma" onClick={() => setDecision(null)}>Cancelar</Boton>
+                  </div>
+                </div>
+              )}
+            </Tarjeta>
+          )}
+
+          {!demo && decidida && f.permisos.aprobar && (!f.semanaCerrada || f.permisos.excepcion) && (
+            <Tarjeta titulo="¿Se equivocó al decidir?" subtitulo="La factura vuelve a revisión para corregirla y decidir de nuevo. La decisión anterior y el motivo quedan en el historial.">
+              {!decision ? (
+                <Boton variante="secundario" onClick={() => setDecision({ estado: "pendiente_revision", motivo: "", total: "" })}><RotateCcw className="size-4" /> Cambiar la decisión</Boton>
+              ) : (
+                <div className="space-y-3">
+                  {f.estado === "aprobada" && <p className="text-sm text-coral-600">Mientras esté en revisión, su monto no contará como gasto aprobado.</p>}
+                  {f.semanaCerrada && (
+                    <label className="block rounded-xl bg-dorado-100 p-3 text-xs font-medium text-noche-700">La semana ya está cerrada: el cambio quedará como excepción autorizada. Motivo de la excepción (mínimo 10 letras)
+                      <textarea value={excepcion} onChange={(e) => setExcepcion(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm" />
+                    </label>
+                  )}
+                  <label className="block text-xs font-medium text-noche-600">¿Por qué cambia la decisión? (obligatorio)
+                    <textarea value={decision.motivo} onChange={(e) => setDecision({ ...decision, motivo: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm" />
+                  </label>
+                  <div className="flex gap-2">
+                    <Boton onClick={decidir} disabled={ocupado || !decision.motivo.trim() || (f.semanaCerrada && excepcion.trim().length < 10)}>
+                      {ocupado ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />} Volver a revisión
                     </Boton>
                     <Boton variante="fantasma" onClick={() => setDecision(null)}>Cancelar</Boton>
                   </div>

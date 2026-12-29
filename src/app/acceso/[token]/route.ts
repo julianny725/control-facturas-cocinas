@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { hashToken } from "@/lib/enlaces";
+import { obtenerSesion } from "@/lib/sesion";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigurado } from "@/lib/supabase/config";
 
 /**
@@ -25,6 +26,12 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/acceso/[toke
   if (enlace.revocado_en) return rechazo("revocado");
   if (new Date(enlace.expira_en) < new Date()) return rechazo("expirado");
   if (enc.estado_acceso !== "activo" || !enc.usuario_id) return rechazo("inactivo");
+
+  // Si en este navegador hay una cuenta de administración abierta, no se reemplaza sin preguntar.
+  if (request.nextUrl.searchParams.get("cambiar") !== "si") {
+    const actual = await obtenerSesion();
+    if (actual && actual.rol !== "encargado_cocina") return NextResponse.redirect(new URL(`/acceso/cambiar?enlace=${token}`, request.url));
+  }
 
   const { data: usuario } = await admin.auth.admin.getUserById(enc.usuario_id);
   const email = usuario?.user?.email;

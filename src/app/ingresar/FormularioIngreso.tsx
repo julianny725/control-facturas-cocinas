@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
 import { iniciarSesion, type EstadoIngreso } from "@/lib/acciones/sesion";
@@ -21,6 +22,7 @@ export function FormularioIngreso() {
       <button disabled={enviando} className="h-11 w-full rounded-xl bg-petroleo-600 text-sm font-semibold text-white hover:bg-petroleo-700 disabled:opacity-60">
         {enviando ? "Verificando…" : "Ingresar"}
       </button>
+      <Link href="/recuperar" className="block text-center text-sm font-medium text-petroleo-700 hover:underline">Olvidé mi contraseña</Link>
     </form>
   );
 }
