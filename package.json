@@ -10,6 +10,7 @@
     "prueba:expedientes": "tsx --conditions=react-server tests/expedientes.prueba.mts",
     "prueba:presupuesto": "tsx --conditions=react-server tests/presupuesto.prueba.mts",
     "prueba:fallas-ia": "tsx --conditions=react-server tests/fallas-ia.prueba.mts",
+    "prueba:cuentas": "tsx tests/cuentas.prueba.mts",
     "prueba:bd": "cd supabase && ./tests/ejecutar.sh"
   },
   "dependencies": {
