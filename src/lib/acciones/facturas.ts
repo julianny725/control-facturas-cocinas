@@ -81,6 +81,17 @@ const ESTADOS_REVISION = ["pendiente_revision", "datos_incompletos", "documento_
 export async function decidirFactura(facturaId: string, estado: (typeof ESTADOS_REVISION)[number], motivo: string, totalAprobado?: number, motivoExcepcion?: string): Promise<R<null>> {
   if (!ESTADOS_REVISION.includes(estado)) return { ok: false, error: "Estado no permitido." };
   const supabase = await crearClienteServidor();
+  const { data: actual } = await supabase.from("facturas").select("estado").eq("id", facturaId).maybeSingle();
+  if (!actual) return { ok: false, error: "Factura no encontrada." };
+  if (actual.estado === "aprobada" || actual.estado === "rechazada") {
+    // Una decisión final solo se deshace volviendo a revisión, con motivo. La decisión anterior queda en el historial.
+    if (estado !== "pendiente_revision") return { ok: false, error: "Esta factura ya tiene una decisión. Primero vuelva a ponerla en revisión." };
+    if (!motivo.trim()) return { ok: false, error: "Escriba por qué se cambia la decisión." };
+    if (!(await conPermiso("facturas.aprobar"))) return { ok: false, error: "No tiene permiso para cambiar una decisión." };
+    const { count, error } = await supabase.from("notas_credito").select("id", { count: "exact", head: true }).eq("factura_original_id", facturaId).eq("estado", "aprobada");
+    if (error) return { ok: false, error: "No se pudo comprobar si la factura tiene notas de crédito. Intente de nuevo." };
+    if (count) return { ok: false, error: "Esta factura tiene una nota de crédito aprobada, por eso su decisión no se puede cambiar." };
+  }
   if (estado === "aprobada") {
     const { data: f } = await supabase.from("facturas").select("rnc_proveedor, rnc_comprador, ncf, fecha_emision, total_ocr").eq("id", facturaId).maybeSingle();
     if (!f) return { ok: false, error: "Factura no encontrada." };

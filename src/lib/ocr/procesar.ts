@@ -4,6 +4,7 @@ import { ErrorLectura, MODELO_LECTURA, leerDocumento } from "./extraer";
 import { estadoInicial, normalizarLectura, type FacturaNormalizada } from "./normalizar";
 import type { Lectura } from "./esquema";
 import { soloVacias } from "./vacias";
+import { avisarLecturaDetenida, lecturaFunciona } from "./detenida";
 
 type Admin = ReturnType<typeof crearClienteAdmin>;
 export type ResultadoProceso =
@@ -195,11 +196,13 @@ export async function procesarDocumento(documentoId: string, quien: Solicitante 
       await alerta(admin, doc, f.id, "Tipo de documento", "baja", `${f.codigo}: el documento parece ser «${r.lectura.tipo_documento.replaceAll("_", " ")}», no una factura con comprobante fiscal.`, "Confirmar si corresponde registrarlo como gasto.");
     }
 
+    await lecturaFunciona(admin);
     await terminarLectura(admin, lecturaId, { estado: estado === "documento_ilegible" ? "ilegible" : "procesado", motor: r.modelo, tokens_entrada: r.tokensEntrada, tokens_salida: r.tokensSalida });
     return { documentoId, resultado: "factura", facturaId: f.id, estado };
   } catch (e) {
     const err = e instanceof ErrorLectura ? e : new ErrorLectura(e instanceof Error ? e.message : String(e), "reintentar");
     await terminarLectura(admin, lecturaId, { estado: "con_errores", error: err.message.slice(0, 500) });
+    if (err.tipo === "configuracion") await avisarLecturaDetenida(admin, err.message);
     const { count } = await admin.from("lecturas_ocr").select("id", { count: "exact", head: true }).eq("documento_id", documentoId);
     const agotado = err.tipo === "reintentar" && !usuarioId && (count ?? 0) >= MAX_INTENTOS;
     if (err.tipo === "manual" || agotado) {
@@ -228,7 +231,7 @@ export async function procesarEnvio(envioId: string) {
 async function actualizarEnvio(admin: Admin, envioId: string) {
   const { data: docs } = await admin.from("documentos").select("id, facturas(id)").eq("envio_id", envioId);
   const sinFactura = (docs ?? []).filter((d) => !(d.facturas as unknown as { id: string }[] | null)?.length).length;
-  await admin.from("envios").update({ estado_procesamiento: sinFactura === 0 && (docs?.length ?? 0) > 0 ? "procesado" : "con_errores" }).eq("id", envioId);
+  await admin.from("envios").update({ cantidad_archivos: docs?.length ?? 0, estado_procesamiento: sinFactura === 0 && (docs?.length ?? 0) > 0 ? "procesado" : "con_errores" }).eq("id", envioId);
 }
 
 /** Lee los documentos que todavía no tienen factura (para el botón manual y la tarea programada). */

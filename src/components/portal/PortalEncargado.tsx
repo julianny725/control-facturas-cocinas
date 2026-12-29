@@ -1,23 +1,25 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
 import {
-  Camera, ChefHat, CheckCircle2, ChevronLeft, Clock, FileText, FileUp, Images, Inbox, MessageSquare, ListChecks, Eye, AlertTriangle, Reply, X,
+  Camera, ChefHat, CheckCircle2, ChevronLeft, Clock, FileText, FileUp, Images, Inbox, MessageSquare, ListChecks, Eye, AlertTriangle, LogOut, Reply, X,
 } from "lucide-react";
 import { fmtFecha, fmtHora } from "@/lib/formato";
 import { fmtTamano } from "@/lib/archivos";
-import { enlaceDocumento, responderObservacion } from "@/lib/acciones/recepcion";
-import { Cargador, type CargadorRef, type Confirmacion } from "./Cargador";
+import { atenderObservacion, enlaceDocumento, responderObservacion } from "@/lib/acciones/recepcion";
+import { salirPortal } from "@/lib/acciones/sesion";
+import { DialogoConfirmacion } from "@/components/ui/DialogoConfirmacion";
+import { Cargador, type CargadorRef, type Confirmacion, type SinTerminar } from "./Cargador";
 
 export type DatosPortal = {
   nombre: string; cocina: string; provincia: string;
   periodo: { apertura: string; cierre: string } | null;
   ahora: number;
   stats: { enviosSemana: number; documentosSemana: number; facturasSemana: number; pendientes: number };
-  observaciones: { id: string; texto: string; creado: string; mia: boolean; respuestaA: string | null; leida: boolean; correccion: boolean; documento: string | null }[];
+  observaciones: { id: string; texto: string; creado: string; mia: boolean; respuestaA: string | null; leida: boolean; correccion: boolean; documento: string | null; documentoId: string | null; envioId: string | null }[];
   envios: { id: string; recibido: string; archivos: number; estado: string; fueraDePlazo: boolean; corrige: boolean }[];
-  documentos: { id: string; nombre: string; tipo: string; tamano: number; subido: string; envioId: string; estado: string | null; esCorreccion: boolean }[];
+  documentos: { id: string; nombre: string; tipo: string; tamano: number; subido: string; envioId: string; estado: string | null; esCorreccion: boolean; originalId: string | null }[];
 };
 
 type Vista = "inicio" | "enviar" | "documentos" | "observaciones" | "entregas";
@@ -32,7 +34,9 @@ const ESTADO_FACTURA: Record<string, [string, string]> = {
 export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boolean }) {
   const [vista, setVista] = useState<Vista>("inicio");
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null);
-  const [correccion, setCorreccion] = useState<{ envioId: string; documentoId: string; nombre: string } | null>(null);
+  const [correccion, setCorreccion] = useState<{ envioId: string; documentoId: string; nombre: string; observacionId?: string } | null>(null);
+  const [sinTerminar, setSinTerminar] = useState<SinTerminar>({ fotos: 0, enviando: false });
+  const [saliendo, setSaliendo] = useState(false);
   const [visor, setVisor] = useState<{ url: string; tipo: string; nombre: string } | null>(null);
   const [respuesta, setRespuesta] = useState<{ id: string; texto: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,9 +48,23 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
   const horasRestantes = cierre ? Math.max(0, Math.floor((cierre - datos.ahora) / 3600000)) : null;
 
   const abrirCarga = (modo: "camara" | "galeria" | "archivos") => {
+    setConfirmacion(null);
     setVista("enviar");
     setTimeout(() => cargador.current?.abrir(modo), 50);
   };
+
+  const irAInicio = useCallback(() => { setSaliendo(false); setVista("inicio"); setCorreccion(null); setSinTerminar({ fotos: 0, enviando: false }); }, []);
+  const volver = () => {
+    if (vista === "enviar" && (sinTerminar.fotos > 0 || sinTerminar.enviando)) setSaliendo(true);
+    else irAInicio();
+  };
+  const terminado = (c: Confirmacion) => {
+    const obs = correccion?.observacionId;
+    setConfirmacion(c);
+    irAInicio();
+    if (obs) iniciar(async () => { const r = await atenderObservacion(obs); if (!r.ok) setError(r.error); });
+  };
+  const yaCorregido = (documentoId: string | null) => !!documentoId && datos.documentos.some((d) => d.originalId === documentoId);
 
   const ver = (id: string) => iniciar(async () => {
     if (demo) return;
@@ -56,7 +74,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
 
   const Encabezado = ({ titulo }: { titulo: string }) => (
     <div className="mb-4 flex items-center gap-2">
-      <button onClick={() => { setVista("inicio"); setCorreccion(null); }} className="grid size-10 place-items-center rounded-xl border border-linea bg-white" aria-label="Volver"><ChevronLeft className="size-5" /></button>
+      <button onClick={volver} className="grid size-10 place-items-center rounded-xl border border-linea bg-white" aria-label="Volver"><ChevronLeft className="size-5" /></button>
       <h2 className="font-display text-xl font-semibold text-noche-800">{titulo}</h2>
     </div>
   );
@@ -66,7 +84,10 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
       {demo && <div className="bg-dorado-100 px-4 py-1.5 text-center text-[11.5px] font-medium text-dorado-600">Vista previa con datos de demostración</div>}
 
       <header className="rounded-b-3xl bg-noche-800 px-5 pb-6 pt-5 text-white">
-        <p className="text-[10.5px] uppercase tracking-[0.2em] text-dorado-400">Portal del encargado</p>
+        <div className="flex items-center justify-between">
+          <p className="text-[10.5px] uppercase tracking-[0.2em] text-dorado-400">Portal del encargado</p>
+          {!demo && vista === "inicio" && <form action={salirPortal}><button className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-white/70"><LogOut className="size-4" /> Salir</button></form>}
+        </div>
         <h1 className="mt-1 font-display text-2xl font-semibold leading-tight">{datos.nombre}</h1>
         <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/70"><ChefHat className="size-4" /> {datos.cocina} · {datos.provincia}</p>
         {datos.periodo && (
@@ -135,7 +156,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
               <BotonPeque icono={FileUp} t="Archivos" onClick={() => cargador.current?.abrir("archivos")} />
             </div>
             <Cargador ref={cargador} habilitado={!demo} corrigeEnvioId={correccion?.envioId} corrigeDocumentoId={correccion?.documentoId}
-              onTerminado={(c) => { setConfirmacion(c); setCorreccion(null); setVista("inicio"); }} />
+              onSinTerminar={setSinTerminar} onTerminado={terminado} />
           </>
         )}
 
@@ -159,7 +180,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
                     </div>
                     <div className="mt-2 flex gap-2">
                       <button disabled={pendiente || demo} onClick={() => ver(d.id)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-petroleo-700 hover:bg-petroleo-50 disabled:opacity-50"><Eye className="size-3.5" /> Ver</button>
-                      <button onClick={() => { setCorreccion({ envioId: d.envioId, documentoId: d.id, nombre: d.nombre }); setVista("enviar"); }} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-petroleo-700 hover:bg-petroleo-50"><Reply className="size-3.5" /> Enviar corrección</button>
+                      <button onClick={() => { setCorreccion({ envioId: d.envioId, documentoId: d.id, nombre: d.nombre }); setConfirmacion(null); setVista("enviar"); }} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-petroleo-700 hover:bg-petroleo-50"><Reply className="size-3.5" /> Enviar corrección</button>
                     </div>
                   </li>
                 );
@@ -184,6 +205,15 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
                   {datos.observaciones.filter((r) => r.respuestaA === o.id).map((r) => (
                     <p key={r.id} className="mt-2 rounded-xl bg-fondo px-3 py-2 text-sm"><span className="text-xs text-suave">Su respuesta · {fmtFecha(r.creado)}:</span> {r.texto}</p>
                   ))}
+                  {!o.mia && o.documentoId && o.envioId && respuesta?.id !== o.id && (o.correccion || yaCorregido(o.documentoId)) && (
+                    <>
+                      {yaCorregido(o.documentoId) && <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-verde-600"><CheckCircle2 className="size-4" /> Ya envió una foto nueva</p>}
+                      <button onClick={() => { setCorreccion({ envioId: o.envioId!, documentoId: o.documentoId!, nombre: o.documento ?? "la factura", observacionId: o.id }); setConfirmacion(null); setVista("enviar"); }}
+                        className={clsx("mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold", yaCorregido(o.documentoId) ? "border border-linea bg-white text-petroleo-700" : "bg-petroleo-600 text-white")}>
+                        <Camera className="size-4" /> {yaCorregido(o.documentoId) ? "Enviar otra foto" : "Enviar foto nueva"}
+                      </button>
+                    </>
+                  )}
                   {respuesta?.id === o.id ? (
                     <div className="mt-3 space-y-2">
                       <textarea autoFocus rows={3} value={respuesta.texto} onChange={(e) => setRespuesta({ id: o.id, texto: e.target.value })} className="w-full rounded-xl border border-linea p-3 text-sm outline-none focus:border-petroleo-400" />
@@ -209,6 +239,14 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
           </>
         )}
       </main>
+
+      <DialogoConfirmacion
+        abierto={saliendo}
+        titulo={sinTerminar.enviando ? "Sus fotos se están enviando" : "Todavía no ha enviado sus fotos"}
+        mensaje={sinTerminar.enviando ? "Si sale ahora, las que faltan no llegarán. Espere a que termine." : `Si sale ahora, ${sinTerminar.fotos === 1 ? "se quitará 1 archivo" : `se quitarán ${sinTerminar.fotos} archivos`} de la lista y tendrá que escogerlos otra vez.`}
+        textoCancelar="Quedarme aquí" textoConfirmar={sinTerminar.enviando ? "Salir de todos modos" : "Salir sin enviar"} peligro
+        onCancelar={() => setSaliendo(false)} onConfirmar={irAInicio}
+      />
 
       {visor && (
         <div className="fixed inset-0 z-50 flex flex-col bg-noche-900/95" role="dialog" aria-label={visor.nombre}>

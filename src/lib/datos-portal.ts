@@ -19,7 +19,7 @@ export async function cargarPortal(): Promise<DatosPortal | null> {
     supabase.rpc("periodo_actual"),
     supabase.from("envios").select("id, recibido_en, cantidad_archivos, estado_procesamiento, fuera_de_plazo, envio_corregido_id, periodo_id").eq("encargado_id", enc.id).order("recibido_en", { ascending: false }).limit(100),
     supabase.from("documentos").select("id, nombre_original, tipo_mime, tamano_bytes, subido_en, envio_id, documento_original_id, envios!inner(encargado_id), facturas(estado)").eq("envios.encargado_id", enc.id).order("subido_en", { ascending: false }).limit(200),
-    supabase.from("observaciones").select("id, texto, creado_en, autor_id, respuesta_a, leida_en, solicita_correccion, documentos(nombre_original)").eq("encargado_id", enc.id).order("creado_en", { ascending: false }).limit(100),
+    supabase.from("observaciones").select("id, texto, creado_en, autor_id, respuesta_a, leida_en, solicita_correccion, documento_id, documentos(nombre_original, envio_id)").eq("encargado_id", enc.id).order("creado_en", { ascending: false }).limit(100),
   ]);
 
   const p = periodo as { id: string; apertura: string; cierre: string } | null;
@@ -27,7 +27,7 @@ export async function cargarPortal(): Promise<DatosPortal | null> {
   const idsSemana = new Set(enviosSemana.map((e) => e.id));
   const documentos = (docs ?? []).map((d) => ({
     id: d.id, nombre: d.nombre_original, tipo: d.tipo_mime, tamano: d.tamano_bytes, subido: d.subido_en, envioId: d.envio_id,
-    estado: ((d.facturas as unknown as { estado: string }[] | null) ?? [])[0]?.estado ?? null, esCorreccion: !!d.documento_original_id,
+    estado: ((d.facturas as unknown as { estado: string }[] | null) ?? [])[0]?.estado ?? null, esCorreccion: !!d.documento_original_id, originalId: d.documento_original_id,
   }));
 
   return {
@@ -43,6 +43,7 @@ export async function cargarPortal(): Promise<DatosPortal | null> {
     observaciones: (obs ?? []).map((o) => ({
       id: o.id, texto: o.texto, creado: o.creado_en, mia: o.autor_id === uid, respuestaA: o.respuesta_a, leida: !!o.leida_en,
       correccion: o.solicita_correccion, documento: (o.documentos as unknown as { nombre_original: string } | null)?.nombre_original ?? null,
+      documentoId: o.documento_id, envioId: (o.documentos as unknown as { envio_id: string } | null)?.envio_id ?? null,
     })),
     envios: (envios ?? []).map((e) => ({ id: e.id, recibido: e.recibido_en, archivos: e.cantidad_archivos, estado: e.estado_procesamiento, fueraDePlazo: e.fuera_de_plazo, corrige: !!e.envio_corregido_id })),
     documentos,

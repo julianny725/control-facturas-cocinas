@@ -65,6 +65,10 @@ export async function registrarDocumento(entrada: { envioId: string; ruta: strin
   }).select("id").single();
   if (error || !doc) return { ok: false, error: error?.message ?? "No se pudo registrar el documento." };
 
+  // El conteo se guarda con cada archivo: si el teléfono se apaga o se cierra la página, la entrega ya cuenta.
+  const { count } = await admin.from("documentos").select("id", { count: "exact", head: true }).eq("envio_id", entrada.envioId);
+  await admin.from("envios").update({ cantidad_archivos: Math.max(1, count ?? 1) }).eq("id", entrada.envioId);
+
   if (previo) {
     // Nunca se elimina: se conserva y se alerta para revisión.
     await admin.from("alertas").insert({
@@ -112,6 +116,16 @@ export async function responderObservacion(observacionId: string, texto: string)
   const { error } = await supabase.from("observaciones").insert({ cocina_id: o.cocina_id, encargado_id: enc.id, documento_id: o.documento_id, respuesta_a: o.id, texto: texto.trim() });
   if (error) return { ok: false, error: error.message };
   await supabase.from("observaciones").update({ leida_en: new Date().toISOString() }).eq("id", o.id).is("leida_en", null);
+  revalidatePath("/portal");
+  return { ok: true, datos: null };
+}
+
+/** Marca como atendida la observación que pedía una foto nueva, cuando el encargado ya la envió. */
+export async function atenderObservacion(observacionId: string): Promise<R<null>> {
+  const { supabase, enc } = await encargadoActual();
+  if (!enc) return { ok: false, error: "Su sesión no está activa." };
+  const { error } = await supabase.from("observaciones").update({ leida_en: new Date().toISOString() }).eq("id", observacionId).eq("encargado_id", enc.id).is("leida_en", null);
+  if (error) return { ok: false, error: error.message };
   revalidatePath("/portal");
   return { ok: true, datos: null };
 }
