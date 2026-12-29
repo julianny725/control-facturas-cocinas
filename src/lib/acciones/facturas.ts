@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { avisarCorreccion } from "@/lib/notificaciones/enviar";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { revisarPresupuestos } from "@/lib/presupuesto";
 import { obtenerSesion } from "@/lib/sesion";
 import { procesarDocumento, procesarPendientes, type Solicitante } from "@/lib/ocr/procesar";
 
@@ -51,6 +52,7 @@ export async function releerDocumento(documentoId: string): Promise<R<string>> {
   const s = await conPermiso("documentos.recibir", "facturas.revisar");
   if (!s) return { ok: false, error: "No tiene permiso para procesar documentos." };
   const r = await procesarDocumento(documentoId, solicitante(s.id));
+  after(revisarPresupuestos);
   revalidatePath("/facturas");
   if (r.resultado === "factura") return { ok: true, datos: r.facturaId };
   return { ok: false, error: mensajeError(r.motivo, "Lectura") };
@@ -68,6 +70,7 @@ export async function corregirFactura(facturaId: string, campos: CamposCorregibl
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.rpc("corregir_factura", { p_factura: facturaId, p_campos: campos, p_lineas: lineas, p_motivo: motivo.trim() });
   if (error) return { ok: false, error: mensajeError(error, "Factura") };
+  after(revisarPresupuestos);
   revalidatePath(`/facturas/${facturaId}`);
   revalidatePath("/facturas");
   return { ok: true, datos: data as number };
@@ -109,6 +112,7 @@ export async function decidirFactura(facturaId: string, estado: (typeof ESTADOS_
     ? await supabase.rpc("decidir_factura_excepcion", { p_factura: facturaId, p_estado: estado, p_total_aprobado: total, p_motivo: motivo.trim() || null, p_motivo_excepcion: (motivoExcepcion ?? "").trim() })
     : await supabase.rpc("decidir_factura", { p_factura: facturaId, p_estado: estado, p_total_aprobado: total, p_motivo: motivo.trim() || null });
   if (error) return { ok: false, error: mensajeError(error, "Factura") };
+  after(revisarPresupuestos);
   const alertas = estado === "aprobada" || estado === "rechazada" ? await cerrarAlertas(facturaId, estado, motivo.trim()) : 0;
   revalidatePath(`/facturas/${facturaId}`);
   revalidatePath("/facturas");

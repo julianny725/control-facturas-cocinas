@@ -11,14 +11,14 @@ export const metadata: Metadata = { title: "Precios" };
 
 async function Real() {
   const d = await cargarPrecios();
-  return <PanelPrecios productos={d.productos} precios={d.precios} cocinas={d.cocinas} puedeGestionar={d.puedeGestionar} />;
+  return <PanelPrecios productos={d.productos} precios={d.precios} cocinas={d.cocinas} compras={d.compras} hoy={d.hoy} umbral={d.umbral} puedeGestionar={d.puedeGestionar} />;
 }
 
 export default function Precios() {
   return (
     <div className="space-y-6">
       <EncabezadoPagina antetitulo="Control" titulo="Precios"
-        descripcion="Precios unitarios de facturas aprobadas, por producto, cocina y suplidor. Avisa cuando un precio sube más de lo configurado o cuando otra cocina compra lo mismo más barato." />
+        descripcion="Compare lo que paga cada cocina por el mismo producto, vea cuál suplidor sale mejor y siga cómo cambian los precios. Solo cuenta facturas aprobadas." />
       {supabaseConfigurado ? <Suspense fallback={<Cargando texto="Cargando precios…" />}><Real /></Suspense> : <ConectarSupabase modulo="Precios" />}
     </div>
   );
