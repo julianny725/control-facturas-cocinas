@@ -2,6 +2,7 @@ import "server-only";
 import { crearClienteServidor } from "./supabase/server";
 import { cargarCocinas } from "./datos";
 import { obtenerSesion } from "./sesion";
+import { restarDias, type Compra } from "./precios-comparacion";
 
 export type FilaSuplidor = {
   clave: string;                 // RNC o, si no hay, el nombre leído
@@ -59,10 +60,36 @@ export async function cargarSuplidores() {
   return { cocinas, filas, puedeGestionar: !!sesion?.permisos.has("proveedores.gestionar") };
 }
 
+type RenglonAprobado = {
+  descripcion: string | null; unidad: string | null; cantidad: number | null; precio_unitario: number; descuento: number | null;
+  facturas: { id: string; cocina_id: string; fecha_emision: string; rnc_proveedor: string | null; nombre_proveedor: string | null; razon_social_proveedor: string | null; proveedor_id: string | null; proveedores: { nombre_comercial: string } | null };
+};
+
+/** Renglones con precio de las facturas aprobadas del último año (comparación entre cocinas). */
+async function cargarCompras(supabase: Awaited<ReturnType<typeof crearClienteServidor>>, desde: string): Promise<Compra[]> {
+  const l = await todas<RenglonAprobado>((d) =>
+    supabase.from("detalle_facturas")
+      .select("descripcion, unidad, cantidad, precio_unitario, descuento, facturas!inner(id, cocina_id, fecha_emision, rnc_proveedor, nombre_proveedor, razon_social_proveedor, proveedor_id, proveedores(nombre_comercial))")
+      .eq("facturas.estado", "aprobada").gte("facturas.fecha_emision", desde).eq("anulada", false).gt("precio_unitario", 0)
+      .order("id").range(d, d + 999) as never);
+  return l.map(({ facturas: f, ...x }) => {
+    const nombre = f.proveedores?.nombre_comercial ?? f.nombre_proveedor ?? f.razon_social_proveedor;
+    return {
+      descripcion: x.descripcion ?? "", unidad: x.unidad, cantidad: x.cantidad === null ? null : Number(x.cantidad), precio: Number(x.precio_unitario),
+      descuento: x.descuento === null ? null : Number(x.descuento), fecha: f.fecha_emision, cocinaId: f.cocina_id, facturaId: f.id,
+      suplidorClave: f.rnc_proveedor ?? f.proveedor_id ?? (nombre ? `nombre:${nombre.trim().toLowerCase()}` : null), suplidor: nombre,
+    };
+  });
+}
+
 export async function cargarPrecios() {
   const supabase = await crearClienteServidor();
-  const [cocinas, sesion, prods, hist] = await Promise.all([
-    cargarCocinas(supabase), obtenerSesion(),
+  const sesion = await obtenerSesion(); // lee las cookies antes de consultar la hora
+  // Fecha de hoy en República Dominicana (UTC-4)
+  const hoy = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+  const [cocinas, compras, conf, prods, hist] = await Promise.all([
+    cargarCocinas(supabase), cargarCompras(supabase, restarDias(hoy, 365)),
+    supabase.from("configuraciones").select("valor").eq("clave", "alertas_precio").maybeSingle(),
     supabase.from("productos").select("id, nombre, unidad, alias, activo").order("nombre"),
     todas<{ producto_normalizado: string; unidad_normalizada: string; precio_unitario: number; fecha: string; cocina_id: string; factura_id: string; proveedores: { nombre_comercial: string } | null }>((d) =>
       supabase.from("historial_precios").select("producto_normalizado, unidad_normalizada, precio_unitario, fecha, cocina_id, factura_id, proveedores(nombre_comercial)").order("fecha").range(d, d + 999) as never),
@@ -70,5 +97,6 @@ export async function cargarPrecios() {
   if (prods.error) throw new Error(prods.error.message);
   const precios: Precio[] = hist.map((h) => ({ producto: h.producto_normalizado, unidad: h.unidad_normalizada, precio: Number(h.precio_unitario), fecha: h.fecha, cocinaId: h.cocina_id, proveedor: h.proveedores?.nombre_comercial ?? null, facturaId: h.factura_id }));
   const p = sesion?.permisos;
-  return { cocinas, productos: (prods.data ?? []) as Producto[], precios, puedeGestionar: !!p && (p.has("proveedores.gestionar") || p.has("categorias.gestionar")) };
+  const umbral = Number((conf.data?.valor as { diferencia_entre_cocinas?: number } | null)?.diferencia_entre_cocinas ?? 15);
+  return { cocinas, hoy, compras, umbral, productos: (prods.data ?? []) as Producto[], precios, puedeGestionar: !!p && (p.has("proveedores.gestionar") || p.has("categorias.gestionar")) };
 }

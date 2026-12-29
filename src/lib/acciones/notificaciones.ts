@@ -4,6 +4,7 @@ import { mensajeError } from "@/lib/errores";
 import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
+import { revisarPresupuestos } from "@/lib/presupuesto";
 import { avisarAlertasAltas, enviarRecordatorios, type AjustesNotificaciones, type EstadoAviso } from "@/lib/notificaciones/enviar";
 import { enviarResumenManual, prepararResumen, type CualSemana } from "@/lib/notificaciones/resumen";
 import { normalizarTelefono } from "@/lib/notificaciones/telefono";
@@ -42,6 +43,7 @@ export async function ejecutarAvisos(): Promise<R<{ recordatorios: Record<string
   if (!sesion?.permisos.has("configuracion.gestionar")) return { ok: false, error: "No tiene permiso para esta operación." };
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { ok: false, error: "Falta una clave de la base de datos en el servidor. Avise a quien administra la plataforma." };
   try {
+    await revisarPresupuestos();
     const [r, a] = await Promise.all([enviarRecordatorios(), avisarAlertasAltas()]);
     revalidatePath("/notificaciones");
     return { ok: true, datos: { recordatorios: r.avisos.reduce<Record<string, number>>((m, x) => ({ ...m, [x]: (m[x] ?? 0) + 1 }), {}), alertas: a.alertas, estadoAlertas: a.estado } };

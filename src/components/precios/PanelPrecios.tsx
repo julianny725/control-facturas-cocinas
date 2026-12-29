@@ -9,6 +9,8 @@ import { GraficoPrecioCocinas } from "@/components/dashboard/Graficos";
 import { colorCocina, type Cocina } from "@/lib/cocinas";
 import { guardarProducto } from "@/lib/acciones/suplidores";
 import type { Precio, Producto } from "@/lib/datos-suplidores";
+import type { Compra } from "@/lib/precios-comparacion";
+import { ComparadorCocinas } from "./ComparadorCocinas";
 
 const UNIDADES = ["lb", "kg", "galón", "litro", "unidad", "caja", "paquete", "saco", "docena", "fardo", "botella", "lata"];
 const rd = (n: number) => `RD$${n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
@@ -16,7 +18,10 @@ const corta = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 type Edicion = { id: string | null; nombre: string; unidad: string; alias: string; activo: boolean };
 
-export function PanelPrecios({ productos, precios, cocinas, puedeGestionar }: { productos: Producto[]; precios: Precio[]; cocinas: Cocina[]; puedeGestionar: boolean }) {
+type Props = { productos: Producto[]; precios: Precio[]; cocinas: Cocina[]; compras: Compra[]; hoy: string; umbral: number; puedeGestionar: boolean };
+
+export function PanelPrecios({ productos, precios, cocinas, compras, hoy, umbral, puedeGestionar }: Props) {
+  const [vista, setVista] = useState<"comparar" | "evolucion">("comparar");
   const [sel, setSel] = useState<string | null>(productos.find((p) => precios.some((x) => x.producto === p.nombre))?.nombre ?? productos[0]?.nombre ?? null);
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,9 +64,16 @@ export function PanelPrecios({ productos, precios, cocinas, puedeGestionar }: { 
 
   return (
     <div className="space-y-5">
+      <div className="flex w-fit gap-1 rounded-xl border border-linea bg-white p-1" role="group" aria-label="Vista de precios">
+        {([["comparar", "Comparar cocinas"], ["evolucion", "Evolución por producto"]] as const).map(([v, t]) => (
+          <button key={v} onClick={() => setVista(v)} aria-pressed={vista === v}
+            className={clsx("rounded-lg px-3.5 py-1.5 text-sm font-medium", vista === v ? "bg-petroleo-600 text-white" : "text-noche-600 hover:bg-fondo")}>{t}</button>
+        ))}
+      </div>
+
       {edicion && (
         <Tarjeta titulo={edicion.id ? "Editar producto" : "Nuevo producto de referencia"}
-          subtitulo="Los precios se toman de las facturas aprobadas cuyo renglón contenga el nombre o un alias y venga en la misma unidad."
+          subtitulo="Une los renglones de facturas aprobadas que contengan el nombre o una de las otras formas y vengan en la misma unidad."
           accion={<button onClick={() => setEdicion(null)} className="rounded-lg p-1.5 text-suave hover:bg-fondo" aria-label="Cerrar"><X className="size-4" /></button>}>
           <div className="grid gap-3 sm:grid-cols-[1fr_160px]">
             <label className="block text-xs font-medium text-noche-600">Nombre
@@ -84,7 +96,12 @@ export function PanelPrecios({ productos, precios, cocinas, puedeGestionar }: { 
         </Tarjeta>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-5">
+      {vista === "comparar" && (
+        <ComparadorCocinas compras={compras} productos={productos} cocinas={cocinas} hoy={hoy} umbral={umbral}
+          onAgrupar={puedeGestionar ? (nombre, unidad) => { setError(null); setEdicion({ id: null, nombre, unidad, alias: "", activo: true }); window.scrollTo({ top: 0, behavior: "smooth" }); } : undefined} />
+      )}
+
+      {vista === "evolucion" && <div className="grid gap-5 xl:grid-cols-5">
         <Tarjeta className="xl:col-span-2" cuerpoClassName="p-0" titulo="Productos de referencia" subtitulo="Último precio aprobado y variación frente al promedio anterior."
           accion={puedeGestionar ? <Boton className="px-3 py-1.5 text-xs" onClick={() => { setError(null); setEdicion({ id: null, nombre: "", unidad: "lb", alias: "", activo: true }); }}><Plus className="size-3.5" /> Producto</Boton> : undefined}>
           {productos.length === 0 ? <p className="px-5 pb-6 pt-2 text-sm text-suave">Todavía no hay productos. Agregue los que quiere vigilar (arroz, aceite, pollo…).</p> : (
@@ -138,7 +155,7 @@ export function PanelPrecios({ productos, precios, cocinas, puedeGestionar }: { 
             </>
           )}
         </Tarjeta>
-      </div>
+      </div>}
     </div>
   );
 }
