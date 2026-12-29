@@ -9,6 +9,7 @@
     "lint": "eslint",
     "prueba:expedientes": "tsx --conditions=react-server tests/expedientes.prueba.mts",
     "prueba:fallas-ia": "tsx --conditions=react-server tests/fallas-ia.prueba.mts",
+    "prueba:precios": "tsx tests/precios.prueba.mts",
     "prueba:bd": "cd supabase && ./tests/ejecutar.sh"
   },
   "dependencies": {
