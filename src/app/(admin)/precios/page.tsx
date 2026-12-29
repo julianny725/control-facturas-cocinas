@@ -7,7 +7,7 @@ import { PanelPrecios } from "@/components/precios/PanelPrecios";
 import { supabaseConfigurado } from "@/lib/supabase/config";
 import { cargarPrecios } from "@/lib/datos-suplidores";
 
-export const metadata: Metadata = { title: "Inteligencia de precios" };
+export const metadata: Metadata = { title: "Precios" };
 
 async function Real() {
   const d = await cargarPrecios();
@@ -17,9 +17,9 @@ async function Real() {
 export default function Precios() {
   return (
     <div className="space-y-6">
-      <EncabezadoPagina antetitulo="Control" titulo="Inteligencia de precios"
+      <EncabezadoPagina antetitulo="Control" titulo="Precios"
         descripcion="Precios unitarios de facturas aprobadas, por producto, cocina y suplidor. Avisa cuando un precio sube más de lo configurado o cuando otra cocina compra lo mismo más barato." />
-      {supabaseConfigurado ? <Suspense fallback={<Cargando texto="Cargando precios…" />}><Real /></Suspense> : <ConectarSupabase modulo="Inteligencia de precios" />}
+      {supabaseConfigurado ? <Suspense fallback={<Cargando texto="Cargando precios…" />}><Real /></Suspense> : <ConectarSupabase modulo="Precios" />}
     </div>
   );
 }

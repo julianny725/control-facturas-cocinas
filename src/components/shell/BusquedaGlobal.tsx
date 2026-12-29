@@ -6,6 +6,7 @@ import { Search, Building2, FileText, CornerDownLeft, Truck } from "lucide-react
 import { TODAS_LAS_RUTAS } from "@/lib/navegacion";
 import { COCINAS, cocinaPorId } from "@/lib/cocinas";
 import { FACTURAS, SUPLIDORES } from "@/lib/demo-data";
+import { buscarTodo, type Encontrado } from "@/lib/acciones/buscar";
 import { fmtRD } from "@/lib/formato";
 
 type Resultado = { id: string; grupo: string; titulo: string; detalle?: string; href: string; icono: React.ElementType };
@@ -34,12 +35,30 @@ export function BusquedaGlobal({ demo }: { demo: boolean }) {
     if (abierta) setTimeout(() => input.current?.focus(), 10);
   }, [abierta]);
 
+  // Datos reales: se consulta al dejar de escribir y se descarta la respuesta de una búsqueda anterior.
+  const [hallado, setHallado] = useState<{ q: string; lista: Encontrado[] | null } | null>(null);
+  const texto = q.trim();
+  useEffect(() => {
+    if (demo || texto.length < 2) return;
+    let vigente = true;
+    const id = setTimeout(async () => {
+      const lista = await buscarTodo(texto).catch(() => null);
+      if (vigente) setHallado({ q: texto, lista });
+    }, 300);
+    return () => { vigente = false; clearTimeout(id); };
+  }, [texto, demo]);
+  const buscando = !demo && texto.length >= 2 && hallado?.q !== texto;
+  const fallo = !demo && texto.length >= 2 && hallado?.q === texto && hallado.lista === null;
+
   const resultados = useMemo<Resultado[]>(() => {
     const t = q.trim().toLowerCase();
     const mods = TODAS_LAS_RUTAS.filter((r) => !t || r.etiqueta.toLowerCase().includes(t)).slice(0, t ? 5 : 6)
-      .map((r) => ({ id: r.href, grupo: "Módulos", titulo: r.etiqueta, href: r.href, icono: r.icono }));
+      .map((r) => ({ id: r.href, grupo: "Pantallas", titulo: r.etiqueta, href: r.href, icono: r.icono }));
     if (!t) return mods;
-    if (!demo) return mods; // La búsqueda de facturas y suplidores reales se conecta con el archivo digital (Fase 5)
+    if (!demo) return [
+      ...(hallado?.q === texto ? hallado.lista ?? [] : []).map((r) => ({ ...r, icono: r.grupo === "Facturas" ? FileText : Truck })),
+      ...mods,
+    ];
     const cocinas = COCINAS.filter((c) => (c.nombre + c.provincia).toLowerCase().includes(t))
       .map((c) => ({ id: c.id, grupo: "Cocinas", titulo: c.nombre, detalle: c.provincia, href: `/cocinas#${c.id}`, icono: Building2 }));
     const sups = SUPLIDORES.filter((s) => (s.nombre + s.rnc).toLowerCase().includes(t)).slice(0, 4)
@@ -49,7 +68,7 @@ export function BusquedaGlobal({ demo }: { demo: boolean }) {
           .map((f) => ({ id: f.id, grupo: "Facturas", titulo: `${f.id} · ${f.ncf}`, detalle: `${cocinaPorId(f.cocinaId)?.nombreCorto} · ${fmtRD(f.totalOCR)} · ${f.estado}`, href: "/facturas", icono: FileText }))
       : [];
     return [...mods, ...cocinas, ...sups, ...facs];
-  }, [q, demo]);
+  }, [q, demo, hallado, texto]);
 
   const ir = (r: Resultado) => {
     setAbierta(false);
@@ -88,7 +107,9 @@ export function BusquedaGlobal({ demo }: { demo: boolean }) {
               <kbd className="rounded border border-linea px-1.5 py-0.5 text-[10.5px] text-suave">Esc</kbd>
             </div>
             <ul className="scroll-fino max-h-[55vh] overflow-y-auto p-2">
-              {resultados.length === 0 && <li className="px-3 py-8 text-center text-sm text-suave">Sin resultados para “{q}”.</li>}
+              {buscando && <li role="status" className="px-3 py-3 text-sm text-suave">Buscando…</li>}
+              {fallo && <li role="alert" className="px-3 py-3 text-sm text-rojo-600">No se pudo buscar. Revise su conexión e intente de nuevo.</li>}
+              {resultados.length === 0 && !buscando && !fallo && <li className="px-3 py-8 text-center text-sm text-suave">Sin resultados para “{q}”.</li>}
               {resultados.map((r, i) => {
                 const Icono = r.icono;
                 const nuevoGrupo = i === 0 || resultados[i - 1].grupo !== r.grupo;

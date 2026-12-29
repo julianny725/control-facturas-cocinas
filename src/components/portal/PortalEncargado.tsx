@@ -19,7 +19,7 @@ export type DatosPortal = {
   stats: { enviosSemana: number; documentosSemana: number; facturasSemana: number; pendientes: number };
   observaciones: { id: string; texto: string; creado: string; mia: boolean; respuestaA: string | null; leida: boolean; correccion: boolean; documento: string | null; documentoId: string | null; envioId: string | null }[];
   envios: { id: string; recibido: string; archivos: number; estado: string; fueraDePlazo: boolean; corrige: boolean }[];
-  documentos: { id: string; nombre: string; tipo: string; tamano: number; subido: string; envioId: string; estado: string | null; esCorreccion: boolean; originalId: string | null }[];
+  documentos: { id: string; nombre: string; tipo: string; tamano: number; subido: string; envioId: string; estado: string | null; esCorreccion: boolean; originalId: string | null; suplidor: string | null; motivo: string | null }[];
 };
 
 type Vista = "inicio" | "enviar" | "documentos" | "observaciones" | "entregas";
@@ -171,13 +171,19 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
                 return (
                   <li key={d.id} className="rounded-xl border border-linea bg-white p-3">
                     <div className="flex items-start gap-3">
-                      {d.tipo === "application/pdf" ? <FileText className="mt-0.5 size-5 text-petroleo-600" /> : <Images className="mt-0.5 size-5 text-petroleo-600" />}
+                      <button type="button" disabled={pendiente || demo} onClick={() => ver(d.id)} aria-label={`Abrir ${d.suplidor ?? d.nombre}`} className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-linea bg-fondo">
+                        {d.tipo === "application/pdf" ? <FileText className="size-6 text-petroleo-600" /> : <Images className="size-6 text-petroleo-600" />}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {!demo && d.tipo !== "application/pdf" && <img src={`/api/miniatura/${d.id}`} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 size-full object-cover" />}
+                      </button>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{d.nombre}</p>
+                        <p className="truncate text-sm font-medium">{d.suplidor ?? d.nombre}</p>
                         <p className="text-xs text-suave">{fmtFecha(d.subido)} · {fmtHora(d.subido)} · {fmtTamano(d.tamano)}{d.esCorreccion && " · corrección"}</p>
+                        {d.suplidor && <p className="truncate text-[11px] text-suave">{d.nombre}</p>}
                       </div>
                       <span className={clsx("rounded-full px-2 py-0.5 text-[11px] font-medium", cls)}>{et}</span>
                     </div>
+                    {d.motivo && <p className="mt-2 rounded-lg bg-coral-50 px-3 py-2 text-xs text-tinta"><strong>Motivo:</strong> {d.motivo}</p>}
                     <div className="mt-2 flex gap-2">
                       <button disabled={pendiente || demo} onClick={() => ver(d.id)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-petroleo-700 hover:bg-petroleo-50 disabled:opacity-50"><Eye className="size-3.5" /> Ver</button>
                       <button onClick={() => { setCorreccion({ envioId: d.envioId, documentoId: d.id, nombre: d.nombre }); setConfirmacion(null); setVista("enviar"); }} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-petroleo-700 hover:bg-petroleo-50"><Reply className="size-3.5" /> Enviar corrección</button>

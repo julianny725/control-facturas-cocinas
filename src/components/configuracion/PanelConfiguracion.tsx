@@ -24,7 +24,10 @@ const PESTANAS = [
   { id: "permisos", t: "Roles y permisos", i: ShieldCheck },
 ] as const;
 
+type Pregunta = { titulo: string; mensaje: React.ReactNode; boton: string; peligro?: boolean; accion: () => Promise<{ ok: boolean; error?: string }>; exito?: string };
+
 const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+const hora12 = (h: string) => { const n = Number(h.slice(0, 2)); return `${n % 12 || 12}:${h.slice(3, 5)} ${n < 12 ? "a." : "p."} m.`; };
 const campo = "h-10 w-full rounded-xl border border-linea bg-white px-3 text-sm outline-none focus:border-petroleo-400 disabled:bg-fondo";
 
 export function PanelConfiguracion(p: {
@@ -38,6 +41,8 @@ export function PanelConfiguracion(p: {
   const correr = (fn: () => Promise<{ ok: boolean; error?: string }>, exito = "Cambio guardado.", luego?: () => void) =>
     iniciar(async () => { const r = await fn(); setMsg(r.ok ? { ok: true, t: exito } : { ok: false, t: r.error ?? "Error" }); if (r.ok) luego?.(); });
 
+  // Todo cambio que afecta permisos, empresas o el cierre se confirma antes de guardarse.
+  const [confirmar, setConfirmar] = useState<Pregunta | null>(null);
   const hoy = p.hoy;
   const vigentes = p.autorizados.filter((a) => !a.vigente_hasta || a.vigente_hasta >= hoy);
   const empresa = (id: string) => p.empresas.find((e) => e.id === id);
@@ -69,7 +74,11 @@ export function PanelConfiguracion(p: {
         <div className="grid gap-4 xl:grid-cols-2">
           <Tarjeta titulo="Empresas compradoras" subtitulo="Razón social y RNC de las empresas a las que se emiten las facturas. El RNC del comprador se compara con estas empresas, nunca con el del proveedor.">
             <ul className="space-y-3">
-              {p.empresas.map((e) => <FilaEmpresa key={e.id} e={e} habilitado={p.puede.config && !pendiente} onGuardar={(r, n, rnc) => correr(() => actualizarEmpresa(e.id, r, n, rnc))} />)}
+              {p.empresas.map((e) => <FilaEmpresa key={e.id} e={e} habilitado={p.puede.config && !pendiente} onGuardar={(r, n, rnc) => setConfirmar({
+                titulo: "Cambiar datos de la empresa", boton: "Guardar cambio",
+                mensaje: <>Quedará como <strong>{r}</strong>, RNC <strong>{rnc || "sin registrar"}</strong>. Las facturas nuevas se compararán con estos datos.</>,
+                accion: () => actualizarEmpresa(e.id, r, n, rnc),
+              })} />)}
             </ul>
             {p.puede.config && (
               <div className="mt-4 grid gap-2 rounded-xl border border-dashed border-linea p-3 sm:grid-cols-[1fr_140px_auto]">
@@ -93,7 +102,11 @@ export function PanelConfiguracion(p: {
                           {empresa(a.empresa_id)?.razon_social} <span className="text-suave">· RNC {empresa(a.empresa_id)?.rnc ?? "sin registrar"}</span>
                           {a.es_excepcion && <span className="ml-1.5 rounded bg-dorado-100 px-1.5 py-0.5 font-medium text-dorado-600" title={a.justificacion ?? ""}>Excepción</span>}
                         </span>
-                        {p.puede.config && <button disabled={pendiente} className="text-coral-600 hover:underline" onClick={() => correr(() => finalizarAutorizacion(a.id), "Autorización finalizada.")}>Finalizar</button>}
+                        {p.puede.config && <button disabled={pendiente} className="text-coral-600 hover:underline" onClick={() => setConfirmar({
+                          titulo: "Quitar empresa autorizada", boton: "Quitar", peligro: true, exito: "Autorización finalizada.",
+                          mensaje: <><strong>{c.nombreCorto}</strong> ya no podrá recibir facturas a nombre de <strong>{empresa(a.empresa_id)?.razon_social}</strong>. Las nuevas saldrán como «RNC no coincide».</>,
+                          accion: () => finalizarAutorizacion(a.id),
+                        })}>Quitar</button>}
                       </li>
                     ))}
                     {vigentes.filter((a) => a.cocina_id === c.id).length === 0 && <li className="text-xs text-coral-600">Sin empresas autorizadas.</li>}
@@ -108,7 +121,15 @@ export function PanelConfiguracion(p: {
                 <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={nuevaAut.excepcion} onChange={(e) => setNuevaAut({ ...nuevaAut, excepcion: e.target.checked })} /> Es una excepción justificada</label>
                 {nuevaAut.excepcion && <input className={clsx(campo, "sm:col-span-2")} placeholder="Justificación (obligatoria)" value={nuevaAut.justificacion} onChange={(e) => setNuevaAut({ ...nuevaAut, justificacion: e.target.value })} />}
                 <Boton className="sm:col-span-2" disabled={pendiente || !nuevaAut.cocina || !nuevaAut.empresa}
-                  onClick={() => correr(() => autorizarEmpresa(nuevaAut.cocina, nuevaAut.empresa, nuevaAut.excepcion, nuevaAut.justificacion), "Autorización registrada.", () => setNuevaAut({ cocina: "", empresa: "", excepcion: false, justificacion: "" }))}>
+                  onClick={() => setConfirmar({
+                    titulo: "Autorizar empresa", boton: "Autorizar", exito: "Autorización registrada.",
+                    mensaje: <><strong>{p.cocinas.find((c) => c.id === nuevaAut.cocina)?.nombreCorto}</strong> podrá recibir facturas a nombre de <strong>{empresa(nuevaAut.empresa)?.razon_social}</strong>.</>,
+                    accion: async () => {
+                      const r = await autorizarEmpresa(nuevaAut.cocina, nuevaAut.empresa, nuevaAut.excepcion, nuevaAut.justificacion);
+                      if (r.ok) setNuevaAut({ cocina: "", empresa: "", excepcion: false, justificacion: "" });
+                      return r;
+                    },
+                  })}>
                   <KeyRound className="size-4" /> Autorizar
                 </Boton>
               </div>
@@ -125,7 +146,11 @@ export function PanelConfiguracion(p: {
             <label className="text-xs font-semibold text-noche-700">Día de cierre<select disabled={!p.puede.config} className={clsx(campo, "mt-1")} value={corte.dia_cierre} onChange={(e) => setCorte({ ...corte, dia_cierre: e.target.value })}>{DIAS.map((d) => <option key={d}>{d}</option>)}</select></label>
             <label className="text-xs font-semibold text-noche-700">Hora límite<input disabled={!p.puede.config} type="time" className={clsx(campo, "mt-1")} value={corte.hora_limite} onChange={(e) => setCorte({ ...corte, hora_limite: e.target.value })} /></label>
           </div>
-          {p.puede.config && <Boton className="mt-5" disabled={pendiente} onClick={() => correr(() => guardarCorte(corte), "Calendario guardado.")}>Guardar calendario</Boton>}
+          {p.puede.config && <Boton className="mt-5" disabled={pendiente} onClick={() => setConfirmar({
+            titulo: "Cambiar el cierre semanal", boton: "Cambiar", exito: "Calendario guardado.",
+            mensaje: <>La semana irá del <strong>{corte.dia_inicio}</strong> a las {hora12(corte.hora_inicio)} al <strong>{corte.dia_cierre}</strong> a las {hora12(corte.hora_limite)}. Lo que llegue después quedará fuera de plazo.</>,
+            accion: () => guardarCorte(corte),
+          })}>Guardar calendario</Boton>}
         </Tarjeta>
       )}
 
@@ -142,14 +167,23 @@ export function PanelConfiguracion(p: {
                     <td className="px-4 py-3 text-suave">{u.correo}</td>
                     <td className="px-4 py-3">
                       <select disabled={!p.puede.permisos || pendiente || u.id === p.usuarioActual} className="h-9 rounded-lg border border-linea px-2 text-sm disabled:bg-fondo" value={u.rol_id}
-                        onChange={(e) => correr(() => actualizarUsuario(u.id, { rol_id: e.target.value }), "Rol actualizado.")}>
+                        onChange={(e) => {
+                          const rol = p.roles.find((r) => r.id === e.target.value)!;
+                          setConfirmar({ titulo: "Cambiar el rol", boton: "Cambiar rol", exito: "Rol actualizado.", peligro: rol.id === "administrador_general",
+                            mensaje: <><strong>{u.nombre_completo}</strong> pasará a ser <strong>{rol.nombre}</strong>{rol.id === "administrador_general" ? " y podrá hacer todo en la plataforma, incluso cambiar permisos." : " y tendrá los permisos de ese rol."}</>,
+                            accion: () => actualizarUsuario(u.id, { rol_id: rol.id }) });
+                        }}>
                         {p.roles.filter((r) => r.id !== "encargado_cocina").map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
                       </select>
                     </td>
                     <td className="px-4 py-3"><span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", u.activo ? "bg-verde-50 text-verde-600" : "bg-fondo text-suave")}>{u.activo ? "Activo" : "Inactivo"}</span></td>
                     <td className="px-4 py-3 text-right">
                       {p.puede.usuarios && u.id !== p.usuarioActual && (
-                        <button disabled={pendiente} className="text-xs font-semibold text-petroleo-700 hover:underline" onClick={() => correr(() => actualizarUsuario(u.id, { activo: !u.activo }), u.activo ? "Usuario desactivado." : "Usuario activado.")}>
+                        <button disabled={pendiente} className="text-xs font-semibold text-petroleo-700 hover:underline" onClick={() => setConfirmar({
+                          titulo: u.activo ? "Desactivar usuario" : "Activar usuario", boton: u.activo ? "Desactivar" : "Activar", peligro: u.activo, exito: u.activo ? "Usuario desactivado." : "Usuario activado.",
+                          mensaje: <><strong>{u.nombre_completo}</strong> {u.activo ? "ya no podrá entrar a la plataforma. Lo que hizo se conserva." : "podrá entrar otra vez con su correo y contraseña."}</>,
+                          accion: () => actualizarUsuario(u.id, { activo: !u.activo }),
+                        })}>
                           {u.activo ? "Desactivar" : "Activar"}
                         </button>
                       )}
@@ -179,7 +213,11 @@ export function PanelConfiguracion(p: {
                         return (
                           <td key={r.id} className="px-3 py-2.5 text-center">
                             <input type="checkbox" aria-label={`${pm.descripcion} para ${r.nombre}`} checked={tiene} disabled={!p.puede.permisos || pendiente || r.id === "administrador_general"}
-                              onChange={(e) => correr(() => cambiarPermisoRol(r.id, pm.id, e.target.checked))} className="size-4 accent-petroleo-600" />
+                              onChange={() => setConfirmar({
+                                titulo: tiene ? "Quitar permiso" : "Dar permiso", boton: tiene ? "Quitar" : "Dar permiso", peligro: tiene,
+                                mensaje: <>Todas las personas con el rol <strong>{r.nombre}</strong> {tiene ? "dejarán de poder" : "podrán"}: <strong>{pm.descripcion}</strong>.</>,
+                                accion: () => cambiarPermisoRol(r.id, pm.id, !tiene),
+                              })} className="size-4 accent-petroleo-600" />
                           </td>
                         );
                       })}
@@ -204,7 +242,12 @@ export function PanelConfiguracion(p: {
                     <li key={pm.id} className="flex items-center justify-between gap-3 rounded-xl border border-linea px-3 py-2 text-sm">
                       <span>{pm.descripcion}</span>
                       <select disabled={!p.puede.permisos || pendiente} value={v} className="h-8 rounded-lg border border-linea px-2 text-xs"
-                        onChange={(e) => correr(() => cambiarPermisoUsuario(usuarioPermisos, pm.id, e.target.value as "rol" | "conceder" | "retirar"))}>
+                        onChange={(e) => {
+                          const nuevo = e.target.value as "rol" | "conceder" | "retirar";
+                          setConfirmar({ titulo: "Cambiar permiso de una persona", boton: "Cambiar", peligro: nuevo === "retirar",
+                            mensaje: <><strong>{p.usuarios.find((u) => u.id === usuarioPermisos)?.nombre_completo}</strong> · {pm.descripcion}: <strong>{nuevo === "rol" ? "según su rol" : nuevo === "conceder" ? "permitido" : "no permitido"}</strong>.</>,
+                            accion: () => cambiarPermisoUsuario(usuarioPermisos, pm.id, nuevo) });
+                        }}>
                         <option value="rol">Según su rol</option><option value="conceder">Conceder</option><option value="retirar">Retirar</option>
                       </select>
                     </li>
@@ -215,6 +258,12 @@ export function PanelConfiguracion(p: {
           </Tarjeta>
         </div>
       )}
+
+      <DialogoConfirmacion
+        abierto={confirmar !== null} titulo={confirmar?.titulo ?? ""} mensaje={confirmar?.mensaje} textoConfirmar={confirmar?.boton} peligro={confirmar?.peligro}
+        onCancelar={() => setConfirmar(null)}
+        onConfirmar={() => { const c = confirmar!; setConfirmar(null); correr(c.accion, c.exito); }}
+      />
 
       <DialogoConfirmacion
         abierto={nuevoUsuario !== null}

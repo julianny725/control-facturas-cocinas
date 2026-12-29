@@ -28,7 +28,9 @@ const azar = generador(20261221);
 const elegir = <T,>(arr: readonly T[]) => arr[Math.floor(azar() * arr.length)];
 const entre = (min: number, max: number) => min + azar() * (max - min);
 
-export type Encargado = { id: string; nombre: string; cocinaId: string; activo: boolean };
+export type Encargado = { id: string; nombre: string; cocinaId: string; activo: boolean; /** Desde cuándo está registrado (ISO); sin dato, desde siempre. */ registro?: string };
+/** Una entrega con archivos, aunque todavía no se hayan leído. */
+export type Entrega = { encargadoId: string; recibido: string; tarde: boolean };
 export type Suplidor = { id: string; nombre: string; rnc: string; categoria: (typeof CATEGORIAS_GASTO)[number] };
 
 export type Factura = {
@@ -53,6 +55,7 @@ export type Alerta = {
   cocinaId: string;
   encargadoId: string;
   documento: string;
+  facturaId?: string | null;
   motivo: string;
   accion: string;
   fecha: string;
@@ -176,7 +179,7 @@ const TIPOS_ALERTA: { tipo: string; prioridad: Alerta["prioridad"]; motivo: stri
   { tipo: "Posible duplicado", prioridad: "Alta", motivo: "Mismo NCF, RNC de suplidor y total que una factura recibida anteriormente.", accion: "Comparar ambos documentos antes de aprobar." },
   { tipo: "Factura fuera del corte", prioridad: "Media", motivo: "La fecha de emisión corresponde a una semana anterior ya cerrada.", accion: "Registrar como excepción o asignar al período correcto." },
   { tipo: "Aumento de precios", prioridad: "Media", motivo: "Precio unitario del aceite 14 % superior al promedio de las últimas 4 semanas.", accion: "Consultar con el suplidor y comparar con otras cocinas." },
-  { tipo: "Factura ilegible", prioridad: "Media", motivo: "Confianza del OCR inferior al 60 % en total e ITBIS.", accion: "Solicitar una nueva fotografía al encargado." },
+  { tipo: "Factura ilegible", prioridad: "Media", motivo: "Confianza de la lectura inferior al 60 % en total e ITBIS.", accion: "Solicitar una nueva fotografía al encargado." },
   { tipo: "Encargado sin entregar documentos", prioridad: "Baja", motivo: "No se han recibido envíos en la semana vigente.", accion: "Enviar recordatorio por WhatsApp." },
   { tipo: "Importe inusual", prioridad: "Media", motivo: "Total 2,3 veces mayor que el promedio del suplidor.", accion: "Revisar detalle de artículos." },
   { tipo: "Factura incompleta", prioridad: "Baja", motivo: "La fotografía no muestra el pie de la factura (totales).", accion: "Solicitar fotografía completa." },
@@ -202,7 +205,7 @@ export const ALERTAS: Alerta[] = Array.from({ length: 24 }, (_, i) => {
 const PLANTILLAS_ACT: { tipo: Actividad["tipo"]; t: (enc: string, cocina: string) => string }[] = [
   { tipo: "envio", t: (e, c) => `${e} (${c}) envió ${2 + Math.floor(azar() * 6)} fotografías.` },
   { tipo: "sistema", t: (_, c) => `El sistema recibió los documentos de ${c}.` },
-  { tipo: "ocr", t: (_, c) => `OCR procesó ${1 + Math.floor(azar() * 5)} facturas de ${c}.` },
+  { tipo: "ocr", t: (_, c) => `Se leyeron ${1 + Math.floor(azar() * 5)} facturas de ${c}.` },
   { tipo: "ia", t: (_, c) => `IA detectó un posible documento duplicado en ${c}.` },
   { tipo: "admin", t: (_, c) => `Administración aprobó 3 facturas de ${c}.` },
 ];
@@ -228,7 +231,9 @@ export const DATOS_DEMO = {
   encargados: ENCARGADOS,
   alertas: ALERTAS,
   actividad: ACTIVIDAD,
+  entregas: FACTURAS.map((f): Entrega => ({ encargadoId: f.encargadoId, recibido: f.fechaRecepcion, tarde: false })),
   historialPrecios: HISTORIAL_PRECIOS as Record<string, number | string>[],
+  productosPrecio: PRODUCTOS_PRECIO.map((p) => ({ id: p.id as string, nombre: p.nombre as string })),
 };
 
 /** Vista previa del portal del encargado (solo demostración). */
@@ -253,6 +258,6 @@ export const PORTAL_DEMO = (() => {
       { id: "e3", recibido: "2026-12-20T22:15:00.000Z", archivos: 4, estado: "procesado", fueraDePlazo: false, corrige: false },
       { id: "e4", recibido: "2026-12-15T14:30:00.000Z", archivos: 1, estado: "procesado", fueraDePlazo: true, corrige: true },
     ],
-    documentos: propias.map((f, i) => ({ id: f.id, nombre: `IMG_${2050 - i}.jpg`, tipo: "image/jpeg", tamano: 1800000 + i * 90000, subido: f.fechaRecepcion, envioId: "e1", estado: ESTADO_BD[f.estado], esCorreccion: false, originalId: null })),
+    documentos: propias.map((f, i) => ({ id: f.id, nombre: `IMG_${2050 - i}.jpg`, tipo: "image/jpeg", tamano: 1800000 + i * 90000, subido: f.fechaRecepcion, envioId: "e1", estado: ESTADO_BD[f.estado], esCorreccion: false, originalId: null, suplidor: SUPLIDORES.find((s) => s.id === f.suplidorId)?.nombre ?? null, motivo: f.estado === "Rechazada" ? "La factura es de otra empresa." : null })),
   };
 })();

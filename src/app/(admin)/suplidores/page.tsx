@@ -9,16 +9,18 @@ import { cargarSuplidores } from "@/lib/datos-suplidores";
 
 export const metadata: Metadata = { title: "Suplidores" };
 
-async function Real() {
+async function Real({ searchParams }: { searchParams: Promise<{ buscar?: string | string[] }> }) {
+  const { buscar } = await searchParams;
+  const inicial = typeof buscar === "string" ? buscar : "";
   const { cocinas, filas, puedeGestionar } = await cargarSuplidores();
-  return <ListaSuplidores filas={filas} cocinas={cocinas} puedeGestionar={puedeGestionar} />;
+  return <ListaSuplidores key={inicial} inicial={inicial} filas={filas} cocinas={cocinas} puedeGestionar={puedeGestionar} />;
 }
 
-export default function Suplidores() {
+export default function Suplidores(props: PageProps<"/suplidores">) {
   return (
     <div className="space-y-6">
       <EncabezadoPagina antetitulo="Control" titulo="Suplidores" descripcion="Todos los suplidores que aparecen en las facturas, con lo aprobado y lo que está en revisión. Los que no están registrados se pueden dar de alta con un clic." />
-      {supabaseConfigurado ? <Suspense fallback={<Cargando texto="Cargando suplidores…" />}><Real /></Suspense> : <ConectarSupabase modulo="Suplidores" />}
+      {supabaseConfigurado ? <Suspense fallback={<Cargando texto="Cargando suplidores…" />}><Real searchParams={props.searchParams} /></Suspense> : <ConectarSupabase modulo="Suplidores" />}
     </div>
   );
 }

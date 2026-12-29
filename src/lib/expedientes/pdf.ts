@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { PDFDocument, rgb, type PDFPage } from "pdf-lib";
 import { agrupar, construirMovimientos, sumar } from "@/lib/gastos-calculo";
-import { fmtRD, fmtRD2 } from "@/lib/formato";
+import { fmtHora, fmtRD, fmtRD2 } from "@/lib/formato";
 import { A4, CORAL, DORADO, FONDO, Hoja, LINEA, NOCHE, PETROLEO, ROJO, SUAVE, VERDE, numerar, partir, seguro } from "@/lib/reportes/pdf-base";
 import type { DatosExpediente, DocExpediente } from "./datos";
 
@@ -23,7 +23,7 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const rd = (iso: string) => new Date(new Date(iso).getTime() - 4 * 3600000);
 const dos = (n: number) => String(n).padStart(2, "0");
-export const fechaHora = (iso: string) => { const d = rd(iso); return `${dos(d.getUTCDate())}/${dos(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${dos(d.getUTCHours())}:${dos(d.getUTCMinutes())}`; };
+export const fechaHora = (iso: string) => { const d = rd(iso); return `${dos(d.getUTCDate())}/${dos(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${fmtHora(iso).replaceAll("\u00a0", " ")}`; };
 export const diaLargo = (iso: string) => { const d = rd(iso); return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`; };
 const fechaCorta = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}/${ymd.slice(0, 4)}`;
 export const rangoSemana = (apertura: string, cierre: string) => `${diaLargo(apertura)} al ${diaLargo(cierre)}`;
@@ -105,7 +105,7 @@ export async function generarPdf(d: DatosExpediente, o: OpcionesPdf) {
     h.tabla(["Concepto", "Importe"], [
       ["Total de documentos recibidos", String(docs.length)], ["Total de facturas", String(facturas.length)],
       ["Aprobado por administración", fmtRD2(total.aprobado)], ["Notas de crédito aprobadas", `-${fmtRD2(total.creditos)}`], ["Aprobado neto", fmtRD2(total.neto)],
-      ["Observado (leído por OCR, no aprobado)", fmtRD2(total.observado)], ["Pendiente de revisión (leído por OCR, no aprobado)", fmtRD2(total.pendiente)],
+      ["Observado (leído automáticamente, no aprobado)", fmtRD2(total.observado)], ["Pendiente de revisión (leído automáticamente, no aprobado)", fmtRD2(total.pendiente)],
       ["No sumadas: posibles duplicados y rechazadas", String(base.excluidas.length)],
     ], [380, 135], ["i", "d"]);
     if (d.periodo) estadoCierre(h, d);
@@ -146,7 +146,7 @@ export async function generarPdf(d: DatosExpediente, o: OpcionesPdf) {
       colores.push(fila.map((_, i) => (i === fila.length - 2 ? colorEstado(f?.estado) : undefined)));
     }
     h.tabla(cab, filas, anch, varias ? ["i", "i", "i", "i", "i", "i", "d"] : ["i", "i", "i", "i", "i", "d"], colores);
-    h.parrafo("* Total leído por OCR, aún no aprobado. ~ Sin fecha de emisión legible: se muestra la fecha de recepción. Los totales aprobados los fija administración.", { size: 8, color: SUAVE });
+    h.parrafo("* Total leído automáticamente, aún no aprobado. ~ Sin fecha de emisión legible: se muestra la fecha de recepción. Los totales aprobados los fija administración.", { size: 8, color: SUAVE });
   } else h.texto("No hay documentos en este apartado.", { size: 9.5, color: SUAVE });
   }
 

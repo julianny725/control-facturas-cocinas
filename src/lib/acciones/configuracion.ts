@@ -1,5 +1,6 @@
 "use server";
 
+import { mensajeError } from "@/lib/errores";
 import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
@@ -7,7 +8,7 @@ import { obtenerSesion } from "@/lib/sesion";
 
 type R = { ok: true } | { ok: false; error: string };
 const listo = (): R => { revalidatePath("/configuracion"); return { ok: true }; };
-const fallo = (m: string): R => ({ ok: false, error: m.includes("row-level security") ? "No tiene permiso para esta operación." : m });
+const fallo = (m: string): R => ({ ok: false, error: mensajeError(m, "Configuración") });
 
 export async function actualizarEmpresa(id: string, razon_social: string, nombre_comercial: string, rnc: string): Promise<R> {
   const limpio = rnc.replace(/\D/g, "");
@@ -89,7 +90,7 @@ export async function crearUsuario(nombre: string, correo: string, rol_id: strin
   if (rol_id === "encargado_cocina") return { ok: false, error: "Los encargados se registran desde el módulo Encargados." };
   const admin = crearClienteAdmin();
   const { data, error } = await admin.auth.admin.createUser({ email: correo.toLowerCase(), password: clave, email_confirm: true });
-  if (error || !data.user) return { ok: false, error: error?.message ?? "No se pudo crear la cuenta." };
+  if (error || !data.user) return { ok: false, error: mensajeError(error, "Crear usuario") };
   const supabase = await crearClienteServidor();
   const { error: e2 } = await supabase.from("usuarios").insert({ id: data.user.id, nombre_completo: nombre.trim(), correo: correo.toLowerCase(), rol_id });
   if (e2) {

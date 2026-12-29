@@ -12,7 +12,7 @@ export const MENU: GrupoMenu[] = [
   {
     titulo: "General",
     items: [
-      { href: "/", etiqueta: "Dashboard ejecutivo", icono: LayoutDashboard },
+      { href: "/", etiqueta: "Tablero general", icono: LayoutDashboard },
       { href: "/cocinas", etiqueta: "Cocinas", icono: Building2 },
       { href: "/alertas", etiqueta: "Centro de alertas", icono: Bell },
       { href: "/monitoreo", etiqueta: "Monitoreo de envíos", icono: Radio },
@@ -21,7 +21,7 @@ export const MENU: GrupoMenu[] = [
   {
     titulo: "Documentos",
     items: [
-      { href: "/facturas", etiqueta: "Facturas y OCR", icono: ScanText },
+      { href: "/facturas", etiqueta: "Facturas", icono: ScanText },
       { href: "/auditoria", etiqueta: "Auditoría inteligente", icono: ShieldCheck },
       { href: "/notas-credito", etiqueta: "Notas de crédito", icono: ReceiptText },
       { href: "/archivo", etiqueta: "Archivo digital", icono: Archive },
@@ -32,7 +32,7 @@ export const MENU: GrupoMenu[] = [
     titulo: "Control",
     items: [
       { href: "/suplidores", etiqueta: "Suplidores", icono: Truck },
-      { href: "/precios", etiqueta: "Inteligencia de precios", icono: TrendingUp },
+      { href: "/precios", etiqueta: "Precios", icono: TrendingUp },
       { href: "/gastos", etiqueta: "Gastos y estadísticas", icono: Wallet },
       { href: "/cortes", etiqueta: "Cortes semanales", icono: CalendarClock },
       { href: "/cumplimiento", etiqueta: "Cumplimiento", icono: BadgeCheck },
@@ -41,7 +41,7 @@ export const MENU: GrupoMenu[] = [
   {
     titulo: "Administración",
     items: [
-      { href: "/asistente", etiqueta: "Asistente IA", icono: Bot },
+      { href: "/asistente", etiqueta: "Asistente", icono: Bot },
       { href: "/encargados", etiqueta: "Encargados y accesos", icono: Users },
       { href: "/notificaciones", etiqueta: "WhatsApp y correo", icono: MessageCircle },
       { href: "/actividad", etiqueta: "Registro de actividad", icono: History },

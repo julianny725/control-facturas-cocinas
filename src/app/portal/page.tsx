@@ -8,13 +8,17 @@ import { PORTAL_DEMO } from "@/lib/demo-data";
 import { PortalEncargado } from "@/components/portal/PortalEncargado";
 import { Cargando } from "@/components/sistema/Cargando";
 
+/** Las fotos se leen con Claude después de responder; un envío grande tarda varios minutos. */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Mi portal" };
 
 async function PortalReal() {
   const datos = await cargarPortal();
   if (!datos) {
     const s = await obtenerSesion();
-    redirect(s && s.rol !== "encargado_cocina" ? "/" : "/acceso/invalido?motivo=inactivo");
+    // Sin sesión válida aquí significa que administración revocó sus enlaces.
+    redirect(!s ? "/acceso/invalido?motivo=revocado" : s.rol !== "encargado_cocina" ? "/" : "/acceso/invalido?motivo=inactivo");
   }
   return <PortalEncargado datos={datos} demo={false} />;
 }

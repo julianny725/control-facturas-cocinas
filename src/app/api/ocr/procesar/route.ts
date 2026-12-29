@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   if (!cronAutorizado(req)) return Response.json({ error: "No autorizado" }, { status: 401 });
   if (!process.env.ANTHROPIC_API_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY) await avisarLecturaDetenida(crearClienteAdmin(), "Falta la clave de Claude en el servidor.");
   if (!iaConfigurada()) return Response.json({ error: "Falta ANTHROPIC_API_KEY o SUPABASE_SERVICE_ROLE_KEY" }, { status: 503 });
-  const r = await procesarPendientes(8);
+  const r = await procesarPendientes(60);
   return Response.json({
     leidas: r.filter((x) => x.resultado === "factura").length,
     errores: r.filter((x) => x.resultado === "error").map((x) => (x.resultado === "error" ? x.motivo : "")),

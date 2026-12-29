@@ -21,8 +21,8 @@ const FILAS_DEMO: FilaArchivo[] = DATOS_DEMO.facturas.map((f, i) => {
 });
 
 async function ArchivoReal() {
-  const { cocinas, filas } = await cargarArchivo();
-  return <ArchivoDigital filas={filas} cocinas={cocinas} demo={false} />;
+  const { cocinas, filas, extras } = await cargarArchivo();
+  return <ArchivoDigital filas={filas} extras={extras} cocinas={cocinas} demo={false} />;
 }
 
 export default function Archivo() {
@@ -32,7 +32,7 @@ export default function Archivo() {
         descripcion="Organización automática por año, cocina, mes y semana. Los originales se guardan de forma privada y se abren con enlaces temporales." />
       {supabaseConfigurado
         ? <Suspense fallback={<Cargando texto="Cargando archivo…" />}><ArchivoReal /></Suspense>
-        : <ArchivoDigital filas={FILAS_DEMO} cocinas={DATOS_DEMO.cocinas} demo />}
+        : <ArchivoDigital filas={FILAS_DEMO} extras={[]} cocinas={DATOS_DEMO.cocinas} demo />}
     </div>
   );
 }

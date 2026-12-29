@@ -1,5 +1,6 @@
 "use server";
 
+import { mensajeError } from "@/lib/errores";
 import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -13,7 +14,7 @@ export async function guardarSuplidor(e: { id?: string | null; nombre_comercial:
   const fila = { nombre_comercial: nombre, razon_social: e.razon_social?.trim() || null, rnc, telefono: e.telefono?.trim() || null, contacto: e.contacto?.trim() || null, notas: e.notas?.trim() || null };
   const supabase = await crearClienteServidor();
   const { error } = e.id ? await supabase.from("proveedores").update(fila).eq("id", e.id) : await supabase.from("proveedores").insert(fila);
-  if (error) return { ok: false, error: error.code === "23505" ? "Ya existe un suplidor con ese RNC." : error.message };
+  if (error) return { ok: false, error: error.code === "23505" ? "Ya existe un suplidor con ese RNC." : mensajeError(error, "Suplidores") };
   revalidatePath("/suplidores");
   return { ok: true, datos: null };
 }
@@ -28,7 +29,7 @@ export async function guardarProducto(e: { id?: string | null; nombre: string; u
   const supabase = await crearClienteServidor();
   const fila = { nombre, unidad: e.unidad, alias, activo: e.activo ?? true };
   const { error } = e.id ? await supabase.from("productos").update(fila).eq("id", e.id) : await supabase.from("productos").insert(fila);
-  if (error) return { ok: false, error: error.code === "23505" ? "Ya existe un producto con ese nombre." : error.message };
+  if (error) return { ok: false, error: error.code === "23505" ? "Ya existe un producto con ese nombre." : mensajeError(error, "Suplidores") };
   revalidatePath("/precios");
   return { ok: true, datos: null };
 }

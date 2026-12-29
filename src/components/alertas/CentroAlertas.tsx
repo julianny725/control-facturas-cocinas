@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useState, useTransition } from "react";
-import { Search, CheckCircle2, MessageSquareText, ArrowUpCircle, Eye } from "lucide-react";
+import { Search, CheckCircle2, MessageSquareText, ArrowRight, ArrowUpCircle, Eye } from "lucide-react";
 import type { Cocina } from "@/lib/cocinas";
 import type { Alerta, Encargado } from "@/lib/demo-data";
 import { gestionarAlerta } from "@/lib/acciones/alertas";
@@ -109,7 +110,7 @@ export function CentroAlertas({ alertas: ALERTAS, cocinas: COCINAS, encargados: 
                     <p className="font-medium">{cocinaPorId(a.cocinaId)?.nombreCorto}</p>
                     <p className="text-xs text-suave">{ENCARGADOS.find((e) => e.id === a.encargadoId)?.nombre}</p>
                   </td>
-                  <td className="num px-4 py-3.5 font-mono text-xs">{a.documento}</td>
+                  <td className="num px-4 py-3.5 font-mono text-xs">{a.facturaId ? <Link href={`/facturas/${a.facturaId}`} className="inline-flex items-center gap-1 rounded-lg border border-petroleo-200 px-2.5 py-1.5 font-semibold text-petroleo-700 hover:bg-petroleo-50">{a.documento} <ArrowRight className="size-3.5" /></Link> : a.documento}</td>
                   <td className="num whitespace-nowrap px-4 py-3.5 text-xs text-suave">{fmtFecha(a.fecha)} · {fmtHora(a.fecha)}</td>
                   <td className="px-4 py-3.5"><span className={`rounded-full px-2 py-0.5 text-[11.5px] font-medium ${ESTILO_ESTADO[a.estado]}`}>{a.estado}</span></td>
                   <td className="px-4 py-3.5">
@@ -133,7 +134,7 @@ export function CentroAlertas({ alertas: ALERTAS, cocinas: COCINAS, encargados: 
 
       <DialogoConfirmacion
         abierto={!!accion}
-        titulo={def ? `${def.etiqueta}: ${accion!.alerta.id}` : ""}
+        titulo={def ? def.etiqueta : ""}
         mensaje={accion ? <>La alerta <strong>{accion.alerta.tipo}</strong> de {cocinaPorId(accion.alerta.cocinaId)?.nombreCorto} pasará a estado <strong>{accion.tipo}</strong>. La acción quedará en el registro de actividad.</> : null}
         textoConfirmar={pendiente ? "Guardando…" : "Guardar acción"}
         onCancelar={() => { setAccion(null); setError(null); }}

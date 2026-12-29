@@ -94,7 +94,7 @@ async function ventanaAbierta(admin: Admin, telefono: string) {
 
 function porWhatsApp(admin: Admin, ajustes: AjustesNotificaciones, telefono: string, plantilla: string | undefined, parametros: string[], textoLibre: string) {
   return (): Promise<ResultadoEnvio> | string => {
-    if (!whatsappConfigurado()) return "Faltan las credenciales de WhatsApp Business (WHATSAPP_TOKEN y WHATSAPP_PHONE_NUMBER_ID).";
+    if (!whatsappConfigurado()) return "Falta conectar WhatsApp Business.";
     if (!ajustes.whatsapp_activo) return "WhatsApp está desactivado en Configuración › Notificaciones.";
     return ventanaAbierta(admin, telefono).then((abierta) => {
       if (abierta) return enviarTexto(telefono, textoLibre);
@@ -106,7 +106,7 @@ function porWhatsApp(admin: Admin, ajustes: AjustesNotificaciones, telefono: str
 
 function porCorreo(ajustes: AjustesNotificaciones, para: string[], asunto: string, html: string, texto: string, clave: string) {
   return (): Promise<ResultadoEnvio> | string => {
-    if (!correoConfigurado()) return "Faltan las credenciales del correo (RESEND_API_KEY y CORREO_REMITENTE).";
+    if (!correoConfigurado()) return "Falta conectar el correo de la plataforma.";
     if (!ajustes.correo_activo) return "El correo está desactivado en Configuración › Notificaciones.";
     if (!para.length) return "No hay destinatarios de correo configurados.";
     return enviarCorreo(para, asunto, html, texto, clave);

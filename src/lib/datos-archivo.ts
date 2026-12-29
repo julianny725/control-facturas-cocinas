@@ -1,7 +1,11 @@
 import "server-only";
 import { crearClienteServidor } from "./supabase/server";
 import { cargarCocinas } from "./datos";
-import type { FilaArchivo } from "@/components/archivo/ArchivoDigital";
+import { fmtFecha, fmtRD2 } from "./formato";
+import type { ExtraArchivo, FilaArchivo } from "@/components/archivo/ArchivoDigital";
+
+const TIPO_NOTA: Record<string, string> = { nota_credito: "Nota de crédito", devolucion: "Devolución", anulacion: "Anulación", ajuste: "Ajuste" };
+const TIPO_INFORME: Record<string, string> = { completo: "Expediente completo", aprobadas: "Facturas aprobadas", observadas: "Facturas observadas", resumen: "Resumen de la semana", excel: "Excel de gastos" };
 
 export async function cargarArchivo() {
   const supabase = await crearClienteServidor();
@@ -29,5 +33,30 @@ export async function cargarArchivo() {
     }
     if (!data || data.length < 1000) break;
   }
-  return { cocinas, filas };
+
+  // Notas e informes no son documentos enviados: se muestran en su carpeta con un enlace a su pantalla o a su archivo.
+  const [notas, informes] = await Promise.all([
+    supabase.from("notas_credito").select("id, cocina_id, tipo, ncf, monto, estado, creado_en, facturas(id, codigo)").order("creado_en", { ascending: false }).limit(1000),
+    supabase.from("expedientes").select("id, cocina_id, tipo, generado_en, periodos_semanales(apertura, cierre)").order("generado_en", { ascending: false }).limit(1000),
+  ]);
+  if (notas.error) throw new Error(notas.error.message);
+  if (informes.error) throw new Error(informes.error.message);
+  const extras: ExtraArchivo[] = [
+    ...(notas.data ?? []).map((n): ExtraArchivo => {
+      const f = n.facturas as unknown as { id: string; codigo: string } | null;
+      return {
+        id: n.id, carpeta: "notas", cocinaId: n.cocina_id, fecha: n.creado_en, titulo: `${TIPO_NOTA[n.tipo] ?? "Nota"}${n.ncf ? ` ${n.ncf}` : ""}`,
+        detalle: `${f ? `De la factura ${f.codigo} · ` : ""}${fmtRD2(Number(n.monto))} · ${n.estado}`, href: "/notas-credito", archivo: false,
+      };
+    }),
+    ...(informes.data ?? []).map((e): ExtraArchivo => {
+      const p = e.periodos_semanales as unknown as { apertura: string; cierre: string } | null;
+      return {
+        id: e.id, carpeta: "informes", cocinaId: e.cocina_id, fecha: p?.apertura ?? e.generado_en, titulo: TIPO_INFORME[e.tipo] ?? "Informe",
+        detalle: `${e.cocina_id ? "" : "Las seis cocinas · "}${p ? `Semana del ${fmtFecha(p.apertura)} al ${fmtFecha(p.cierre)} · ` : ""}generado el ${fmtFecha(e.generado_en)}`,
+        href: `/api/expedientes/${e.id}`, archivo: true,
+      };
+    }),
+  ];
+  return { cocinas, filas, extras };
 }
