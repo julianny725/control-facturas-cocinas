@@ -1,4 +1,5 @@
 import "server-only";
+import { revisarPresupuestos } from "@/lib/presupuesto";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { ErrorLectura, MODELO_LECTURA, leerDocumento } from "./extraer";
 import { estadoInicial, normalizarLectura, type FacturaNormalizada } from "./normalizar";
@@ -244,6 +245,7 @@ export async function procesarEnvio(envioId: string) {
   const { data: docs } = await admin.from("documentos").select("id").eq("envio_id", envioId).order("subido_en");
   const resultados = await leerVarios((docs ?? []).map((d) => d.id), null, Infinity, Date.now() + 200000);
   await actualizarEnvio(admin, envioId);
+  await revisarPresupuestos();
   return resultados;
 }
 
@@ -268,5 +270,6 @@ export async function procesarPendientes(limite = 10, quien: Solicitante | null 
   const envioDe = new Map(cola.map((d) => [d.id, d.envio_id]));
   const envios = new Set(resultados.map((r) => envioDe.get(r.documentoId)!));
   for (const e of envios) await actualizarEnvio(admin, e);
+  if (resultados.length) await revisarPresupuestos();
   return resultados;
 }
