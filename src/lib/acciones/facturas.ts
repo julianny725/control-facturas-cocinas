@@ -5,7 +5,7 @@ import { after } from "next/server";
 import { avisarCorreccion } from "@/lib/notificaciones/enviar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { obtenerSesion } from "@/lib/sesion";
-import { procesarDocumento, procesarPendientes } from "@/lib/ocr/procesar";
+import { procesarDocumento, procesarPendientes, type Solicitante } from "@/lib/ocr/procesar";
 
 type R<T> = { ok: true; datos: T } | { ok: false; error: string };
 
@@ -15,12 +15,22 @@ async function conPermiso(...permisos: string[]) {
   return permisos.some((p) => s.permisos.has(p)) ? s : null;
 }
 
+/** La relectura cambia el estado con la sesión de quien la pide: decidir_factura() comprueba su permiso y deja evidencia. */
+const solicitante = (id: string): Solicitante => ({
+  id,
+  decidir: async (facturaId, estado, motivo) => {
+    const supabase = await crearClienteServidor();
+    const { error } = await supabase.rpc("decidir_factura", { p_factura: facturaId, p_estado: estado, p_total_aprobado: null, p_motivo: motivo });
+    return error?.message ?? null;
+  },
+});
+
 /** Lee hasta 10 documentos recibidos que todavía no tienen factura. */
 export async function leerPendientes(): Promise<R<{ leidas: number; errores: string[]; omitidas: number }>> {
   const s = await conPermiso("documentos.recibir", "facturas.revisar");
   if (!s) return { ok: false, error: "No tiene permiso para procesar documentos." };
   try {
-    const r = await procesarPendientes(10, s.id);
+    const r = await procesarPendientes(10, solicitante(s.id));
     revalidatePath("/facturas");
     return {
       ok: true,
@@ -39,7 +49,7 @@ export async function leerPendientes(): Promise<R<{ leidas: number; errores: str
 export async function releerDocumento(documentoId: string): Promise<R<string>> {
   const s = await conPermiso("documentos.recibir", "facturas.revisar");
   if (!s) return { ok: false, error: "No tiene permiso para procesar documentos." };
-  const r = await procesarDocumento(documentoId, s.id);
+  const r = await procesarDocumento(documentoId, solicitante(s.id));
   revalidatePath("/facturas");
   if (r.resultado === "factura") return { ok: true, datos: r.facturaId };
   return { ok: false, error: r.motivo };

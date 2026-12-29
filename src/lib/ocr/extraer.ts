@@ -2,8 +2,8 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import sharp from "sharp";
-import { falla400DeCuenta, fallaDeCuenta } from "@/lib/ia/fallas";
-import { EsquemaLectura, INSTRUCCIONES_LECTURA, type Lectura } from "./esquema";
+import { fallaDeCuenta } from "@/lib/ia/fallas";
+import { EsquemaLectura, INSTRUCCIONES_LECTURA, convertirLectura, type Lectura } from "./esquema";
 
 export const MODELO_LECTURA = process.env.OCR_MODELO || "claude-opus-5-5";
 const ESFUERZO = (process.env.OCR_ESFUERZO as "low" | "medium" | "high" | undefined) || "medium";
@@ -43,26 +43,35 @@ export async function leerDocumento(bytes: Uint8Array, tipo: string, categorias:
     bloque = { type: "image", source: { type: "base64", media_type: "image/jpeg", data: datos } };
   }
 
+  const base = {
+    model: MODELO_LECTURA,
+    // Si el modelo declina por política, la API reintenta con un modelo de respaldo.
+    betas: ["server-side-fallback-2026-07-01" as const],
+    fallbacks: "default" as const,
+    output_config: { effort: ESFUERZO, format: betaZodOutputFormat(EsquemaLectura) },
+    system: INSTRUCCIONES_LECTURA,
+  };
+  const pedido = categorias.length
+    ? `Lea este documento y devuelva sus datos. Clasifique cada línea y la factura en una de estas categorías de gasto (use el nombre exacto): ${categorias.join("; ")}.`
+    : "Lea este documento y devuelva sus datos.";
+
   let r;
   try {
-    r = await cliente.beta.messages.parse({
-      model: MODELO_LECTURA,
-      max_tokens: 16000,
-      // Si el modelo declina por política, la API reintenta con un modelo de respaldo.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: ESFUERZO, format: betaZodOutputFormat(EsquemaLectura) },
-      system: INSTRUCCIONES_LECTURA,
-      messages: [{ role: "user", content: [bloque, { type: "text", text: categorias.length
-        ? `Lea este documento y devuelva sus datos. Clasifique cada línea y la factura en una de estas categorías de gasto (use el nombre exacto): ${categorias.join("; ")}.`
-        : "Lea este documento y devuelva sus datos." }] }],
-    });
+    r = await cliente.beta.messages.parse({ ...base, max_tokens: 16000, messages: [{ role: "user", content: [bloque, { type: "text", text: pedido }] }] });
   } catch (e) {
-    // Fallas de la cuenta: no se toca el documento, para no crear facturas vacías que no se pueden borrar.
-    const cuenta = fallaDeCuenta(e, MODELO_LECTURA) ?? (e instanceof Anthropic.BadRequestError
-      ? await falla400DeCuenta(cliente, MODELO_LECTURA).catch(() => { throw new ErrorLectura("El servicio de IA rechazó la lectura y no se pudo confirmar la causa; se reintentará.", "reintentar"); })
-      : null);
+    // Fallas ajenas al documento: no se toca, para no crear facturas vacías que no se pueden borrar.
+    const cuenta = fallaDeCuenta(e, MODELO_LECTURA);
     if (cuenta) throw new ErrorLectura(cuenta, "configuracion");
+    if (e instanceof Anthropic.BadRequestError) {
+      // Un 400 puede ser de la foto, de la cuenta o de la propia solicitud. Se repite igual pero sin la foto:
+      // si también falla, la foto no tiene la culpa.
+      const ajena = await cliente.beta.messages.create({ ...base, max_tokens: 16, messages: [{ role: "user", content: pedido }] })
+        .then(() => null, (e2) => e2 as unknown);
+      if (ajena instanceof Anthropic.BadRequestError) throw new ErrorLectura(`Claude rechaza las lecturas de la plataforma; la foto no tiene la culpa. Respuesta de Claude: «${ajena.apiMessage?.slice(0, 250) ?? ajena.message}»`, "configuracion");
+      const deCuenta = fallaDeCuenta(ajena, MODELO_LECTURA);
+      if (deCuenta) throw new ErrorLectura(deCuenta, "configuracion");
+      if (ajena) throw new ErrorLectura("El servicio de IA rechazó la lectura y no se pudo confirmar la causa; se reintentará.", "reintentar");
+    }
     if (e instanceof Anthropic.BadRequestError) throw new ErrorLectura(`El servicio rechazó el documento: ${e.message}`, "manual");
     if (e instanceof Anthropic.RateLimitError) throw new ErrorLectura("Límite de uso del servicio de IA alcanzado; se reintentará.", "reintentar");
     if (e instanceof Anthropic.APIError) throw new ErrorLectura(`Error del servicio de IA (${e.status ?? "sin conexión"}); se reintentará.`, "reintentar");
@@ -75,5 +84,5 @@ export async function leerDocumento(bytes: Uint8Array, tipo: string, categorias:
   if (!r.parsed_output) throw new ErrorLectura("La respuesta no tuvo el formato esperado; se reintentará.", "reintentar");
 
   const respaldo = (r.usage.iterations ?? []).some((x) => x.type === "fallback_message");
-  return { lectura: r.parsed_output, modelo: r.model, tokensEntrada: r.usage.input_tokens, tokensSalida: r.usage.output_tokens, respaldo };
+  return { lectura: convertirLectura(r.parsed_output), modelo: r.model, tokensEntrada: r.usage.input_tokens, tokensSalida: r.usage.output_tokens, respaldo };
 }

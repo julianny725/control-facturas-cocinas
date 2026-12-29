@@ -2,6 +2,7 @@ import "server-only";
 import { crearClienteServidor } from "./supabase/server";
 import { cargarCocinas } from "./datos";
 import { obtenerSesion } from "./sesion";
+import { soloVacias } from "./ocr/vacias";
 import type { Auditoria, DetalleFactura, DocumentoSinFactura, FilaFactura, LineaDetalle } from "./tipos-facturas";
 
 type Uno<T> = T | null;
@@ -31,7 +32,12 @@ export async function cargarFacturas() {
     .select("id, nombre_original, cocina_id, subido_en, facturas!left(id), envios(encargados(nombre_completo)), lecturas_ocr(estado, error, intento, iniciado_en)")
     .is("facturas", null).order("subido_en").limit(500);
   if (e2) throw new Error(e2.message);
-  const pendientes: DocumentoSinFactura[] = (sin ?? []).map((d) => {
+  // Facturas que quedaron vacías porque la lectura falló: siguen pendientes de leer.
+  const { data: vacias, error: e3 } = await soloVacias(supabase.from("facturas")
+    .select("documentos!inner(id, nombre_original, cocina_id, subido_en, envios(encargados(nombre_completo)), lecturas_ocr(estado, error, intento, iniciado_en))")).order("creado_en").limit(500);
+  if (e3) throw new Error(e3.message);
+  type Pendiente = Omit<NonNullable<typeof sin>[number], "facturas">;
+  const pendientes: DocumentoSinFactura[] = [...(sin ?? []) as Pendiente[], ...(vacias ?? []).map((f) => f.documentos as unknown as Pendiente)].map((d) => {
     const ls = ((d.lecturas_ocr as unknown as { estado: string; error: string | null; intento: number; iniciado_en: string }[]) ?? []).sort((a, b) => b.intento - a.intento);
     return {
       id: d.id, nombre: d.nombre_original, cocinaId: d.cocina_id, recibido: d.subido_en,
