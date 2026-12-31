@@ -14,7 +14,7 @@ export type Copia = {
 export type Resultado = { estado: "al_dia" | "hecha"; copia: Copia } | { estado: "a_medias"; copiados: number; total: number };
 
 const RESUMEN = /^copias\/([\d-]+)\/resumen\.json$/;
-const TIPO_ALERTA = "Copia de seguridad";
+const PENDIENTE = "Copia de seguridad pendiente", MENOS = "Copia con menos facturas";
 export const rutaDatos = (id: string) => `copias/${id}/datos.json.gz`;
 export const rutaArchivo = (a: Pick<Archivo, "espacio" | "ruta">) => `archivos/${a.espacio}/${a.ruta}`;
 const huella = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
@@ -88,14 +88,14 @@ export async function hacerCopia(o: Origen, almacen: Almacen, { otra = false, se
 
   // Facturas y documentos nunca se borran: si hay menos que antes, alguien los quitó por fuera de la app.
   const menos = ["facturas", "documentos"].filter((t) => anterior && (anterior.filas[t] ?? 0) > v.filas[t]);
-  if (menos.length) await alerta(o, `menos-${id}`, `La copia nueva trae menos ${menos.join(" y ")} que la anterior.`, "No borre nada. Las copias anteriores siguen guardadas: pida ayuda para comparar.");
+  if (menos.length) await alerta(o, MENOS, `menos-${id}`, `La copia nueva trae menos ${menos.join(" y ")} que la anterior.`, "No borre nada. Las copias anteriores siguen guardadas: pida ayuda para comparar.");
   return { estado: "hecha", copia };
 }
 
-async function alerta({ admin }: Pick<Origen, "admin">, clave: string, motivo: string, accion: string) {
+async function alerta({ admin }: Pick<Origen, "admin">, tipo: string, clave: string, motivo: string, accion: string) {
   const h = huella(Buffer.from(`respaldo|${clave}`));
   const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
-  const { error } = await admin.from("alertas").upsert([{ id, tipo: TIPO_ALERTA, prioridad: "alta", motivo: motivo.slice(0, 500), accion_recomendada: accion }], { onConflict: "id", ignoreDuplicates: true });
+  const { error } = await admin.from("alertas").upsert([{ id, tipo, prioridad: "alta", motivo: motivo.slice(0, 500), accion_recomendada: accion }], { onConflict: "id", ignoreDuplicates: true });
   if (error) console.error("Alerta de copia de seguridad", error.message);
 }
 
@@ -105,7 +105,7 @@ const origenReal = (): Origen => ({ url: SUPABASE_URL, clave: process.env.SUPABA
 export async function copiaProgramada() {
   const o = origenReal(), ahora = Date.now(), semana = esteLunes(ahora);
   if (!almacenConectado()) {
-    await alerta(o, `sin-conectar-${semana}`, "Las facturas no tienen copia de seguridad: falta conectar el lugar donde se guarda.", "Abrir Copia de seguridad en el menú y seguir los pasos.");
+    await alerta(o, PENDIENTE, `sin-conectar-${semana}`, "Las facturas no tienen copia de seguridad: falta conectar el lugar donde se guarda.", "Abrir Copia de seguridad en el menú y seguir los pasos.");
     return { estado: "sin_conectar" as const };
   }
   let falla: string | null = null, resultado: Resultado | null = null;
@@ -113,7 +113,11 @@ export async function copiaProgramada() {
   catch (e) { falla = (e as Error).message; console.error("Copia de seguridad", falla); }
   const pendiente = !resultado || resultado.estado === "a_medias";
   if (pendiente && ahora - inicioSemana(ahora) > 12 * 3600000) {
-    await alerta(o, `atrasada-${semana}`, `La copia de seguridad de esta semana no ha terminado. ${falla ?? "Todavía está copiando fotos."}`, "Abrir Copia de seguridad y pulsar «Hacer una copia ahora». Se sigue intentando cada hora.");
+    await alerta(o, PENDIENTE, `atrasada-${semana}`, `La copia de seguridad de esta semana no ha terminado. ${falla ?? "Todavía está copiando fotos."}`, "Abrir Copia de seguridad y pulsar «Hacer una copia ahora». Se sigue intentando cada hora.");
+  }
+  if (resultado && resultado.estado !== "a_medias") { // ya hay copia: los avisos de que faltaba no aplican
+    const { error } = await o.admin.from("alertas").update({ estado: "resuelta" }).eq("tipo", PENDIENTE).in("estado", ["nueva", "revisada"]);
+    if (error) console.error("Cierre de alerta de copia de seguridad", error.message);
   }
   return falla ? { estado: "error" as const, motivo: falla } : resultado!;
 }
