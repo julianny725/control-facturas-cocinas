@@ -6,6 +6,8 @@ import { Building, CalendarClock, KeyRound, Plus, ShieldCheck, Users } from "luc
 import type { Cocina } from "@/lib/cocinas";
 import { Boton, Tarjeta } from "@/components/ui/Tarjeta";
 import { DialogoConfirmacion } from "@/components/ui/DialogoConfirmacion";
+import { PERMISOS_CONTABLE } from "@/lib/contable";
+import { AccesoContable } from "./AccesoContable";
 import {
   actualizarEmpresa, actualizarUsuario, autorizarEmpresa, cambiarPermisoRol, cambiarPermisoUsuario, crearEmpresa, crearUsuario, finalizarAutorizacion, guardarCorte,
 } from "@/lib/acciones/configuracion";
@@ -154,8 +156,9 @@ export function PanelConfiguracion(p: {
         </Tarjeta>
       )}
 
+      {pestana === "usuarios" && p.puede.usuarios && <AccesoContable instalado={p.roles.some((r) => r.id === "contable")} />}
       {pestana === "usuarios" && (
-        <Tarjeta titulo="Usuarios administrativos" subtitulo="Administradores, auditores y asistentes. Los encargados se gestionan en su propio módulo."
+        <Tarjeta titulo="Usuarios administrativos" subtitulo="Administradores, auditores, asistentes y contables. Los encargados se gestionan en su propio módulo."
           accion={p.puede.usuarios && <Boton onClick={() => setNuevoUsuario({ nombre: "", correo: "", rol: "auditor", clave: "" })}><Plus className="size-4" /> Nuevo usuario</Boton>} cuerpoClassName="p-0 pt-3">
           <div className="scroll-fino overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
@@ -212,7 +215,7 @@ export function PanelConfiguracion(p: {
                         const tiene = p.rolPermisos.some((x) => x.rol_id === r.id && x.permiso_id === pm.id);
                         return (
                           <td key={r.id} className="px-3 py-2.5 text-center">
-                            <input type="checkbox" aria-label={`${pm.descripcion} para ${r.nombre}`} checked={tiene} disabled={!p.puede.permisos || pendiente || r.id === "administrador_general"}
+                            <input type="checkbox" aria-label={`${pm.descripcion} para ${r.nombre}`} checked={tiene} disabled={!p.puede.permisos || pendiente || r.id === "administrador_general" || (r.id === "contable" && !tiene && !PERMISOS_CONTABLE.includes(pm.id))}
                               onChange={() => setConfirmar({
                                 titulo: tiene ? "Quitar permiso" : "Dar permiso", boton: tiene ? "Quitar" : "Dar permiso", peligro: tiene,
                                 mensaje: <>Todas las personas con el rol <strong>{r.nombre}</strong> {tiene ? "dejarán de poder" : "podrán"}: <strong>{pm.descripcion}</strong>.</>,
@@ -235,7 +238,7 @@ export function PanelConfiguracion(p: {
             </select>
             {usuarioPermisos && (
               <ul className="mt-4 grid gap-2 md:grid-cols-2">
-                {p.permisos.map((pm) => {
+                {p.permisos.filter((pm) => p.usuarios.find((u) => u.id === usuarioPermisos)?.rol_id !== "contable" || PERMISOS_CONTABLE.includes(pm.id)).map((pm) => {
                   const a = p.ajustes.find((x) => x.usuario_id === usuarioPermisos && x.permiso_id === pm.id);
                   const v = a ? (a.concedido ? "conceder" : "retirar") : "rol";
                   return (

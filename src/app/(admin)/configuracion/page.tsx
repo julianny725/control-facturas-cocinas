@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { EncabezadoPagina } from "@/components/ui/Tarjeta";
 import { ConectarSupabase } from "@/components/sistema/ConectarSupabase";
 import { Cargando } from "@/components/sistema/Cargando";
@@ -7,6 +8,7 @@ import { supabaseConfigurado } from "@/lib/supabase/config";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { cargarCocinas } from "@/lib/datos";
 import { obtenerSesion } from "@/lib/sesion";
+import { INICIO_CONTABLE } from "@/lib/contable";
 import { hoyRD } from "@/lib/periodos";
 import { PanelConfiguracion } from "@/components/configuracion/PanelConfiguracion";
 
@@ -15,6 +17,7 @@ export const metadata: Metadata = { title: "Configuración" };
 async function Contenido() {
   const supabase = await crearClienteServidor();
   const sesion = await obtenerSesion();
+  if (sesion?.rol === "contable") redirect(INICIO_CONTABLE);
   const [cocinas, empresas, autorizados, corte, roles, permisos, rolPermisos, usuarios, ajustes] = await Promise.all([
     cargarCocinas(supabase),
     supabase.from("empresas").select("id, razon_social, nombre_comercial, rnc").order("razon_social"),

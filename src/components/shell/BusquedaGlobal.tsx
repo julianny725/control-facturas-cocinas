@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Building2, FileText, CornerDownLeft, Truck } from "lucide-react";
-import { TODAS_LAS_RUTAS } from "@/lib/navegacion";
+import { menuDe } from "@/lib/navegacion";
 import { COCINAS, cocinaPorId } from "@/lib/cocinas";
 import { FACTURAS, SUPLIDORES } from "@/lib/demo-data";
 import { buscarTodo, type Encontrado } from "@/lib/acciones/buscar";
@@ -12,7 +12,7 @@ import { fmtRD } from "@/lib/formato";
 type Resultado = { id: string; grupo: string; titulo: string; detalle?: string; href: string; icono: React.ElementType };
 
 /** Búsqueda global por módulo, cocina, suplidor, RNC, NCF o número de factura. Atajo: Ctrl/⌘ + K. */
-export function BusquedaGlobal({ demo }: { demo: boolean }) {
+export function BusquedaGlobal({ demo, contable }: { demo: boolean; contable: boolean }) {
   const [abierta, setAbierta] = useState(false);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
@@ -52,7 +52,7 @@ export function BusquedaGlobal({ demo }: { demo: boolean }) {
 
   const resultados = useMemo<Resultado[]>(() => {
     const t = q.trim().toLowerCase();
-    const mods = TODAS_LAS_RUTAS.filter((r) => !t || r.etiqueta.toLowerCase().includes(t)).slice(0, t ? 5 : 6)
+    const mods = menuDe(contable).flatMap((g) => g.items).filter((r) => !t || r.etiqueta.toLowerCase().includes(t)).slice(0, t ? 5 : 6)
       .map((r) => ({ id: r.href, grupo: "Pantallas", titulo: r.etiqueta, href: r.href, icono: r.icono }));
     if (!t) return mods;
     if (!demo) return [
@@ -68,7 +68,7 @@ export function BusquedaGlobal({ demo }: { demo: boolean }) {
           .map((f) => ({ id: f.id, grupo: "Facturas", titulo: `${f.id} · ${f.ncf}`, detalle: `${cocinaPorId(f.cocinaId)?.nombreCorto} · ${fmtRD(f.totalOCR)} · ${f.estado}`, href: "/facturas", icono: FileText }))
       : [];
     return [...mods, ...cocinas, ...sups, ...facs];
-  }, [q, demo, hallado, texto]);
+  }, [q, demo, contable, hallado, texto]);
 
   const ir = (r: Resultado) => {
     setAbierta(false);

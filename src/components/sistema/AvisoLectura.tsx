@@ -7,7 +7,7 @@ import { TIPO_LECTURA_DETENIDA } from "@/lib/ocr/detenida";
 /** Franja visible en todo el panel mientras la lectura con Claude esté detenida. */
 export async function AvisoLectura() {
   const s = await obtenerSesion();
-  if (!s || s.rol === "encargado_cocina") return null;
+  if (!s || s.rol === "encargado_cocina" || s.rol === "contable") return null;
   const supabase = await crearClienteServidor();
   const { data } = await supabase.from("alertas").select("motivo").eq("tipo", TIPO_LECTURA_DETENIDA).neq("estado", "resuelta").order("creado_en", { ascending: false }).limit(1).maybeSingle();
   const motivo = data?.motivo ?? (process.env.ANTHROPIC_API_KEY ? null : "Falta la clave de Claude en el servidor.");
