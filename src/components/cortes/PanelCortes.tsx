@@ -184,7 +184,7 @@ export function PanelCortes({ cocinas, semanas, sel, resumen, pendientes, sinEnv
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-4">
-              <Boton onClick={() => { setError(null); setAbierto(true); }} disabled={!permisos.cerrar || enCurso || ocupado} className="bg-noche-800 px-5 py-3 text-[13px] font-semibold uppercase tracking-wide hover:bg-noche-700">
+              <Boton onClick={() => { setError(null); setAbierto(true); }} disabled={!permisos.cerrar || enCurso || ocupado} className="bg-petroleo-800 px-5 py-3 text-[13px] font-semibold uppercase tracking-wide hover:bg-noche-700">
                 {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />} Cerrar semana y generar expediente
               </Boton>
               <p className="max-w-md text-xs text-suave">

@@ -58,7 +58,7 @@ export function PanelConfiguracion(p: {
     <div className="space-y-4">
       <div className="scroll-fino flex gap-1 overflow-x-auto rounded-2xl border border-linea bg-white p-1.5">
         {PESTANAS.map(({ id, t, i: I }) => (
-          <button key={id} onClick={() => setPestana(id)} className={clsx("flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium", pestana === id ? "bg-noche-800 text-white" : "text-suave hover:bg-fondo")}>
+          <button key={id} onClick={() => setPestana(id)} className={clsx("flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium", pestana === id ? "bg-petroleo-800 text-white" : "text-suave hover:bg-fondo")}>
             <I className={clsx("size-4", pestana === id && "text-dorado-400")} /> {t}
           </button>
         ))}

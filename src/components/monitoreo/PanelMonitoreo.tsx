@@ -40,7 +40,7 @@ export function PanelMonitoreo({ cocinas, periodo, envios, eventos, resumen, gen
   return (
     <div className="space-y-6">
       {periodo && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-noche-800 px-5 py-3 text-sm text-white">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-petroleo-800 px-5 py-3 text-sm text-white">
           <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-dorado-400">Semana vigente</span>
           <span>{fmtFecha(periodo.apertura)} {fmtHora(periodo.apertura)} — {fmtFecha(periodo.cierre)} {fmtHora(periodo.cierre)}</span>
           <span className={clsx("rounded-full px-2 py-0.5 text-xs", cerrado ? "bg-coral-500 text-white" : "bg-white/10 text-white")}>{falta(periodo.cierre, generado)}</span>

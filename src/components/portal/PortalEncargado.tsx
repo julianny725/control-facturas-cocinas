@@ -83,7 +83,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
     <div className="mx-auto min-h-screen max-w-lg bg-fondo pb-10">
       {demo && <div className="bg-dorado-100 px-4 py-1.5 text-center text-[11.5px] font-medium text-dorado-600">Vista previa con datos de demostración</div>}
 
-      <header className="rounded-b-3xl bg-noche-800 px-5 pb-6 pt-5 text-white">
+      <header className="rounded-b-3xl bg-petroleo-800 px-5 pb-6 pt-5 text-white">
         <div className="flex items-center justify-between">
           <p className="text-[10.5px] uppercase tracking-[0.2em] text-dorado-400">Portal del encargado</p>
           {!demo && vista === "inicio" && <form action={salirPortal}><button className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-white/70"><LogOut className="size-4" /> Salir</button></form>}

@@ -55,7 +55,7 @@ export function ChatAsistente({ nombre }: { nombre: string }) {
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
         {!mensajes.length && (
           <div className="mx-auto max-w-2xl py-6 text-center">
-            <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-noche-800 text-dorado-400"><Bot className="size-6" /></div>
+            <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-petroleo-800 text-dorado-400"><Bot className="size-6" /></div>
             <p className="mt-3 font-display text-xl font-semibold text-noche-800">Hola, {nombre}. ¿Qué desea consultar?</p>
             <p className="mt-1 text-sm text-suave">Cada respuesta indica el período, separa lo aprobado de lo pendiente y enlaza las facturas que la respaldan.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">

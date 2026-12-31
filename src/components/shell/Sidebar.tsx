@@ -31,14 +31,14 @@ export function Sidebar({ abierto, compacto, onCompacto, onCerrar, pie }: {
       <aside
         data-compacto={compacto}
         className={clsx(
-          "group/menu no-print fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-noche-800 text-white transition-[transform,width,visibility] duration-300 lg:visible lg:w-64 lg:translate-x-0 lg:data-[compacto=true]:w-[76px]",
+          "group/menu no-print fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-petroleo-800 text-white transition-[transform,width,visibility] duration-300 lg:visible lg:w-64 lg:translate-x-0 lg:data-[compacto=true]:w-[76px]",
           abierto ? "translate-x-0" : "invisible -translate-x-full",
         )}
         aria-label="Menú principal"
       >
         <div className="flex h-[72px] shrink-0 items-center gap-3 px-[18px]">
-          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-petroleo-500">
-            <ShieldCheck className="size-5 text-dorado-300" />
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-dorado-400">
+            <ShieldCheck className="size-5 text-petroleo-900" />
           </div>
           <p className={clsx("whitespace-nowrap font-display text-[17px] font-bold tracking-[-0.02em]", SOLO_AMPLIO)}>Control Documental</p>
           <button onClick={onCerrar} className="ml-auto rounded-lg p-1.5 text-white/60 hover:bg-white/10 lg:hidden" aria-label="Cerrar menú">
@@ -98,10 +98,10 @@ function Navegacion({ ruta, onCerrar }: { ruta: string | null; onCerrar: () => v
                       aria-current={activo ? "page" : undefined}
                       className={clsx(
                         "group flex h-9 items-center gap-3 rounded-lg px-[17px] text-[13.5px] transition-colors",
-                        activo ? "bg-petroleo-500 font-semibold text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
+                        activo ? "bg-dorado-400 font-semibold text-petroleo-900" : "text-white/70 hover:bg-white/5 hover:text-white",
                       )}
                     >
-                      <Icono className={clsx("size-[18px] shrink-0", activo ? "text-dorado-300" : "text-white/50 group-hover:text-white/80")} />
+                      <Icono className={clsx("size-[18px] shrink-0", activo ? "text-petroleo-800" : "text-white/50 group-hover:text-white/80")} />
                       <span className={clsx("truncate", SOLO_AMPLIO)}>{it.etiqueta}</span>
                     </Link>
                   </li>

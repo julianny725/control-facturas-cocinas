@@ -112,7 +112,7 @@ export function ListaFacturas({ filas, pendientes, cocinas, demo, iaLista, puede
         <div className="flex flex-wrap items-center gap-2 border-b border-linea px-4 py-3">
           {GRUPOS.map((g) => (
             <button key={g.id} onClick={() => setGrupo(g.id)}
-              className={clsx("rounded-full px-3 py-1.5 text-sm font-medium transition", grupo === g.id ? "bg-noche-800 text-white" : "text-noche-600 hover:bg-petroleo-50")}>
+              className={clsx("rounded-full px-3 py-1.5 text-sm font-medium transition", grupo === g.id ? "bg-petroleo-800 text-white" : "text-noche-600 hover:bg-petroleo-50")}>
               {g.etiqueta} <span className={clsx("ml-1 tabular-nums", grupo === g.id ? "text-dorado-300" : "text-suave")}>{fmtN(conteo[g.id])}</span>
             </button>
           ))}

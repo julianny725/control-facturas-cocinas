@@ -10,9 +10,9 @@ export function Variacion({ valor, buena, oscuro }: { valor?: number | null; bue
   if (valor === undefined || valor === null || !Number.isFinite(valor)) return null;
   const neutra = Math.abs(valor) < 0.05;
   const bien = buena === "sube" ? valor >= 0 : valor <= 0;
-  const color = neutra ? (oscuro ? "text-white/60" : "text-suave")
-    : bien ? (oscuro ? "text-[#6fd3a4]" : "text-verde-600")
-    : oscuro ? "text-[#ff9d86]" : "text-coral-600";
+  const color = neutra ? (oscuro ? "text-white/80" : "text-suave")
+    : bien ? (oscuro ? "text-[#8fe3bb]" : "text-verde-600")
+    : oscuro ? "text-[#ffb8a6]" : "text-coral-600";
   return (
     <span className={clsx("inline-flex items-center gap-0.5 font-semibold", color)} title="Frente al período anterior equivalente">
       {!neutra && (valor > 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />)}
