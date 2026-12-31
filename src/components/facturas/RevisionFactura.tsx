@@ -346,7 +346,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
             </Tarjeta>
           )}
 
-          {!demo && f.permisos.revisar && !decidida && (
+          {!demo && f.permisos.revisar && !decidida && f.deEncargado && (
             <Tarjeta titulo="Pedir una foto nueva al encargado" subtitulo="Le llega como observación en su portal, con la opción de reenviar el documento.">
               <textarea value={foto} onChange={(e) => setFoto(e.target.value)} rows={2} placeholder="Ej.: La foto está cortada abajo; envíe la factura completa con el total visible."
                 className="w-full rounded-xl border border-linea px-3 py-2 text-sm outline-none focus:border-petroleo-400" />

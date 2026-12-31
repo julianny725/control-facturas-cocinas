@@ -158,7 +158,7 @@ export function crearHerramientas(ctx: Contexto) {
       if (error || !p) throw new Error(error?.message ?? "No se encontró el período.");
       const per = p as { id: string; apertura: string; cierre: string; estado: string };
       const [{ data: envios }, { data: encs }] = await Promise.all([
-        ctx.supabase.from("envios").select("cocina_id, encargado_id, recibido_en, cantidad_archivos, fuera_de_plazo").eq("periodo_id", per.id).gt("cantidad_archivos", 0),
+        ctx.supabase.from("envios").select("cocina_id, encargado_id, recibido_en, cantidad_archivos, fuera_de_plazo").eq("periodo_id", per.id).not("encargado_id", "is", null).gt("cantidad_archivos", 0),
         ctx.supabase.from("encargados").select("id, nombre_completo, cocina_id, estado_acceso"),
       ]);
       const cerrado = per.cierre < new Date().toISOString();

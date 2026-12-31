@@ -22,7 +22,7 @@ function fichaDemo(id: string): DetalleFactura | null {
   const campo = (valor: string | number | null, confianza: number) => ({ valor, confianza });
   return {
     id: f.id, codigo: f.id, estado: ESTADO_BD[f.estado], cocinaId: f.cocinaId, cocinaNombre: c?.nombre ?? "",
-    encargado: DATOS_DEMO.encargados.find((e) => e.id === f.encargadoId)?.nombre ?? "", recibido: f.fechaRecepcion, fueraDePlazo: f.estado === "Fuera del corte",
+    encargado: DATOS_DEMO.encargados.find((e) => e.id === f.encargadoId)?.nombre ?? "", deEncargado: true, recibido: f.fechaRecepcion, fueraDePlazo: f.estado === "Fuera del corte",
     documento: { id: "demo", nombre: "Factura de demostración", tipo: "image/jpeg", url: null },
     valores: {
       nombre_proveedor: s?.nombre ?? null, razon_social_proveedor: null, rnc_proveedor: s?.rnc ?? null, razon_social_comprador: c?.nombre ?? null, rnc_comprador: null,

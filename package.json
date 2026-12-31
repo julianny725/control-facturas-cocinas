@@ -16,6 +16,7 @@
     "prueba:calificacion": "tsx tests/calificacion.prueba.mts",
     "prueba:cuentas": "tsx tests/cuentas.prueba.mts",
     "prueba:calendario": "tsx tests/calendario.prueba.mts",
+    "prueba:dirigir": "tsx tests/dirigir.prueba.mts",
     "prueba:bd": "cd supabase && ./tests/ejecutar.sh"
   },
   "dependencies": {

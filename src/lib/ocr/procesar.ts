@@ -1,7 +1,7 @@
 import "server-only";
 import { revisarPresupuestos } from "@/lib/presupuesto";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
-import { ErrorLectura, MODELO_LECTURA, leerDocumento } from "./extraer";
+import { ErrorLectura, MODELO_LECTURA, leerDocumento, type ResultadoLectura } from "./extraer";
 import { estadoInicial, normalizarLectura, type FacturaNormalizada } from "./normalizar";
 import type { Lectura } from "./esquema";
 import { soloVacias } from "./vacias";
@@ -127,7 +127,7 @@ async function completarFactura(admin: Admin, f: Vacia, estado: string, valores:
 
 type DocumentoProceso = {
   id: string; cocina_id: string; ruta_storage: string; tipo_mime: string; sha256: string; subido_en: string; nombre_original: string;
-  documento_original_id: string | null; envios: { periodo_id: string | null; encargado_id: string } | null;
+  documento_original_id: string | null; envios: { periodo_id: string | null; encargado_id: string | null } | null;
 };
 
 async function alerta(admin: Admin, doc: DocumentoProceso, facturaId: string, tipo: string, prioridad: "alta" | "media" | "baja", motivo: string, accion: string) {
@@ -141,8 +141,9 @@ async function alerta(admin: Admin, doc: DocumentoProceso, facturaId: string, ti
  * Lee un documento y crea su factura. El original nunca se modifica.
  * quien: quien pidió la lectura manualmente (null = automático, con límite de intentos).
  * Solo una lectura manual puede volver a leer un documento cuya factura quedó vacía.
+ * leido: lectura ya hecha (facturas que sube administración), para no leer dos veces.
  */
-export async function procesarDocumento(documentoId: string, quien: Solicitante | null = null): Promise<ResultadoProceso> {
+export async function procesarDocumento(documentoId: string, quien: Solicitante | null = null, leido?: ResultadoLectura): Promise<ResultadoProceso> {
   const admin = crearClienteAdmin();
   const usuarioId = quien?.id ?? null;
   let vacia: Vacia | null = null;
@@ -178,10 +179,13 @@ export async function procesarDocumento(documentoId: string, quien: Solicitante 
       return { documentoId, resultado: "factura", facturaId: f.id, estado: f.estado };
     }
 
-    const { data: blob, error: eDesc } = await admin.storage.from("documentos").download(doc.ruta_storage);
-    if (eDesc || !blob) throw new ErrorLectura("No se pudo descargar el archivo del almacenamiento; se reintentará.", "reintentar");
     const { data: cats } = await admin.from("categorias_gastos").select("id, nombre").eq("activa", true).order("orden");
-    const r = await leerDocumento(new Uint8Array(await blob.arrayBuffer()), doc.tipo_mime, (cats ?? []).map((c) => c.nombre));
+    let r = leido;
+    if (!r) {
+      const { data: blob, error: eDesc } = await admin.storage.from("documentos").download(doc.ruta_storage);
+      if (eDesc || !blob) throw new ErrorLectura("No se pudo descargar el archivo del almacenamiento; se reintentará.", "reintentar");
+      r = await leerDocumento(new Uint8Array(await blob.arrayBuffer()), doc.tipo_mime, (cats ?? []).map((c) => c.nombre));
+    }
 
     const n = normalizarLectura(r.lectura);
     // Clasificación por IA: solo se aceptan nombres de categorías existentes; lo demás queda sin clasificar.
@@ -205,7 +209,7 @@ export async function procesarDocumento(documentoId: string, quien: Solicitante 
       : await crearFactura(admin, doc, { ...datos, estado, semaforo: "amarillo" }, lineas);
 
     if (estado === "documento_ilegible") {
-      await alerta(admin, doc, f.id, "Documento ilegible", "media", `${f.codigo}: ${r.lectura.motivo_ilegible ?? "No se pudieron leer los datos principales."}`, "Pedir al encargado una foto nueva y completa.");
+      await alerta(admin, doc, f.id, "Documento ilegible", "media", `${f.codigo}: ${r.lectura.motivo_ilegible ?? "No se pudieron leer los datos principales."}`, doc.envios?.encargado_id ? "Pedir al encargado una foto nueva y completa." : "Subir una foto nueva y completa.");
     } else if (estado === "datos_incompletos") {
       await alerta(admin, doc, f.id, "Datos incompletos", "media", `${f.codigo}: no se leyó ${faltantes.join(", ")}.`, "Completar los datos mirando la foto o pedir una foto nueva.");
     }
@@ -249,7 +253,7 @@ export async function procesarEnvio(envioId: string) {
   return resultados;
 }
 
-async function actualizarEnvio(admin: Admin, envioId: string) {
+export async function actualizarEnvio(admin: Admin, envioId: string) {
   const { data: docs } = await admin.from("documentos").select("id, facturas(id)").eq("envio_id", envioId);
   const sinFactura = (docs ?? []).filter((d) => !(d.facturas as unknown as { id: string }[] | null)?.length).length;
   await admin.from("envios").update({ cantidad_archivos: docs?.length ?? 0, estado_procesamiento: sinFactura === 0 && (docs?.length ?? 0) > 0 ? "procesado" : "con_errores" }).eq("id", envioId);

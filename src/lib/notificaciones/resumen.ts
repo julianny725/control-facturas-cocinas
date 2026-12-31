@@ -47,7 +47,7 @@ export async function prepararResumen(admin: Admin, cual: CualSemana): Promise<{
     todas<{ id: string; codigo: string; cocina_id: string; estado: string; total_ocr: number | null; total_aprobado: number | null }>((a, b) =>
       admin.from("facturas").select("id, codigo, cocina_id, estado, total_ocr, total_aprobado").eq("periodo_id", p.id).order("id").range(a, b)),
     todas<{ cocina_id: string; fuera_de_plazo: boolean }>((a, b) =>
-      admin.from("envios").select("cocina_id, fuera_de_plazo").eq("periodo_id", p.id).gt("cantidad_archivos", 0).order("id").range(a, b)),
+      admin.from("envios").select("cocina_id, fuera_de_plazo").eq("periodo_id", p.id).not("encargado_id", "is", null).gt("cantidad_archivos", 0).order("id").range(a, b)),
     todas<{ cocina_id: string; nombre_completo: string }>((a, b) =>
       admin.from("encargados").select("cocina_id, nombre_completo").eq("estado_acceso", "activo").lte("fecha_registro", p.cierre).order("nombre_completo").order("id").range(a, b)),
     todas<{ id: string; facturas: Uno<{ id: string }> }>((a, b) =>
