@@ -3,6 +3,7 @@ import { crearClienteServidor } from "./supabase/server";
 import { cargarCocinas } from "./datos";
 import { obtenerSesion } from "./sesion";
 import { restarDias, type Compra } from "./precios-comparacion";
+import { calificarSuplidores, DIAS_CALIFICACION, type Calificacion, type FacturaCalificable } from "./calificacion-suplidores";
 
 export type FilaSuplidor = {
   clave: string;                 // RNC o, si no hay, el nombre leído
@@ -13,6 +14,7 @@ export type FilaSuplidor = {
   telefono: string | null; contacto: string | null; notas: string | null;
   facturas: number; aprobado: number; enRevision: number; observadas: number;
   cocinas: string[]; ultima: string | null;
+  calificacion: Calificacion | null; // null: sin facturas revisadas en el período
 };
 export type Producto = { id: string; nombre: string; unidad: string; alias: string[]; activo: boolean };
 export type Precio = { producto: string; unidad: string; precio: number; fecha: string; cocinaId: string; proveedor: string | null; facturaId: string };
@@ -30,24 +32,37 @@ async function todas<T>(consulta: (desde: number) => PromiseLike<{ data: T[] | n
 
 export async function cargarSuplidores() {
   const supabase = await crearClienteServidor();
-  const [cocinas, sesion, provs, facts] = await Promise.all([
-    cargarCocinas(supabase), obtenerSesion(),
+  const sesion = await obtenerSesion(); // lee las cookies antes de consultar la hora
+  const hoy = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+  const desde = restarDias(hoy, DIAS_CALIFICACION);
+  const [cocinas, compras, prods, auditorias, provs, facts] = await Promise.all([
+    cargarCocinas(supabase), cargarCompras(supabase, desde),
+    supabase.from("productos").select("nombre, unidad, alias, activo"),
+    // La auditoría nunca es anterior a la factura, así que este filtro cubre todas las recibidas desde esa fecha.
+    todas<{ factura_id: string; hallazgos: { codigo: string }[] | null }>((d) =>
+      supabase.from("auditoria_vigente").select("factura_id, hallazgos").gte("creado_en", desde).order("factura_id").range(d, d + 999)),
     supabase.from("proveedores").select("id, nombre_comercial, razon_social, rnc, telefono, contacto, notas").order("nombre_comercial"),
-    todas<{ rnc_proveedor: string | null; nombre_proveedor: string | null; razon_social_proveedor: string | null; proveedor_id: string | null; estado: string; semaforo: string; total_ocr: number | null; total_aprobado: number | null; cocina_id: string; fecha_emision: string | null }>((d) =>
-      supabase.from("facturas").select("rnc_proveedor, nombre_proveedor, razon_social_proveedor, proveedor_id, estado, semaforo, total_ocr, total_aprobado, cocina_id, fecha_emision").range(d, d + 999)),
+    todas<{ id: string; codigo: string; creado_en: string; rnc_proveedor: string | null; nombre_proveedor: string | null; razon_social_proveedor: string | null; proveedor_id: string | null; estado: string; semaforo: string; total_ocr: number | null; total_aprobado: number | null; cocina_id: string; fecha_emision: string | null }>((d) =>
+      supabase.from("facturas").select("id, codigo, creado_en, rnc_proveedor, nombre_proveedor, razon_social_proveedor, proveedor_id, estado, semaforo, total_ocr, total_aprobado, cocina_id, fecha_emision").order("id").range(d, d + 999)),
   ]);
   if (provs.error) throw new Error(provs.error.message);
+  if (prods.error) throw new Error(prods.error.message);
+  const hallazgos = new Map(auditorias.map((a) => [a.factura_id, (a.hallazgos ?? []).map((h) => h.codigo)]));
+  const claveDe = new Map<string, string>();
+  const calificables: FacturaCalificable[] = [];
   const mapa = new Map<string, FilaSuplidor>();
   for (const p of provs.data ?? []) {
-    mapa.set(p.rnc ?? `id:${p.id}`, { clave: p.rnc ?? `id:${p.id}`, proveedorId: p.id, nombre: p.nombre_comercial, razonSocial: p.razon_social, rnc: p.rnc, telefono: p.telefono, contacto: p.contacto, notas: p.notas, facturas: 0, aprobado: 0, enRevision: 0, observadas: 0, cocinas: [], ultima: null });
+    mapa.set(p.rnc ?? `id:${p.id}`, { clave: p.rnc ?? `id:${p.id}`, proveedorId: p.id, nombre: p.nombre_comercial, razonSocial: p.razon_social, rnc: p.rnc, telefono: p.telefono, contacto: p.contacto, notas: p.notas, facturas: 0, aprobado: 0, enRevision: 0, observadas: 0, cocinas: [], ultima: null, calificacion: null });
   }
   for (const f of facts) {
-    if (f.estado === "rechazada" || f.estado === "posible_duplicado") continue;
     const clave = f.rnc_proveedor ?? (f.nombre_proveedor ? `nombre:${f.nombre_proveedor.toLowerCase()}` : null);
     if (!clave) continue;
+    claveDe.set(f.id, clave);
+    if (f.creado_en >= desde) calificables.push({ id: f.id, codigo: f.codigo, clave, estado: f.estado, hallazgos: hallazgos.get(f.id) ?? [] });
+    if (f.estado === "rechazada" || f.estado === "posible_duplicado") continue;
     let s = mapa.get(clave);
     if (!s) {
-      s = { clave, proveedorId: null, nombre: f.nombre_proveedor ?? f.razon_social_proveedor ?? "Sin nombre", razonSocial: f.razon_social_proveedor, rnc: f.rnc_proveedor, telefono: null, contacto: null, notas: null, facturas: 0, aprobado: 0, enRevision: 0, observadas: 0, cocinas: [], ultima: null };
+      s = { clave, proveedorId: null, nombre: f.nombre_proveedor ?? f.razon_social_proveedor ?? "Sin nombre", razonSocial: f.razon_social_proveedor, rnc: f.rnc_proveedor, telefono: null, contacto: null, notas: null, facturas: 0, aprobado: 0, enRevision: 0, observadas: 0, cocinas: [], ultima: null, calificacion: null };
       mapa.set(clave, s);
     }
     s.facturas++;
@@ -56,6 +71,9 @@ export async function cargarSuplidores() {
     if (!s.cocinas.includes(f.cocina_id)) s.cocinas.push(f.cocina_id);
     if (f.fecha_emision && (!s.ultima || f.fecha_emision > s.ultima)) s.ultima = f.fecha_emision;
   }
+  // Los precios se agrupan con la misma clave de esta lista (RNC o nombre leído).
+  const notas = calificarSuplidores(calificables, compras.map((c) => ({ ...c, suplidorClave: claveDe.get(c.facturaId) ?? null })), prods.data ?? []);
+  for (const [clave, s] of mapa) s.calificacion = notas.get(clave) ?? null;
   const filas = [...mapa.values()].sort((a, b) => b.aprobado + b.enRevision - (a.aprobado + a.enRevision) || a.nombre.localeCompare(b.nombre));
   return { cocinas, filas, puedeGestionar: !!sesion?.permisos.has("proveedores.gestionar") };
 }

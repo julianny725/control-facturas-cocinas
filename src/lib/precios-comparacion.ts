@@ -8,7 +8,7 @@ export type Compra = {
 };
 type Referencia = { nombre: string; unidad: string; alias: string[]; activo: boolean };
 
-export type Resumen = { precio: number; ultimo: number; fecha: string; facturaId: string; compras: number };
+export type Resumen = { precio: number; ultimo: number; fecha: string; facturaId: string; compras: number; importe: number };
 export type PorCocina = Resumen & { cocinaId: string; diferencia: number };
 export type PorSuplidor = Resumen & { clave: string; nombre: string; cocinas: string[]; diferencia: number };
 export type Comparacion = {
@@ -56,6 +56,7 @@ function resumir(l: Fila[]): Resumen {
   return {
     precio: l.reduce((s, x) => s + x.neto * peso(x), 0) / l.reduce((s, x) => s + peso(x), 0),
     ultimo: ultimo.neto, fecha: ultimo.fecha, facturaId: ultimo.facturaId, compras: l.length,
+    importe: l.reduce((s, x) => s + x.neto * (x.cantidad !== null && x.cantidad > 0 ? x.cantidad : 1), 0),
   };
 }
 
