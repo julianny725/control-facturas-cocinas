@@ -100,7 +100,7 @@ export function PanelBetaagro({ cocinas, compras, creditos, ajenas, hoy, puedeAn
             </Link>
             <div className="px-5 pb-2 sm:w-64 sm:shrink-0 sm:pb-0 sm:pl-0">
               {c.propia ? <ParaCocina documentoId={c.documentoId} valor={c.paraCocina} cocinas={cocinas} puede={puedeAnotar} />
-                : <p className="text-xs text-suave">Para {cocinas.find((k) => k.id === c.paraCocina)?.nombreCorto}{c.cajaChica && ", por su caja chica"}</p>}
+                : <p className="text-xs text-suave">Para {cocinas.find((k) => k.id === c.paraCocina)?.nombreCorto}</p>}
             </div>
           </li>
         ))}</ul>

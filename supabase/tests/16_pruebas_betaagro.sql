@@ -10,16 +10,19 @@ select pruebas.ok((select count(*) = 6 from categorias_gastos c join empresas e 
 
 set role service_role;
 insert into subidas_facturas (id, subido_por, ruta_temporal, nombre_original, tipo_mime, tamano_bytes, sha256, estado)
-select ('d1000000-0000-0000-0000-00000000000' || n)::uuid, '00000000-0000-0000-0000-00000000000a', 'b/' || n, n || '.jpg', 'image/jpeg', 10, 'huella-b' || n, 'leyendo' from generate_series(1, 6) n;
+select ('d1000000-0000-0000-0000-00000000000' || n)::uuid, '00000000-0000-0000-0000-00000000000a', 'b/' || n, n || '.jpg', 'image/jpeg', 10, 'huella-b' || n, 'leyendo' from generate_series(1, 7) n;
 select registrar_subida('d1000000-0000-0000-0000-000000000001', bta, bta || '/x/1.jpg') from b;
-select registrar_subida(('d1000000-0000-0000-0000-00000000000' || n)::uuid, sdv, sdv || '/x/' || n || '.jpg') from b, generate_series(2, 6) n;
+select registrar_subida(('d1000000-0000-0000-0000-00000000000' || n)::uuid, sdv, sdv || '/x/' || n || '.jpg') from b, generate_series(2, 7) n;
+reset role;
+update documentos set destino = 'caja_chica' where id = 'd1000000-0000-0000-0000-000000000007';
+set role service_role;
 insert into facturas (id, documento_id, cocina_id, estado, semaforo, rnc_comprador, razon_social_comprador, categoria_id, fecha_emision)
 select ('d1000000-0000-0000-0000-0000000000f' || n)::uuid, ('d1000000-0000-0000-0000-00000000000' || n)::uuid, case when n = 1 then bta else sdv end, 'pendiente_revision', 'amarillo', rnc, nombre,
        case c when 'carnes' then carnes when 'arroz' then arroz end, current_date - 5
   from b, (values (1, '132697571', 'BETAAGRO SRL', 'carnes'), (2, '131302963', 'Soy de Villa', 'carnes'), (3, '131302963', 'Soy de Villa', 'arroz'),
-                  (4, null, 'Beta Agro, S.R.L.', 'carnes'), (5, null, null, 'carnes'), (6, '131302963', 'Soy de Villa', 'arroz')) v(n, rnc, nombre, c);
+                  (4, null, 'Beta Agro, S.R.L.', 'carnes'), (5, null, null, 'carnes'), (6, '131302963', 'Soy de Villa', 'arroz'), (7, '131302963', 'Soy de Villa', 'carnes')) v(n, rnc, nombre, c);
 insert into detalle_facturas (factura_id, linea, descripcion, subtotal, categoria_id) select 'd1000000-0000-0000-0000-0000000000f6', 1, 'Tomate', 100, vegetales from b;
-select auditar_factura_servidor(('d1000000-0000-0000-0000-0000000000f' || n)::uuid) is not null from generate_series(1, 6) n;
+select auditar_factura_servidor(('d1000000-0000-0000-0000-0000000000f' || n)::uuid) is not null from generate_series(1, 7) n;
 reset role;
 create function pg_temp.regla(n int) returns text language sql as $$
   select coalesce((select x->>'gravedad' from auditoria_vigente a, jsonb_array_elements(a.hallazgos) x where a.factura_id = ('d1000000-0000-0000-0000-0000000000f' || n)::uuid and x->>'codigo' = 'categoria_otra_empresa'), 'no') $$;
@@ -33,6 +36,7 @@ select pruebas.ok(pg_temp.regla(4) = 'no', 'Reconoce a Betaagro por el nombre cu
 select pruebas.ok(pg_temp.regla(5) = 'no', 'Sin comprador leído no se acusa a nadie');
 select pruebas.ok(pg_temp.regla(6) = 'media' and pg_temp.avisos(6) = 0, 'Compra mixta con vegetales: se señala, sin alerta');
 
+select pruebas.ok(pg_temp.regla(7) = 'no' and pg_temp.avisos(7) = 0, 'Carne enviada por un encargado: va a su caja chica, sin alerta');
 set role authenticated;
 select pruebas.como('00000000-0000-0000-0000-00000000000a');
 select anotar_cocina_compra('d1000000-0000-0000-0000-000000000001', vrn) from b;

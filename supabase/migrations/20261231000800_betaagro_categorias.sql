@@ -1,10 +1,12 @@
 -- =====================================================================
 -- Pescados, frutas y víveres también van solo a nombre de Betaagro
--- (con carnes, pollo y vegetales). Cambia además el texto de la alerta, que ya no es solo de carnes y vegetales.
+-- (con carnes, pollo y vegetales). La regla vale solo para las facturas que sube administración:
+-- las que envían los encargados van siempre a su caja chica, sin alerta de Betaagro. Cambia además el texto de la alerta, que ya no es solo de carnes y vegetales.
 -- Necesita betaagro.sql. Se puede correr más de una vez sin dañar nada.
 -- =====================================================================
 do $$
 declare v_empresa uuid; f text; c text[]; cambios constant text[][] := array[
+  ['if found and (f.rnc_comprador is not null or', 'if found and exists (select 1 from public.documentos d where d.id = f.documento_id and d.destino = ''suplidor'') and (f.rnc_comprador is not null or'],
   ['''. Las carnes y los vegetales van solo a nombre de '' || solo.razon_social', '''. Esas compras van solo a nombre de '' || rtrim(solo.razon_social, ''.'')'],
   ['''Carnes o vegetales a otra empresa''', '''Compra que debe ir a Betaagro''']];
 begin
