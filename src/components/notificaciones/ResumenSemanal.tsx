@@ -92,14 +92,14 @@ export function ResumenSemanal({ ajustes: a, cambiar, guardar, cambiado, guardan
             <Boton variante="secundario" type="button" disabled={ocupado} onClick={ver}>{ocupado ? <Loader2 className="size-4 animate-spin" /> : <Eye className="size-4" />}Ver resumen</Boton>
             {vista && (
               <a href={`https://wa.me/?text=${encodeURIComponent(vista.whatsapp)}`} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-linea bg-white px-4 py-2 text-sm font-medium text-noche-700 transition hover:border-petroleo-200 hover:bg-petroleo-50">
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-linea bg-panel px-4 py-2 text-sm font-medium text-noche-700 transition hover:border-petroleo-200 hover:bg-petroleo-50">
                 <MessageCircle className="size-4" />Compartir por WhatsApp
               </a>
             )}
             {listo && <Boton variante="secundario" type="button" disabled={ocupado || cambiado} title={cambiado ? "Guarde los ajustes primero" : undefined} onClick={enviar}><Send className="size-4" />Enviarlo ahora</Boton>}
           </div>
           {mensaje && <p role="status" className={clsx("text-xs", mensaje.ok ? "text-verde-600" : "text-rojo-600")}>{mensaje.texto}</p>}
-          {vista && <iframe title={vista.asunto} srcDoc={vista.html} sandbox="" className="h-[520px] w-full rounded-xl border border-linea bg-white" />}
+          {vista && <iframe title={vista.asunto} srcDoc={vista.html} sandbox="" className="h-[520px] w-full rounded-xl border border-linea bg-panel" />}
         </div>
       </div>
     </Tarjeta>

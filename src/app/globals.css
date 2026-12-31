@@ -2,8 +2,8 @@
 
 /* Identidad visual — Sistema Integral de Control Documental */
 @theme {
-  --color-petroleo-50: #e8f3f5;
-  --color-petroleo-100: #c6e1e6;
+  --color-petroleo-50: #14344a;
+  --color-petroleo-100: #1b4a5c;
   --color-petroleo-200: #93c5cf;
   --color-petroleo-300: #5fa6b4;
   --color-petroleo-400: #2f8798;
@@ -19,36 +19,67 @@
   --color-noche-800: #0c1a2e;
   --color-noche-900: #081322;
 
-  --color-dorado-100: #f6eedd;
+  --color-dorado-100: #352f27;
   --color-dorado-300: #e2cc9b;
   --color-dorado-400: #d4b87c;
   --color-dorado-500: #c9a55c;
   --color-dorado-600: #a9873f;
 
-  --color-fondo: #f5f7f8;
-  --color-linea: #e3e8ec;
-  --color-tinta: #0f1b2a;
-  --color-suave: #5b6b7c;
+  --color-fondo: #0a1524;
+  --color-panel: #13233a;
+  --color-lateral: #07101c;
+  --color-linea: #263a55;
+  --color-tinta: #e6edf4;
+  --color-suave: #9fb0c2;
 
-  --color-coral-50: #fff1ed;
+  --color-coral-50: #3b2832;
   --color-coral-500: #ef7a5f;
   --color-coral-600: #d9604a;
-  --color-verde-50: #e9f7f0;
+  --color-verde-50: #133a3c;
   --color-verde-500: #2e9e6b;
   --color-verde-600: #237f55;
-  --color-rojo-50: #fdecec;
+  --color-rojo-50: #40212f;
   --color-rojo-500: #c8343b;
   --color-rojo-600: #a82930;
-  --color-ambar-50: #fff7e6;
+  --color-ambar-50: #3a3126;
   --color-ambar-500: #e0a325;
   --color-ambar-600: #b98113;
 
+  /* Series de gráficos (validadas para daltonismo sobre el panel) */
+  --color-serie-registrado: #0f9cb8;
+  --color-serie-aprobado: #b98f3e;
+
+  /* Sobre fondo oscuro los textos usan tonos claros; los rellenos conservan el color de marca. */
+  --text-color-noche-600: #c3cfdb;
+  --text-color-noche-700: #d5dee7;
+  --text-color-noche-800: #f0f4f8;
+  --text-color-petroleo-500: #7cc3d1;
+  --text-color-petroleo-600: #7cc3d1;
+  --text-color-petroleo-700: #8fd0dc;
+  --text-color-petroleo-800: #a9dde6;
+  --text-color-dorado-500: #dcc084;
+  --text-color-dorado-600: #dcc084;
+  --text-color-dorado-700: #e2cc9b;
+  --text-color-coral-500: #ff9d86;
+  --text-color-coral-600: #ff9d86;
+  --text-color-verde-500: #6fd3a4;
+  --text-color-verde-600: #6fd3a4;
+  --text-color-rojo-500: #ff9ea2;
+  --text-color-rojo-600: #ff9ea2;
+  --text-color-ambar-500: #f0c263;
+  --text-color-ambar-600: #f0c263;
+  --background-color-coral-500: #c94f37;
+  --background-color-petroleo-600: #136f82;
+  --background-color-petroleo-700: #0b4a5a;
+  --border-color-petroleo-200: #2f8798;
+
   --font-sans: var(--font-inter);
-  --font-display: var(--font-fraunces);
+  --font-display: var(--font-manrope);
 }
 
 html,
 body {
+  color-scheme: dark;
   background: var(--color-fondo);
   color: var(--color-tinta);
 }
@@ -67,17 +98,88 @@ body {
   color: var(--color-noche-900);
 }
 
+/* Listas desplegables con la misma flecha en todos los navegadores */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fb0c2' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+}
+
+/* Movimiento: entrada breve al abrir una pantalla y crecimiento de las barras.
+   Solo opacidad/desplazamiento de entrada; no deja transform para no afectar ventanas fijas. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .entrar {
+    animation: entrar 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .crecer {
+    animation: crecer 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    transform-origin: left;
+  }
+  .ventana,
+  dialog[open] {
+    animation: ventana 0.18s ease-out;
+  }
+}
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes crecer {
+  from { transform: scaleX(0); }
+}
+@keyframes ventana {
+  from { opacity: 0; transform: scale(0.97); }
+}
+.sin-barra { scrollbar-width: none; }
+.sin-barra::-webkit-scrollbar { display: none; }
+
 /* Barra de desplazamiento discreta */
 .scroll-fino::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 .scroll-fino::-webkit-scrollbar-thumb {
-  background: #c9d3da;
+  background: #2f4562;
   border-radius: 8px;
 }
 
+/* Al imprimir se vuelve a papel blanco y texto oscuro. */
 @media print {
+  :root {
+    --color-fondo: #ffffff;
+    --color-panel: #ffffff;
+    --color-linea: #d5dbe0;
+    --color-tinta: #0f1b2a;
+    --color-suave: #5b6b7c;
+    --color-petroleo-50: #e8f3f5;
+    --color-petroleo-100: #c6e1e6;
+    --color-dorado-100: #f6eedd;
+    --color-coral-50: #fff1ed;
+    --color-verde-50: #e9f7f0;
+    --color-rojo-50: #fdecec;
+    --color-ambar-50: #fff7e6;
+    --text-color-noche-600: #162a45;
+    --text-color-noche-700: #112139;
+    --text-color-noche-800: #0c1a2e;
+    --text-color-petroleo-500: #136f82;
+    --text-color-petroleo-600: #0e5a6b;
+    --text-color-petroleo-700: #0b4756;
+    --text-color-petroleo-800: #083642;
+    --text-color-dorado-500: #a9873f;
+    --text-color-dorado-600: #8a6c2e;
+    --text-color-dorado-700: #6f5622;
+    --text-color-coral-500: #c04f3a;
+    --text-color-coral-600: #c04f3a;
+    --text-color-verde-500: #237f55;
+    --text-color-verde-600: #237f55;
+    --text-color-rojo-500: #c8343b;
+    --text-color-rojo-600: #a82930;
+    --text-color-ambar-500: #8f620a;
+    --text-color-ambar-600: #8f620a;
+  }
+  html, body { color-scheme: light; print-color-adjust: exact; }
   .no-print {
     display: none !important;
   }

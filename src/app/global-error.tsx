@@ -4,7 +4,7 @@
 export default function ErrorGeneral({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="es">
-      <body style={{ fontFamily: "system-ui, sans-serif", textAlign: "center", padding: "20vh 24px", color: "#12263a" }}>
+      <body style={{ fontFamily: "system-ui, sans-serif", textAlign: "center", padding: "20vh 24px", color: "#e6edf4", background: "#0a1524" }}>
         <title>No pudo cargar</title>
         <h1 style={{ fontSize: 22 }}>La plataforma no pudo cargar</h1>
         <p>Puede ser la conexión. Sus datos no se han perdido.</p>

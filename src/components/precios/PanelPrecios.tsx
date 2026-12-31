@@ -64,7 +64,7 @@ export function PanelPrecios({ productos, precios, cocinas, compras, hoy, umbral
 
   return (
     <div className="space-y-5">
-      <div className="flex w-fit gap-1 rounded-xl border border-linea bg-white p-1" role="group" aria-label="Vista de precios">
+      <div className="flex w-fit gap-1 rounded-xl border border-linea bg-panel p-1" role="group" aria-label="Vista de precios">
         {([["comparar", "Comparar cocinas"], ["evolucion", "Evolución por producto"]] as const).map(([v, t]) => (
           <button key={v} onClick={() => setVista(v)} aria-pressed={vista === v}
             className={clsx("rounded-lg px-3.5 py-1.5 text-sm font-medium", vista === v ? "bg-petroleo-600 text-white" : "text-noche-600 hover:bg-fondo")}>{t}</button>
@@ -80,7 +80,7 @@ export function PanelPrecios({ productos, precios, cocinas, compras, hoy, umbral
               <input value={edicion.nombre} onChange={(e) => setEdicion({ ...edicion, nombre: e.target.value })} placeholder="Arroz" className="mt-1 w-full rounded-xl border border-linea px-3 py-2 text-sm" />
             </label>
             <label className="block text-xs font-medium text-noche-600">Unidad
-              <select value={edicion.unidad} onChange={(e) => setEdicion({ ...edicion, unidad: e.target.value })} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm">
+              <select value={edicion.unidad} onChange={(e) => setEdicion({ ...edicion, unidad: e.target.value })} className="mt-1 w-full rounded-xl border border-linea bg-panel px-3 py-2 text-sm">
                 {UNIDADES.map((u) => <option key={u} value={u}>{u}</option>)}
               </select>
             </label>
@@ -120,7 +120,7 @@ export function PanelPrecios({ productos, precios, cocinas, compras, hoy, umbral
                         {variacion > 0 ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}{variacion > 0 ? "+" : ""}{variacion.toFixed(1)} %
                       </span>
                     )}
-                    {puedeGestionar && <button onClick={(e) => { e.stopPropagation(); setError(null); setEdicion({ id: p.id, nombre: p.nombre, unidad: p.unidad, alias: p.alias.join(", "), activo: p.activo }); }} className="rounded-lg p-1 text-suave hover:bg-white" aria-label={`Editar ${p.nombre}`}><Pencil className="size-3.5" /></button>}
+                    {puedeGestionar && <button onClick={(e) => { e.stopPropagation(); setError(null); setEdicion({ id: p.id, nombre: p.nombre, unidad: p.unidad, alias: p.alias.join(", "), activo: p.activo }); }} className="rounded-lg p-1 text-suave hover:bg-panel" aria-label={`Editar ${p.nombre}`}><Pencil className="size-3.5" /></button>}
                   </div>
                 </li>
               ))}

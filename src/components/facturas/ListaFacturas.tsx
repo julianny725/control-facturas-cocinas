@@ -112,8 +112,8 @@ export function ListaFacturas({ filas, pendientes, cocinas, demo, iaLista, puede
         <div className="flex flex-wrap items-center gap-2 border-b border-linea px-4 py-3">
           {GRUPOS.map((g) => (
             <button key={g.id} onClick={() => setGrupo(g.id)}
-              className={clsx("rounded-full px-3 py-1.5 text-sm font-medium transition", grupo === g.id ? "bg-noche-800 text-white" : "text-noche-600 hover:bg-petroleo-50")}>
-              {g.etiqueta} <span className={clsx("ml-1 tabular-nums", grupo === g.id ? "text-dorado-300" : "text-suave")}>{fmtN(conteo[g.id])}</span>
+              className={clsx("rounded-full px-3 py-1.5 text-sm font-medium transition", grupo === g.id ? "bg-petroleo-600 text-white" : "text-noche-600 hover:bg-petroleo-50")}>
+              {g.etiqueta} <span className={clsx("ml-1 tabular-nums", grupo === g.id ? "text-white/85" : "text-suave")}>{fmtN(conteo[g.id])}</span>
             </button>
           ))}
         </div>
@@ -121,9 +121,9 @@ export function ListaFacturas({ filas, pendientes, cocinas, demo, iaLista, puede
           <label className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-suave" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código, NCF, RNC, suplidor o encargado"
-              className="w-full rounded-xl border border-linea bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-petroleo-400" />
+              className="w-full rounded-xl border border-linea bg-panel py-2 pl-9 pr-3 text-sm outline-none focus:border-petroleo-400" />
           </label>
-          <select value={cocina} onChange={(e) => setCocina(e.target.value)} className="rounded-xl border border-linea bg-white px-3 py-2 text-sm sm:w-56" aria-label="Cocina">
+          <select value={cocina} onChange={(e) => setCocina(e.target.value)} className="rounded-xl border border-linea bg-panel px-3 py-2 text-sm sm:w-56" aria-label="Cocina">
             <option value="">Todas las cocinas</option>
             {cocinas.map((c) => <option key={c.id} value={c.id}>{c.nombreCorto}</option>)}
           </select>

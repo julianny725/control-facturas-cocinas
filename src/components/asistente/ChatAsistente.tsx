@@ -46,7 +46,7 @@ export function ChatAsistente({ nombre }: { nombre: string }) {
   };
 
   return (
-    <div className="flex min-h-[calc(100dvh-260px)] flex-col rounded-2xl border border-linea bg-white">
+    <div className="flex min-h-[calc(100dvh-260px)] flex-col rounded-2xl border border-linea bg-panel">
       <div className="flex items-center justify-between gap-3 border-b border-linea px-5 py-3">
         <p className="flex items-center gap-2 text-xs text-suave"><ShieldCheck className="size-4 text-verde-500" />Solo consulta datos reales que usted puede ver. No aprueba ni modifica nada.</p>
         {mensajes.length > 0 && <Boton variante="fantasma" type="button" className="px-2 py-1 text-xs" onClick={() => setMensajes([])} disabled={ocupado}><RotateCcw className="size-3.5" />Nueva conversación</Boton>}
@@ -55,7 +55,7 @@ export function ChatAsistente({ nombre }: { nombre: string }) {
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
         {!mensajes.length && (
           <div className="mx-auto max-w-2xl py-6 text-center">
-            <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-noche-800 text-dorado-400"><Bot className="size-6" /></div>
+            <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-petroleo-700 text-dorado-400"><Bot className="size-6" /></div>
             <p className="mt-3 font-display text-xl font-semibold text-noche-800">Hola, {nombre}. ¿Qué desea consultar?</p>
             <p className="mt-1 text-sm text-suave">Cada respuesta indica el período, separa lo aprobado de lo pendiente y enlaza las facturas que la respaldan.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -70,7 +70,7 @@ export function ChatAsistente({ nombre }: { nombre: string }) {
             {m.rol === "usuario" ? (
               <p className="max-w-[80%] rounded-2xl rounded-br-md bg-petroleo-600 px-4 py-2.5 text-sm text-white">{m.texto}</p>
             ) : (
-              <div className={clsx("max-w-[92%] rounded-2xl rounded-bl-md border px-4 py-3", m.error ? "border-rojo-500/30 bg-rojo-50 text-sm text-rojo-600" : "border-linea bg-white")}>
+              <div className={clsx("max-w-[92%] rounded-2xl rounded-bl-md border px-4 py-3", m.error ? "border-rojo-500/30 bg-rojo-50 text-sm text-rojo-600" : "border-linea bg-panel")}>
                 {m.error ? m.texto : <TextoRespuesta texto={m.texto} citas={m.citas ?? []} />}
                 {!m.error && (m.citas?.length || m.consultas) ? (
                   <p className="mt-2 border-t border-linea pt-2 text-[11px] text-suave">

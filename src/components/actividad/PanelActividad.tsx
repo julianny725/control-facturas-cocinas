@@ -93,7 +93,7 @@ export function PanelActividad({ cocinas, filas, total, usuarios, pagina, porPag
       ? { ok: true, texto: `Historial íntegro: se verificaron ${fmtN(r.datos.filas)} operaciones y ninguna fue alterada ni borrada.` }
       : { ok: false, texto: `La cadena se rompe en la operación #${r.datos.rotaEn}: ${r.datos.detalle}` });
   });
-  const sel = "rounded-xl border border-linea bg-white px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400";
+  const sel = "rounded-xl border border-linea bg-panel px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400";
 
   return (
     <div className="space-y-6">
@@ -166,7 +166,7 @@ export function PanelActividad({ cocinas, filas, total, usuarios, pagina, porPag
                               <tbody>{c.map((x) => <tr key={x.campo} className="border-t border-linea"><td className="py-1 pr-3 font-mono">{x.campo}</td><td className="py-1 pr-3 text-rojo-600">{valor(x.antes)}</td><td className="py-1 text-verde-600">{valor(x.despues)}</td></tr>)}</tbody>
                             </table>
                           ) : (
-                            <pre className="max-h-64 max-w-3xl overflow-auto rounded-lg bg-white p-3 font-mono text-[11px] text-noche-700">{JSON.stringify(f.nuevo ?? f.anterior, null, 1)}</pre>
+                            <pre className="max-h-64 max-w-3xl overflow-auto rounded-lg bg-panel p-3 font-mono text-[11px] text-noche-700">{JSON.stringify(f.nuevo ?? f.anterior, null, 1)}</pre>
                           )}
                           <p className="mt-2 break-all font-mono text-[10px] text-suave">Huella: {f.hash}</p>
                         </td>

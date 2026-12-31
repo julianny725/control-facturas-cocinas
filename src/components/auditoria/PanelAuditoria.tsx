@@ -50,7 +50,7 @@ export function PanelAuditoria({ filas, cocinas, puedeAuditar }: { filas: FilaAu
       <div className="grid gap-3 sm:grid-cols-3">
         {SEMAFOROS.map((s) => (
           <button key={s.id} onClick={() => setSemaforo(semaforo === s.id ? "" : s.id)}
-            className={clsx("flex items-center gap-3 rounded-2xl border bg-white p-4 text-left transition", semaforo === s.id ? "border-petroleo-500 ring-2 ring-petroleo-500/20" : "border-linea hover:border-petroleo-200")}>
+            className={clsx("flex items-center gap-3 rounded-2xl border bg-panel p-4 text-left transition", semaforo === s.id ? "border-petroleo-500 ring-2 ring-petroleo-500/20" : "border-linea hover:border-petroleo-200")}>
             <span className={clsx("size-3 rounded-full", COLOR_SEMAFORO[s.id])} />
             <span className="flex-1 text-sm font-medium text-noche-700">{s.etiqueta}</span>
             <span className="font-display text-2xl font-semibold tabular-nums text-noche-800">{fmtN(porSemaforo[s.id])}</span>
@@ -63,10 +63,10 @@ export function PanelAuditoria({ filas, cocinas, puedeAuditar }: { filas: FilaAu
         accion={puedeAuditar ? <Boton variante="secundario" onClick={todo} disabled={ocupado}>{ocupado ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Volver a auditar todo</Boton> : undefined}>
         {mensaje && <p role="status" className={clsx("mx-5 mb-3 rounded-xl px-3 py-2 text-sm", mensaje.ok ? "bg-verde-50 text-verde-600" : "bg-rojo-50 text-rojo-600")}>{mensaje.texto}</p>}
         <div className="flex flex-wrap gap-2 border-y border-linea px-4 py-3">
-          <button onClick={() => setGrupo("")} className={clsx("rounded-full px-3 py-1.5 text-sm font-medium", !grupo ? "bg-noche-800 text-white" : "text-noche-600 hover:bg-petroleo-50")}>Todos</button>
+          <button onClick={() => setGrupo("")} className={clsx("rounded-full px-3 py-1.5 text-sm font-medium", !grupo ? "bg-petroleo-600 text-white" : "text-noche-600 hover:bg-petroleo-50")}>Todos</button>
           {porGrupo.map(({ g, n }) => (
-            <button key={g} onClick={() => setGrupo(g)} className={clsx("rounded-full px-3 py-1.5 text-sm font-medium", grupo === g ? "bg-noche-800 text-white" : "text-noche-600 hover:bg-petroleo-50")}>
-              {GRUPO_HALLAZGO[g]} <span className={clsx("ml-1 tabular-nums", grupo === g ? "text-dorado-300" : "text-suave")}>{fmtN(n)}</span>
+            <button key={g} onClick={() => setGrupo(g)} className={clsx("rounded-full px-3 py-1.5 text-sm font-medium", grupo === g ? "bg-petroleo-600 text-white" : "text-noche-600 hover:bg-petroleo-50")}>
+              {GRUPO_HALLAZGO[g]} <span className={clsx("ml-1 tabular-nums", grupo === g ? "text-white/85" : "text-suave")}>{fmtN(n)}</span>
             </button>
           ))}
         </div>
@@ -75,7 +75,7 @@ export function PanelAuditoria({ filas, cocinas, puedeAuditar }: { filas: FilaAu
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-suave" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por código, NCF o suplidor" className="w-full rounded-xl border border-linea py-2 pl-9 pr-3 text-sm outline-none focus:border-petroleo-400" />
           </label>
-          <select value={cocina} onChange={(e) => setCocina(e.target.value)} className="rounded-xl border border-linea bg-white px-3 py-2 text-sm sm:w-56" aria-label="Cocina">
+          <select value={cocina} onChange={(e) => setCocina(e.target.value)} className="rounded-xl border border-linea bg-panel px-3 py-2 text-sm sm:w-56" aria-label="Cocina">
             <option value="">Todas las cocinas</option>
             {cocinas.map((c) => <option key={c.id} value={c.id}>{c.nombreCorto}</option>)}
           </select>

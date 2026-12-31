@@ -9,12 +9,12 @@ export type Cocina = {
 
 /** Las seis unidades independientes del sistema. */
 export const COCINAS: Cocina[] = [
-  { id: "soy-de-villa", codigo: "SDV", nombre: "Cocina Soy de Villa", nombreCorto: "Soy de Villa", provincia: "La Romana", color: "#00849c" },
-  { id: "grupo-verneti", codigo: "VRN", nombre: "Cocina Grupo Verneti", nombreCorto: "Verneti", provincia: "La Romana", color: "#d08c1a" },
-  { id: "hiltan-investments", codigo: "HLT", nombre: "Cocina Hiltan Investments SRL", nombreCorto: "Hiltan", provincia: "San Pedro de Macorís", color: "#4c5fd0" },
-  { id: "nonspill-corporation", codigo: "NSP", nombre: "Cocina Nonspill Corporation SRL", nombreCorto: "Nonspill", provincia: "San Pedro de Macorís", color: "#c0508f" },
-  { id: "oneal-green-services", codigo: "ONG", nombre: "Cocina O Neal Green Services SRL", nombreCorto: "O Neal Green", provincia: "Higüey, La Altagracia", color: "#7c55d8" },
-  { id: "grupo-blanco-cab", codigo: "GBC", nombre: "Cocina Grupo Blanco CAB SRL", nombreCorto: "Blanco CAB", provincia: "Higüey, La Altagracia", color: "#00b0a0" },
+  { id: "soy-de-villa", codigo: "SDV", nombre: "Cocina Soy de Villa", nombreCorto: "Soy de Villa", provincia: "La Romana", color: "#0095af" },
+  { id: "grupo-verneti", codigo: "VRN", nombre: "Cocina Grupo Verneti", nombreCorto: "Verneti", provincia: "La Romana", color: "#c98616" },
+  { id: "hiltan-investments", codigo: "HLT", nombre: "Cocina Hiltan Investments SRL", nombreCorto: "Hiltan", provincia: "San Pedro de Macorís", color: "#6f80ea" },
+  { id: "nonspill-corporation", codigo: "NSP", nombre: "Cocina Nonspill Corporation SRL", nombreCorto: "Nonspill", provincia: "San Pedro de Macorís", color: "#d0609f" },
+  { id: "oneal-green-services", codigo: "ONG", nombre: "Cocina O Neal Green Services SRL", nombreCorto: "O Neal Green", provincia: "Higüey, La Altagracia", color: "#8f6be6" },
+  { id: "grupo-blanco-cab", codigo: "GBC", nombre: "Cocina Grupo Blanco CAB SRL", nombreCorto: "Blanco CAB", provincia: "Higüey, La Altagracia", color: "#00a596" },
 ];
 
 export const cocinaPorId = (id: string) => COCINAS.find((c) => c.id === id);
@@ -60,5 +60,5 @@ export const ESTADO_DESDE_BD: Record<string, EstadoDocumento> = {
   rechazada: "Rechazada",
 };
 
-/** Color estable por código de cocina (paleta validada para daltonismo). */
+/** Color estable por código de cocina (paleta validada para daltonismo sobre el fondo oscuro). */
 export const colorCocina = (codigo: string) => COCINAS.find((c) => c.codigo === codigo)?.color ?? "#5b6b7c";

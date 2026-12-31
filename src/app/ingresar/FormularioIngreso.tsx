@@ -8,7 +8,7 @@ import { iniciarSesion, type EstadoIngreso } from "@/lib/acciones/sesion";
 export function FormularioIngreso() {
   const volver = useSearchParams().get("volver") ?? "/";
   const [estado, accion, enviando] = useActionState<EstadoIngreso, FormData>(iniciarSesion, {});
-  const campo = "mt-1 h-11 w-full rounded-xl border border-linea bg-white px-3.5 text-sm outline-none focus:border-petroleo-400 focus:ring-2 focus:ring-petroleo-100";
+  const campo = "mt-1 h-11 w-full rounded-xl border border-linea bg-panel px-3.5 text-sm outline-none focus:border-petroleo-400 focus:ring-2 focus:ring-petroleo-100";
   return (
     <form action={accion} className="space-y-4">
       <input type="hidden" name="volver" value={volver} />

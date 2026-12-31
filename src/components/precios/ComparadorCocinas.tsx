@@ -44,7 +44,7 @@ export function ComparadorCocinas({ compras, productos, cocinas, hoy, umbral, on
         accion={
           <div className="flex gap-1 rounded-xl bg-fondo p-1" role="group" aria-label="Período">
             {PERIODOS.map(([d, t]) => (
-              <button key={d} onClick={() => setDias(d)} aria-pressed={dias === d} className={clsx("rounded-lg px-2.5 py-1 text-xs font-medium", dias === d ? "bg-white text-petroleo-700 shadow-sm" : "text-suave")}>{t}</button>
+              <button key={d} onClick={() => setDias(d)} aria-pressed={dias === d} className={clsx("rounded-lg px-2.5 py-1 text-xs font-medium", dias === d ? "bg-panel text-petroleo-700 shadow-sm" : "text-suave")}>{t}</button>
             ))}
           </div>
         }>
@@ -81,7 +81,7 @@ export function ComparadorCocinas({ compras, productos, cocinas, hoy, umbral, on
 
 function Dato({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
   return (
-    <div className="rounded-2xl border border-linea bg-white p-4">
+    <div className="rounded-2xl border border-linea bg-panel p-4">
       <p className="text-xs text-suave">{titulo}</p>
       <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-noche-800">{valor}</p>
       {nota && <p className="mt-0.5 text-[11px] text-suave">{nota}</p>}
@@ -129,7 +129,7 @@ function Producto({ f, abierto, alternar, umbral, nombreCocina, onAgrupar }: {
           {f.dudosa && <p className="rounded-xl bg-ambar-50 p-3 text-xs text-ambar-600">Los precios son muy distintos entre sí. Abra las facturas y confirme que sea la misma presentación y que el precio esté bien leído. No se cuenta en lo pagado de más.</p>}
           {!f.unidad && <p className="text-xs text-suave">Estas facturas no indican la unidad: confirme que sea la misma presentación antes de decidir.</p>}
           {f.suplidores.length > 0 ? (
-            <div className="overflow-x-auto rounded-xl border border-linea bg-white">
+            <div className="overflow-x-auto rounded-xl border border-linea bg-panel">
               <table className="w-full text-sm">
                 <thead className="text-left text-[11px] uppercase tracking-wider text-suave"><tr><th className="px-2 sm:px-3 py-2">Suplidor</th><th className="px-2 sm:px-3 py-2 text-right">Promedio{por}</th><th className="px-2 sm:px-3 py-2 text-right">Último precio</th></tr></thead>
                 <tbody className="divide-y divide-linea">

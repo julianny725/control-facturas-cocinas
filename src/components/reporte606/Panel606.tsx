@@ -15,7 +15,7 @@ type SinEmpresa = { id: string; codigo: string; proveedor: string; comprador: st
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const nombreMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`;
 const dma = (f: string | null) => (f ? `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}` : "—");
-const campo = "w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400";
+const campo = "w-full rounded-xl border border-linea bg-panel px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400";
 
 export function Panel606({ empresas, empresa, mes, hoy, reporte: r, sinEmpresa, puedeEditar }: {
   empresas: Empresa[]; empresa: Empresa | null; mes: string; hoy: string; reporte: Reporte606; sinEmpresa: SinEmpresa[]; puedeEditar: boolean;
@@ -45,7 +45,7 @@ export function Panel606({ empresas, empresa, mes, hoy, reporte: r, sinEmpresa, 
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-linea bg-white p-4">
+      <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-linea bg-panel p-4">
         <label className="min-w-52 flex-1 text-xs text-suave sm:flex-none">Empresa
           <select className={clsx(campo, "mt-1")} value={empresa?.id ?? ""} onChange={(e) => ir(e.target.value, mes)}>
             {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}{e.rnc ? "" : " (sin RNC)"}</option>)}
@@ -57,7 +57,7 @@ export function Panel606({ empresas, empresa, mes, hoy, reporte: r, sinEmpresa, 
         {ocupado && <Loader2 aria-label="Cargando" className="mb-2.5 size-4 animate-spin text-petroleo-600" />}
         {empresa?.rnc && r.filas.length > 0 && (
           <div className="ml-auto flex flex-wrap gap-2">
-            <a href={enlace("xlsx")} className="inline-flex items-center gap-2 rounded-xl border border-linea bg-white px-4 py-2 text-sm text-noche-700 hover:bg-petroleo-50"><FileSpreadsheet className="size-4 text-verde-600" />Excel para el contable</a>
+            <a href={enlace("xlsx")} className="inline-flex items-center gap-2 rounded-xl border border-linea bg-panel px-4 py-2 text-sm text-noche-700 hover:bg-petroleo-50"><FileSpreadsheet className="size-4 text-verde-600" />Excel para el contable</a>
             {listo
               ? <a href={enlace("txt")} className="inline-flex items-center gap-2 rounded-xl bg-petroleo-600 px-4 py-2 text-sm font-medium text-white hover:bg-petroleo-700"><FileDown className="size-4" />Archivo TXT para la DGII</a>
               : <Boton disabled title="Complete los datos que faltan"><FileDown className="size-4" />Archivo TXT para la DGII</Boton>}
@@ -66,7 +66,7 @@ export function Panel606({ empresas, empresa, mes, hoy, reporte: r, sinEmpresa, 
       </div>
 
       {!empresa?.rnc ? (
-        <p className="rounded-2xl border border-linea bg-white p-5 text-sm text-suave">Esta empresa no tiene RNC registrado. Agréguelo en <Link className="text-petroleo-700 underline" href="/configuracion">Configuración</Link>.</p>
+        <p className="rounded-2xl border border-linea bg-panel p-5 text-sm text-suave">Esta empresa no tiene RNC registrado. Agréguelo en <Link className="text-petroleo-700 underline" href="/configuracion">Configuración</Link>.</p>
       ) : (
         <>
           <div className={clsx("flex items-start gap-3 rounded-2xl border p-4 text-sm", listo && !porResolver.length ? "border-verde-500/30 bg-verde-50" : "border-ambar-500/30 bg-ambar-50")}>
@@ -82,7 +82,7 @@ export function Panel606({ empresas, empresa, mes, hoy, reporte: r, sinEmpresa, 
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[["Comprobantes", String(r.filas.length)], ["Compras sin ITBIS", fmtRD2(r.totales.base)], ["ITBIS facturado", fmtRD2(r.totales.itbis)], ["Retenciones (ITBIS + ISR)", fmtRD2(r.totales.retenido + r.totales.isr)]].map(([t, v]) => (
-              <div key={t} className="rounded-2xl border border-linea bg-white p-4">
+              <div key={t} className="rounded-2xl border border-linea bg-panel p-4">
                 <p className="text-[11px] uppercase tracking-wider text-suave">{t}</p>
                 <p className="num mt-1 font-display text-2xl font-semibold text-noche-800">{v}</p>
               </div>

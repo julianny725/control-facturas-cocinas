@@ -28,7 +28,7 @@ type Pregunta = { titulo: string; mensaje: React.ReactNode; boton: string; pelig
 
 const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 const hora12 = (h: string) => { const n = Number(h.slice(0, 2)); return `${n % 12 || 12}:${h.slice(3, 5)} ${n < 12 ? "a." : "p."} m.`; };
-const campo = "h-10 w-full rounded-xl border border-linea bg-white px-3 text-sm outline-none focus:border-petroleo-400 disabled:bg-fondo";
+const campo = "h-10 w-full rounded-xl border border-linea bg-panel px-3 text-sm outline-none focus:border-petroleo-400 disabled:bg-fondo";
 
 export function PanelConfiguracion(p: {
   cocinas: Cocina[]; empresas: Empresa[]; autorizados: Autorizado[]; corte: Record<string, string>;
@@ -56,9 +56,9 @@ export function PanelConfiguracion(p: {
 
   return (
     <div className="space-y-4">
-      <div className="scroll-fino flex gap-1 overflow-x-auto rounded-2xl border border-linea bg-white p-1.5">
+      <div className="scroll-fino flex gap-1 overflow-x-auto rounded-2xl border border-linea bg-panel p-1.5">
         {PESTANAS.map(({ id, t, i: I }) => (
-          <button key={id} onClick={() => setPestana(id)} className={clsx("flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium", pestana === id ? "bg-noche-800 text-white" : "text-suave hover:bg-fondo")}>
+          <button key={id} onClick={() => setPestana(id)} className={clsx("flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium", pestana === id ? "bg-petroleo-600 text-white" : "text-suave hover:bg-fondo")}>
             <I className={clsx("size-4", pestana === id && "text-dorado-400")} /> {t}
           </button>
         ))}
