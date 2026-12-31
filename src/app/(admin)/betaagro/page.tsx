@@ -19,7 +19,7 @@ export default function Betaagro() {
   return (
     <div className="space-y-6">
       <EncabezadoPagina antetitulo="Empresa de compras" titulo="Betaagro"
-        descripcion="Las carnes, el pollo y los vegetales se compran solo a nombre de Betaagro. Aquí ve sus facturas aparte de las seis cocinas y para qué cocina fue cada compra." />
+        descripcion="Las carnes, el pollo, los pescados, los vegetales, las frutas y los víveres se compran solo a nombre de Betaagro. Aquí ve las facturas que usted sube y para qué cocina fue cada compra. Las que envían los encargados van a su caja chica." />
       {supabaseConfigurado ? <Suspense fallback={<Cargando />}><Real /></Suspense> : <ConectarSupabase modulo="Betaagro" />}
     </div>
   );

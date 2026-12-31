@@ -23,18 +23,17 @@ export async function cargarParaCocina(supabase: Cliente, documentoId?: string) 
 
 export type CompraBetaagro = FacturaGasto & {
   documentoId: string;
-  /** Cocina para la que fue: la anotada o, si la mandó un encargado, la suya. */
+  /** Cocina para la que fue: la anotada o, si se guardó antes en una cocina, esa. */
   paraCocina: string | null;
   /** Está en el renglón de Betaagro y se le puede anotar la cocina. */
   propia: boolean;
-  cajaChica: boolean;
 };
 export type CompraAjena = { id: string; codigo: string; fecha: string; proveedor: string; comprador: string; categoria: string; cocinaId: string; estado: string; total: number | null };
 
 type Fila = {
   id: string; codigo: string; documento_id: string; cocina_id: string; nombre_proveedor: string | null; rnc_proveedor: string | null; ncf: string | null; rnc_comprador: string | null; razon_social_comprador: string | null;
   fecha_emision: string | null; creado_en: string; estado: string; total_ocr: number | null; total_aprobado: number | null; categoria_id: string | null;
-  documentos: { destino: string } | null; detalle_facturas: { categoria_id: string | null; subtotal: number | null; anulada: boolean | null }[];
+  detalle_facturas: { categoria_id: string | null; subtotal: number | null; anulada: boolean | null }[];
 };
 const num = (v: number | null) => (v === null ? null : Number(v));
 const letras = (t: string | null) => (t ?? "").toLowerCase().replace(/[^a-z]/g, "");
@@ -60,7 +59,8 @@ export async function cargarBetaagro() {
   const filas: Fila[] = [];
   for (let i = 0; ; i += 1000) {
     const { data, error } = await supabase.from("facturas")
-      .select("id, codigo, documento_id, cocina_id, nombre_proveedor, rnc_proveedor, ncf, rnc_comprador, razon_social_comprador, fecha_emision, creado_en, estado, total_ocr, total_aprobado, categoria_id, documentos(destino), detalle_facturas(categoria_id, subtotal, anulada)")
+      .select("id, codigo, documento_id, cocina_id, nombre_proveedor, rnc_proveedor, ncf, rnc_comprador, razon_social_comprador, fecha_emision, creado_en, estado, total_ocr, total_aprobado, categoria_id, documentos!inner(destino), detalle_facturas(categoria_id, subtotal, anulada)")
+      .eq("documentos.destino", "suplidor") // lo que envían los encargados es de su caja chica
       .or(partes.join(",")).or(`fecha_emision.gte.${desde},fecha_emision.is.null`).order("creado_en", { ascending: false }).order("id").range(i, i + 999);
     if (error) throw new Error(error.message);
     filas.push(...(data as unknown as Fila[]));
@@ -82,7 +82,7 @@ export async function cargarBetaagro() {
         id: f.id, codigo: f.codigo, documentoId: f.documento_id, cocinaId: f.cocina_id, proveedor: proveedor(f), rnc: f.rnc_proveedor, ncf: f.ncf, fecha: fecha(f), fechaEstimada: !f.fecha_emision,
         estado: f.estado, totalOcr: num(f.total_ocr), totalAprobado: num(f.total_aprobado), categoria: f.categoria_id ? nombreCat.get(f.categoria_id) ?? null : null,
         lineas: f.detalle_facturas.filter((l) => !l.anulada).map((l) => ({ categoria: l.categoria_id ? nombreCat.get(l.categoria_id) ?? null : null, subtotal: num(l.subtotal), producto: null, unidad: null, cantidad: null })),
-        propia, paraCocina: propia ? anotadas.get(f.documento_id) ?? null : f.cocina_id, cajaChica: f.documentos?.destino === "caja_chica",
+        propia, paraCocina: propia ? anotadas.get(f.documento_id) ?? null : f.cocina_id,
       });
     } else if (f.estado !== "rechazada" && (f.rnc_comprador || f.razon_social_comprador) && !letras(f.razon_social_comprador).includes("betaagro")) {
       // Misma regla que la alerta (app.auditar_factura).
