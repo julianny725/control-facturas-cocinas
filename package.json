@@ -17,14 +17,18 @@
     "prueba:cuentas": "tsx tests/cuentas.prueba.mts",
     "prueba:calendario": "tsx tests/calendario.prueba.mts",
     "prueba:dirigir": "tsx tests/dirigir.prueba.mts",
+    "prueba:respaldo": "tsx --conditions=react-server tests/respaldo.prueba.mts",
+    "restaurar": "tsx scripts/restaurar.mts",
     "prueba:bd": "cd supabase && ./tests/ejecutar.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
+    "@vercel/blob": "^3.0.1",
     "clsx": "^2.1.1",
     "exceljs": "^4.4.0",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
     "pdf-lib": "^1.17.1",
