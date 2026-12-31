@@ -71,7 +71,7 @@ export function PanelBetaagro({ cocinas, compras, creditos, ajenas, hoy, puedeAn
       </dl>
 
       {d.ajenas.length > 0 && (
-        <Tarjeta titulo={<span className="inline-flex items-center gap-2"><AlertTriangle className="size-5 text-coral-500" /> A nombre de otra empresa</span>} subtitulo="Carnes, pollo o vegetales que no se facturaron a Betaagro. No están sumadas aquí." cuerpoClassName="p-0! pt-3!">
+        <Tarjeta titulo={<span className="inline-flex items-center gap-2"><AlertTriangle className="size-5 text-coral-500" /> A nombre de otra empresa</span>} subtitulo="Carnes, pescados, vegetales, frutas o víveres que no se facturaron a Betaagro. No están sumadas aquí." cuerpoClassName="p-0! pt-3!">
           <ul>{d.ajenas.map((c) => (
             <li key={c.id}><Link href={`/facturas/${c.id}`} className="flex min-h-14 items-center gap-3 border-t border-linea/70 px-5 py-2.5 hover:bg-petroleo-50">
               <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-noche-800">{c.proveedor}</span><span className="block text-xs text-suave">{c.categoria} · a nombre de {c.comprador} · {dia(c.fecha)}</span></span>

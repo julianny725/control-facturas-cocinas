@@ -6,7 +6,7 @@ create temp table b as select (select id from cocinas where codigo = 'BTA') bta,
   (select id from categorias_gastos where nombre = 'Carnes') carnes, (select id from categorias_gastos where nombre = 'Arroz y granos') arroz, (select id from categorias_gastos where nombre = 'Vegetales') vegetales;
 grant select on b to authenticated, service_role;
 select pruebas.ok((select count(*) = 1 from cocinas where tipo = 'empresa') and (select count(*) = 6 from cocinas where tipo = 'cocina' and codigo in ('SDV','VRN','HLT','NSP','ONG','GBC')), 'Betaagro es empresa y las seis siguen siendo cocinas');
-select pruebas.ok((select count(*) = 3 from categorias_gastos c join empresas e on e.id = c.solo_empresa_id where e.rnc = '132697571'), 'Carnes, pollo y vegetales van solo a Betaagro');
+select pruebas.ok((select count(*) = 6 from categorias_gastos c join empresas e on e.id = c.solo_empresa_id where e.rnc = '132697571'), 'Las seis categorías van solo a Betaagro');
 
 set role service_role;
 insert into subidas_facturas (id, subido_por, ruta_temporal, nombre_original, tipo_mime, tamano_bytes, sha256, estado)
@@ -24,9 +24,10 @@ reset role;
 create function pg_temp.regla(n int) returns text language sql as $$
   select coalesce((select x->>'gravedad' from auditoria_vigente a, jsonb_array_elements(a.hallazgos) x where a.factura_id = ('d1000000-0000-0000-0000-0000000000f' || n)::uuid and x->>'codigo' = 'categoria_otra_empresa'), 'no') $$;
 create function pg_temp.avisos(n int) returns bigint language sql as $$
-  select count(*) from alertas where factura_id = ('d1000000-0000-0000-0000-0000000000f' || n)::uuid and tipo = 'Carnes o vegetales a otra empresa' $$;
+  select count(*) from alertas where factura_id = ('d1000000-0000-0000-0000-0000000000f' || n)::uuid and tipo = 'Compra que debe ir a Betaagro' $$;
 select pruebas.ok((select hallazgos @> '[{"codigo":"rnc_comprador_ok"}]' from auditoria_vigente where factura_id = 'd1000000-0000-0000-0000-0000000000f1') and pg_temp.regla(1) = 'no', 'Carne a nombre de Betaagro: RNC correcto y sin alerta');
 select pruebas.ok(pg_temp.regla(2) = 'alta' and pg_temp.avisos(2) = 1, 'Carne a nombre de otra empresa: una alerta');
+select pruebas.ok((select x->>'mensaje' like 'Es una compra de carnes a nombre de Soy de Villa. Esas compras van solo a nombre de %' from auditoria_vigente a, jsonb_array_elements(a.hallazgos) x where a.factura_id = 'd1000000-0000-0000-0000-0000000000f2' and x->>'codigo' = 'categoria_otra_empresa'), 'La alerta dice a nombre de quién vino y de quién debe ser');
 select pruebas.ok(pg_temp.regla(3) = 'no', 'Arroz a nombre de una cocina: sin alerta');
 select pruebas.ok(pg_temp.regla(4) = 'no', 'Reconoce a Betaagro por el nombre cuando falta el RNC');
 select pruebas.ok(pg_temp.regla(5) = 'no', 'Sin comprador leído no se acusa a nadie');

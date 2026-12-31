@@ -69,7 +69,7 @@ function Rejilla({ datos }: { datos: Datos }) {
         <section className="space-y-3">
           <h2 className="font-display text-xl font-semibold text-noche-800">Empresa de compras</h2>
           <Link href="/betaagro" className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-linea bg-panel p-5 hover:border-petroleo-200">
-            <div className="min-w-0 flex-1 basis-60"><h3 className="font-display text-lg font-semibold text-noche-800">{betaagro.nombre}</h3><p className="text-sm text-suave">Carnes, pollo y vegetales para las cocinas.</p></div>
+            <div className="min-w-0 flex-1 basis-60"><h3 className="font-display text-lg font-semibold text-noche-800">{betaagro.nombre}</h3><p className="text-sm text-suave">Carnes, pescados, vegetales, frutas y víveres para las cocinas.</p></div>
             <div><p className="text-xs text-suave">Registrado este mes</p><p className="num mt-0.5 font-semibold text-noche-800">{fmtRD(kb.registrado)}</p></div>
             <div><p className="text-xs text-suave">Facturas</p><p className="num mt-0.5 font-semibold text-noche-800">{fmtN(kb.facturas)}</p></div>
             <ChevronRight className="size-5 text-suave" />
