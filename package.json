@@ -13,6 +13,7 @@
     "prueba:606": "tsx --conditions=react-server tests/reporte-606.prueba.mts",
     "prueba:resumen": "tsx --conditions=react-server tests/resumen.prueba.mts",
     "prueba:precios": "tsx tests/precios.prueba.mts",
+    "prueba:calificacion": "tsx tests/calificacion.prueba.mts",
     "prueba:cuentas": "tsx tests/cuentas.prueba.mts",
     "prueba:calendario": "tsx tests/calendario.prueba.mts",
     "prueba:bd": "cd supabase && ./tests/ejecutar.sh"
