@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Caja chica" };
 async function Real() {
   let d: Awaited<ReturnType<typeof cargarCajas>>;
   try { d = await cargarCajas(); } catch (e) {
-    if (faltaMigracion(e)) return <FaltaActualizacion archivo="facturas-a-caja-chica.sql" />;
+    if (faltaMigracion(e)) return <FaltaActualizacion archivo="cierre-caja-chica.sql" />;
     throw e;
   }
   return <PanelCaja {...d} />;

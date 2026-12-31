@@ -2,10 +2,11 @@ import clsx from "clsx";
 import { Camera, ReceiptText } from "lucide-react";
 import type { CajaPortal } from "@/lib/datos-caja";
 import { fmtRD2 } from "@/lib/formato";
+import { CierreEncargado } from "./CierreEncargado";
 import { fechaCorta, noCuenta, quedaPoco, resta, TIPO_CAJA } from "@/lib/tipos-caja";
 
 /** Caja chica en el portal: cada factura que envía el encargado aparece aquí sola. */
-export function CajaEncargado({ caja, ocupado, onVer, onEnviar }: { caja: CajaPortal; ocupado: boolean; onVer: (documentoId: string) => void; onEnviar: () => void }) {
+export function CajaEncargado({ caja, cierreHecho, demo, ocupado, onVer, onEnviar }: { caja: CajaPortal; cierreHecho: boolean; demo: boolean; ocupado: boolean; onVer: (documentoId: string) => void; onEnviar: () => void }) {
   const poco = quedaPoco(caja), pasado = caja.saldo < 0;
   return (
     <div className="space-y-5">
@@ -17,6 +18,7 @@ export function CajaEncargado({ caja, ocupado, onVer, onEnviar }: { caja: CajaPo
       </div>
       <button onClick={onEnviar} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-petroleo-600 text-base font-semibold text-white"><Camera className="size-5" /> Enviar una factura</button>
       <p className="text-sm text-suave">Cada factura que envía se descuenta sola de esta caja cuando se termina de leer. No tiene que anotar nada más.</p>
+      <CierreEncargado caja={caja} hecho={cierreHecho} demo={demo} />
       <div>
         <h3 className="mb-2 text-sm font-semibold text-noche-700">Últimos movimientos</h3>
         <ul className="space-y-2">
@@ -28,7 +30,7 @@ export function CajaEncargado({ caja, ocupado, onVer, onEnviar }: { caja: CajaPo
                   ? <button type="button" disabled={ocupado} onClick={() => onVer(m.documentoId!)} aria-label={`Ver ${m.detalle}`} className="grid size-11 shrink-0 place-items-center rounded-xl bg-petroleo-50 text-petroleo-700 disabled:opacity-50"><ReceiptText className="size-5" /></button>
                   : <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-fondo font-semibold text-suave" aria-hidden>{resta(m) ? "−" : "+"}</span>}
                 <div className="min-w-0 flex-1">
-                  <p className={clsx("text-sm font-medium", fuera && "line-through opacity-60")}>{esManual(m.tipo) ? TIPO_CAJA[m.tipo] : m.detalle}</p>
+                  <p className={clsx("text-sm font-medium", fuera && "line-through opacity-60")}>{m.tipo === "factura" || m.tipo === "gasto" ? m.detalle : TIPO_CAJA[m.tipo]}</p>
                   <p className="text-xs text-suave">{fechaCorta(m.fecha)}{m.situacion && ` · ${m.situacion}`}</p>
                   {m.motivoAnulacion && <p className="text-xs text-rojo-600">Anulado: {m.motivoAnulacion}</p>}
                 </div>
@@ -41,4 +43,3 @@ export function CajaEncargado({ caja, ocupado, onVer, onEnviar }: { caja: CajaPo
     </div>
   );
 }
-const esManual = (t: string): t is "entrega" | "retiro" => t === "entrega" || t === "retiro";

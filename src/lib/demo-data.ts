@@ -244,7 +244,7 @@ export const PORTAL_DEMO = (() => {
   const ESTADO_BD: Record<string, string> = { "Aprobada": "aprobada", "Pendiente de revisión": "pendiente_revision", "RNC no coincide": "rnc_no_coincide", "Fuera del corte": "fuera_del_corte", "Posible duplicado": "posible_duplicado", "Documento ilegible": "documento_ilegible", "Datos incompletos": "datos_incompletos", "Rechazada": "rechazada" };
   return {
     nombre: enc.nombre, cocina: c.nombre, provincia: c.provincia,
-    caja: { fondo: 5000, saldo: 3350, movimientos: [
+    caja: { cocinaId: c.id, fondo: 5000, saldo: 3350, aviso: 1000, cierres: [], movimientos: [
       { id: "m3", cocinaId: c.id, tipo: "factura" as const, monto: 450, total: 450, fecha: "2026-12-20", orden: "2026-12-20T15:00:00Z", detalle: "Hielo del Este (demo)", motivoAnulacion: null, facturaId: "f3", documentoId: "m3", situacion: "Por revisar" },
       { id: "m2", cocinaId: c.id, tipo: "factura" as const, monto: 1200, total: 1200, fecha: "2026-12-18", orden: "2026-12-18T15:00:00Z", detalle: "Transporte Romana (demo)", motivoAnulacion: null, facturaId: "f2", documentoId: "m2", situacion: "Aprobada" },
       { id: "m1", cocinaId: c.id, tipo: "entrega" as const, monto: 5000, total: 5000, fecha: "2026-12-15", orden: "2026-12-15T15:00:00Z", detalle: null, motivoAnulacion: null, facturaId: null, documentoId: null, situacion: null },
