@@ -127,7 +127,7 @@ export function PanelActividad({ cocinas, filas, total, usuarios, pagina, porPag
           <label className="flex items-center gap-1.5 text-xs text-suave">Hasta<input type="date" className={sel} value={sp.get("hasta") ?? ""} onChange={(e) => filtrar("hasta", e.target.value)} /></label>
           {navegando && <Loader2 className="size-4 animate-spin self-center text-petroleo-600" />}
         </div>
-        <div className="overflow-x-auto">
+        <div className="fichas overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-[11px] uppercase tracking-wider text-suave">
               <tr className="border-b border-t border-linea">
@@ -143,14 +143,14 @@ export function PanelActividad({ cocinas, filas, total, usuarios, pagina, porPag
                 return (
                   <FilaFragment key={f.id}>
                     <tr className={clsx("border-b border-linea/70 align-top", abiertaEsta && "bg-fondo")}>
-                      <td className="whitespace-nowrap px-5 py-2.5 text-xs text-suave">{fmtFecha(f.momento)} · {fmtHora(f.momento)}<span className="block font-mono text-[10px]">#{f.id}</span></td>
-                      <td className="px-3 py-2.5"><span className="font-medium text-noche-800">{f.actor}</span>{f.actorRol && <span className="block text-[11px] text-suave">{ROL[f.actorRol] ?? f.actorRol}</span>}</td>
-                      <td className="px-3 py-2.5">
+                      <td data-l="Fecha y hora" className="whitespace-nowrap px-5 py-2.5 text-xs text-suave">{fmtFecha(f.momento)} · {fmtHora(f.momento)}<span className="block font-mono text-[10px]">#{f.id}</span></td>
+                      <td data-l="Quién" className="px-3 py-2.5"><span className="font-medium text-noche-800">{f.actor}</span>{f.actorRol && <span className="block text-[11px] text-suave">{ROL[f.actorRol] ?? f.actorRol}</span>}</td>
+                      <td data-l="Qué hizo" data-f="titulo" className="px-3 py-2.5">
                         <p className="text-noche-800">{url ? <Link className="hover:underline" href={url}>{resumen(f)}</Link> : resumen(f)}</p>
                         <p className="text-[11px] text-suave">{ENTIDADES[f.entidad] ?? f.entidad}{f.accion === "update" && c.length ? ` · ${c.length} campo${c.length === 1 ? "" : "s"}` : ""}{f.motivo && <> · Motivo: <span className="text-noche-700">{f.motivo}</span></>}</p>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-xs">{cocina(f.cocinaId)?.nombreCorto ?? "General"}</td>
-                      <td className="px-5 py-2.5 text-right">
+                      <td data-l="Cocina" className="whitespace-nowrap px-3 py-2.5 text-xs">{cocina(f.cocinaId)?.nombreCorto ?? "General"}</td>
+                      <td data-f="acciones" className="px-5 py-2.5 text-right">
                         <button type="button" onClick={() => setAbierta(abiertaEsta ? null : f.id)} aria-expanded={abiertaEsta}
                           className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-petroleo-700 hover:bg-petroleo-50">
                           Detalle<ChevronDown className={clsx("size-3.5 transition", abiertaEsta && "rotate-180")} />

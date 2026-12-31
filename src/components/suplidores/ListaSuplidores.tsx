@@ -86,7 +86,7 @@ export function ListaSuplidores({ inicial, filas, cocinas, puedeGestionar }: { i
           <label className="flex items-center gap-2 text-sm text-noche-700"><input type="checkbox" checked={soloSinRegistrar} onChange={(e) => setSoloSinRegistrar(e.target.checked)} className="size-4 accent-petroleo-600" /> Solo sin registrar</label>
         </div>
         {visibles.length === 0 ? <p className="px-6 py-14 text-center text-sm text-suave">{filas.length === 0 ? "Todavía no hay suplidores: aparecerán al leer las primeras facturas." : "Ningún suplidor coincide con la búsqueda."}</p> : (
-          <div className="overflow-x-auto">
+          <div className="fichas overflow-x-auto">
             <table className="w-full min-w-[860px] text-sm">
               <thead className="bg-fondo text-left text-[11px] uppercase tracking-wider text-suave">
                 <tr><th className="px-4 py-2.5">Suplidor</th><th className="px-3 py-2.5">RNC</th><th className="px-3 py-2.5 text-right">Facturas</th><th className="px-3 py-2.5 text-right">Aprobado</th><th className="px-3 py-2.5 text-right">En revisión</th><th className="px-3 py-2.5">Cocinas</th><th className="px-3 py-2.5">Última</th><th className="px-4 py-2.5" /></tr>
@@ -94,17 +94,17 @@ export function ListaSuplidores({ inicial, filas, cocinas, puedeGestionar }: { i
               <tbody className="divide-y divide-linea">
                 {visibles.map((f) => (
                   <tr key={f.clave} className="hover:bg-petroleo-50/50">
-                    <td className="max-w-[260px] px-4 py-2.5">
+                    <td data-f="titulo" className="max-w-[260px] px-4 py-2.5">
                       <p className="truncate font-medium text-noche-800">{f.nombre}</p>
                       <p className="truncate text-xs text-suave">{f.proveedorId ? (f.razonSocial ?? "Registrado") : <span className="text-ambar-600">Sin registrar · nombre leído de la factura</span>}</p>
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-[12.5px] text-noche-700">{f.rnc ?? "—"}{f.rnc && !digitoValido(f.rnc) && <span className="ml-1 text-ambar-600" title="No cumple el dígito verificador">⚠</span>}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{fmtN(f.facturas)}{f.observadas > 0 && <span className="ml-1 text-xs text-rojo-600" title="Con hallazgos graves">({f.observadas})</span>}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums font-medium text-noche-800">{fmtRD(f.aprobado)}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-noche-600">{fmtRD(f.enRevision)}</td>
-                    <td className="px-3 py-2.5 text-xs text-noche-700">{f.cocinas.map(corto).join(", ") || "—"}</td>
-                    <td className="px-3 py-2.5 tabular-nums text-noche-700">{fmtFechaCorta(f.ultima)}</td>
-                    <td className="px-4 py-2.5 text-right">{puedeGestionar && (
+                    <td data-l="RNC" className="px-3 py-2.5 font-mono text-[12.5px] text-noche-700">{f.rnc ?? "—"}{f.rnc && !digitoValido(f.rnc) && <span className="ml-1 text-ambar-600" title="No cumple el dígito verificador">⚠</span>}</td>
+                    <td data-l="Facturas" className="px-3 py-2.5 text-right tabular-nums">{fmtN(f.facturas)}{f.observadas > 0 && <span className="ml-1 text-xs text-rojo-600" title="Con hallazgos graves">({f.observadas})</span>}</td>
+                    <td data-l="Aprobado" className="px-3 py-2.5 text-right tabular-nums font-medium text-noche-800">{fmtRD(f.aprobado)}</td>
+                    <td data-l="En revisión" className="px-3 py-2.5 text-right tabular-nums text-noche-600">{fmtRD(f.enRevision)}</td>
+                    <td data-l="Cocinas" className="px-3 py-2.5 text-xs text-noche-700">{f.cocinas.map(corto).join(", ") || "—"}</td>
+                    <td data-l="Última" className="px-3 py-2.5 tabular-nums text-noche-700">{fmtFechaCorta(f.ultima)}</td>
+                    <td data-f="acciones" className="px-4 py-2.5 text-right">{puedeGestionar && (
                       <Boton variante={f.proveedorId ? "fantasma" : "secundario"} className="px-2.5 py-1 text-xs" onClick={() => abrir(f)}>
                         {f.proveedorId ? <><Pencil className="size-3.5" /> Editar</> : <><Plus className="size-3.5" /> Registrar</>}
                       </Boton>)}</td>

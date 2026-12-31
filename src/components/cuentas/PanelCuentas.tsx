@@ -138,17 +138,17 @@ export function PanelCuentas({ cocinas, cuentas, plazos, hoy, sinAprobar, pagada
           <div className="scroll-fino max-h-[420px] overflow-auto">
             <table className="w-full sm:min-w-[640px] text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wider text-suave">
-                <tr className="border-b border-linea"><th className="px-5 py-2 font-medium">Suplidor</th><th className="px-3 py-2 text-right font-medium">Se le debe</th><th className="hidden sm:table-cell px-3 py-2 text-right font-medium">Vencido</th><th className="hidden sm:table-cell px-3 py-2 font-medium">Primer vencimiento</th><th className="px-5 py-2 font-medium">Plazo</th></tr>
+                <tr className="border-b border-linea"><th className="px-3 py-2 sm:px-5 font-medium">Suplidor</th><th className="px-3 py-2 text-right font-medium">Se le debe</th><th className="hidden sm:table-cell px-3 py-2 text-right font-medium">Vencido</th><th className="hidden sm:table-cell px-3 py-2 font-medium">Primer vencimiento</th><th className="px-3 py-2 sm:px-5 font-medium">Plazo</th></tr>
               </thead>
               <tbody>
                 {suplidores.map((s) => (
                   <tr key={s.clave} className={clsx("border-b border-linea/70 last:border-0", suplidor === s.clave && "bg-petroleo-50")}>
-                    <td className="px-5 py-2.5"><button type="button" onClick={() => { setSuplidor(suplidor === s.clave ? null : s.clave); setVista("deuda"); }} className="text-left font-medium text-petroleo-700 hover:underline">{s.nombre}</button>
+                    <td className="px-3 py-2.5 sm:px-5"><button type="button" onClick={() => { setSuplidor(suplidor === s.clave ? null : s.clave); setVista("deuda"); }} className="text-left font-medium text-petroleo-700 hover:underline">{s.nombre}</button>
                       <span className="block text-xs text-suave">{plural(s.facturas, "factura", "facturas")}{s.rnc && <span className="hidden sm:inline"> · RNC {s.rnc}</span>}</span></td>
                     <td className="num whitespace-nowrap px-3 py-2.5 text-right font-semibold text-noche-800">{fmtRD2(s.saldo)}</td>
                     <td className={clsx("num hidden whitespace-nowrap px-3 py-2.5 text-right sm:table-cell", s.vencido ? "text-rojo-600" : "text-suave")}>{s.vencido ? fmtRD2(s.vencido) : "—"}</td>
                     <td className="num hidden whitespace-nowrap px-3 py-2.5 text-noche-700 sm:table-cell">{fecha(s.proxima)}</td>
-                    <td className="whitespace-nowrap px-5 py-2.5 text-noche-700">
+                    <td className="whitespace-nowrap px-3 py-2.5 sm:px-5 text-noche-700">
                       {!s.rnc ? <span className="text-xs text-suave">Sin RNC</span> : <>
                         {s.plazo === null ? "" : s.plazo === 0 ? "Al contado" : plural(s.plazo, "día", "días")}
                         {puedePagar && <button type="button" onClick={() => abrir({ tipo: "plazo", rnc: s.rnc!, nombre: s.nombre, dias: s.plazo === null ? "" : String(s.plazo) })} className={clsx("text-xs font-medium text-petroleo-700 hover:underline", s.plazo !== null && "block sm:ml-2 sm:inline")}>{s.plazo === null ? "Poner plazo" : "Cambiar"}</button>}
@@ -183,33 +183,34 @@ export function PanelCuentas({ cocinas, cuentas, plazos, hoy, sinAprobar, pagada
             {cuentas.length === 0 ? "Todavía no hay facturas aprobadas. Cuando apruebe una, aparecerá aquí como pendiente de pago."
               : vista === "pagadas" ? "No hay facturas pagadas con estos filtros." : "No hay facturas por pagar con estos filtros."}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="fichas overflow-x-auto">
+            {puedePagar && pagables.length > 0 && <div className="solo-ficha border-b border-linea px-4">
+              <label className="flex items-center gap-2.5 text-sm text-noche-700"><input type="checkbox" checked={elegidas.length === pagables.length} onChange={(e) => setMarcadas(new Set(e.target.checked ? pagables.map((c) => c.id) : []))} />Marcar todas</label>
+            </div>}
             <table className="w-full sm:min-w-[820px] text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wider text-suave">
                 <tr className="border-b border-linea">
-                  <th className="w-10 py-2 pl-5">{puedePagar && pagables.length > 0 && <input type="checkbox" aria-label="Marcar todas" className="size-4 accent-petroleo-600" checked={elegidas.length === pagables.length} onChange={(e) => setMarcadas(new Set(e.target.checked ? pagables.map((c) => c.id) : []))} />}</th>
-                  <th className="px-3 py-2 font-medium">Factura</th><th className="hidden sm:table-cell px-3 py-2 font-medium">Cocina</th><th className="hidden sm:table-cell px-3 py-2 font-medium">Fecha</th><th className="hidden sm:table-cell px-3 py-2 font-medium">Vence</th><th className="px-3 py-2 text-right font-medium">{vista === "pagadas" ? "Pagado" : "Se debe"}</th><th className="px-5 py-2" />
+                  <th className="w-10 py-2 pl-1 sm:pl-3">{puedePagar && pagables.length > 0 && <label className="inline-grid min-w-11 cursor-pointer place-items-center"><input type="checkbox" aria-label="Marcar todas" className="size-4 accent-petroleo-600" checked={elegidas.length === pagables.length} onChange={(e) => setMarcadas(new Set(e.target.checked ? pagables.map((c) => c.id) : []))} /></label>}</th>
+                  <th className="px-3 py-2 font-medium">Factura</th><th className="px-3 py-2 font-medium">Cocina</th><th className="px-3 py-2 font-medium">Fecha</th><th className="px-3 py-2 font-medium">Vence</th><th className="px-3 py-2 text-right font-medium">{vista === "pagadas" ? "Pagado" : "Se debe"}</th><th className="px-5 py-2" />
                 </tr>
               </thead>
               <tbody>
                 {visibles.map((c) => (
                   <Fragment key={c.id}>
                     <tr className={clsx("align-top", abierta !== c.id && "border-b border-linea/70 last:border-0")}>
-                      <td className="py-3 pl-5">{puedePagar && seDebe(c) && <input type="checkbox" aria-label={`Marcar ${c.codigo}`} className="size-4 accent-petroleo-600" checked={marcadas.has(c.id)} onChange={() => marcar(c.id)} />}</td>
-                      <td className="px-3 py-2.5"><span className="font-medium text-noche-800">{c.proveedor}</span>
-                        <span className="block text-xs text-suave"><Link href={`/facturas/${c.id}`} className="text-petroleo-700 hover:underline">{c.codigo}</Link> · {c.ncf ?? "sin NCF"}</span>
-                        {/* En el teléfono no caben más columnas */}
-                        <div className="sm:hidden"><span className="mb-1 block text-xs text-suave">{corto(c.cocinaId)} · {fecha(c.emision)}</span>{vencimiento(c)}</div></td>
-                      <td className="hidden whitespace-nowrap px-3 py-2.5 text-noche-700 sm:table-cell">{corto(c.cocinaId)}</td>
-                      <td className="num hidden whitespace-nowrap px-3 py-2.5 text-noche-700 sm:table-cell">{fecha(c.emision)}</td>
-                      <td className="hidden whitespace-nowrap px-3 py-2.5 sm:table-cell">{vencimiento(c)}</td>
-                      <td className="num whitespace-nowrap px-3 py-2.5 text-right"><span className="font-semibold text-noche-800">{fmtRD2(vista === "pagadas" ? c.pagado : c.saldo)}</span>
+                      <td data-f="marca" className="py-1 pl-1 sm:pl-3">{puedePagar && seDebe(c) && <label className="inline-grid min-w-11 cursor-pointer place-items-center"><input type="checkbox" aria-label={`Marcar ${c.codigo}`} className="size-4 accent-petroleo-600" checked={marcadas.has(c.id)} onChange={() => marcar(c.id)} /></label>}</td>
+                      <td data-f="titulo" className="px-3 py-2.5"><span className="font-medium text-noche-800">{c.proveedor}</span>
+                        <span className="block text-xs text-suave"><Link href={`/facturas/${c.id}`} className="text-petroleo-700 hover:underline">{c.codigo}</Link> · {c.ncf ?? "sin NCF"}</span></td>
+                      <td data-l="Cocina" className="whitespace-nowrap px-3 py-2.5 text-noche-700">{corto(c.cocinaId)}</td>
+                      <td data-l="Fecha" className="num whitespace-nowrap px-3 py-2.5 text-noche-700">{fecha(c.emision)}</td>
+                      <td data-l="Vence" className="whitespace-nowrap px-3 py-2.5">{vencimiento(c)}</td>
+                      <td data-l={vista === "pagadas" ? "Pagado" : "Se debe"} className="num whitespace-nowrap px-3 py-2.5 text-right"><span className="font-semibold text-noche-800">{fmtRD2(vista === "pagadas" ? c.pagado : c.saldo)}</span>
                         {seDebe(c) && c.saldo !== c.total && <span className="block text-xs text-suave">de {fmtRD2(c.total)}</span>}
                         {c.situacion === "a_favor" && <span className="block text-xs text-dorado-600">{fmtRD2(-c.saldo)} a favor</span>}</td>
-                      <td className="whitespace-nowrap py-2 pr-1 text-right sm:px-5">
-                        {puedePagar && seDebe(c) && <Boton type="button" variante="secundario" className="px-3 py-1.5 text-xs max-sm:hidden" onClick={() => abrirPago([c])}>Marcar pagada</Boton>}
-                        <button type="button" aria-expanded={abierta === c.id} aria-label={`Ver pagos de ${c.codigo}`} onClick={() => setAbierta(abierta === c.id ? null : c.id)} className="rounded-lg p-1.5 sm:ml-1 align-middle text-suave hover:bg-fondo"><ChevronDown className={clsx("size-4 transition", abierta === c.id && "rotate-180")} /></button>
-                      </td>
+                      <td data-f="acciones" className="whitespace-nowrap px-5 py-2 text-right"><div>
+                        {puedePagar && seDebe(c) && <Boton type="button" variante="secundario" className="px-3 py-1.5 text-xs" onClick={() => abrirPago([c])}>Marcar pagada</Boton>}
+                        <button type="button" aria-expanded={abierta === c.id} aria-label={`Ver pagos de ${c.codigo}`} onClick={() => setAbierta(abierta === c.id ? null : c.id)} className="inline-flex items-center justify-center gap-1.5 rounded-lg p-1.5 align-middle text-suave hover:bg-fondo"><ChevronDown className={clsx("size-4 transition", abierta === c.id && "rotate-180")} /><span className="solo-ficha text-xs font-medium">Ver pagos</span></button>
+                      </div></td>
                     </tr>
                     {abierta === c.id && (
                       <tr className="border-b border-linea/70"><td /><td colSpan={6} className="px-3 pb-4">

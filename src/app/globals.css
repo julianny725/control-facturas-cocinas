@@ -135,6 +135,64 @@ select:not([multiple]) {
 .sin-barra { scrollbar-width: none; }
 .sin-barra::-webkit-scrollbar { display: none; }
 
+/* Uso con el dedo: nada que se toque mide menos de 44 px de alto. */
+button,
+summary,
+select,
+[role="button"],
+a[class*="rounded"]:not([class*="align-bas"]),
+td a,
+a.toque,
+input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"]) {
+  min-height: 2.75rem;
+}
+button,
+a[class*="rounded"]:not([class*="align-bas"]) {
+  min-width: 2.75rem;
+}
+td a, a.toque { display: inline-flex; align-items: center; margin-block: -0.75rem; }
+button:not([class*="flex"], [class*="grid"], [class*="block"], [class*="hidden"]):has(> svg) { display: inline-flex; align-items: center; justify-content: center; }
+label:has(> input[class*="bg-transparent"]) { min-height: 2.75rem; }
+label:has(> input:is([type="checkbox"], [type="radio"])) { min-height: 2.75rem; cursor: pointer; }
+input:is([type="checkbox"], [type="radio"]) { width: 1.375rem; height: 1.375rem; flex-shrink: 0; accent-color: var(--color-petroleo-500); }
+button, a, summary, select, label, input, tr.cursor-pointer { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active, a:active, summary:active, tr.cursor-pointer:active { filter: brightness(1.25); }
+/* Con letra menor de 16 px el iPhone acerca la pantalla al escribir. */
+@media (max-width: 1023px) {
+  input, select, textarea { font-size: 1rem; }
+}
+
+/* Listas anchas: cuando no caben, cada fila pasa a ser una ficha con el nombre de cada dato. */
+.fichas { container: fichas / inline-size; }
+.solo-ficha { display: none; }
+@media screen {
+  @container fichas (max-width: 1080px) {
+    .fichas > table { display: block; min-width: 0; }
+    .fichas > table > thead { display: none; }
+    .fichas > table > tbody { display: grid; gap: 0.75rem; padding: 0.75rem; }
+    .fichas > table > tbody > tr {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+      gap: 0.75rem 1rem;
+      padding: 1rem;
+      border: 1px solid var(--color-linea);
+      border-radius: 1rem;
+    }
+    .fichas > table > tbody > tr > td { display: block; min-width: 0; max-width: none; padding: 0; text-align: left; white-space: normal; overflow-wrap: break-word; }
+    .fichas > table > tbody > tr > td:empty { display: none; }
+    .fichas > table > tbody > tr > td[data-l]:not([data-f="titulo"])::before { content: attr(data-l); display: block; margin-bottom: 0.125rem; font: 500 0.75rem/1.2 var(--font-sans); color: var(--color-suave); }
+    .fichas > table > tbody > tr > td[data-f],
+    .fichas > table > tbody > tr > td[colspan] { grid-column: 1 / -1; }
+    .fichas > table > tbody > tr > td[data-f="titulo"] { order: -1; font-size: 1rem; }
+    .fichas > table > tbody > tr > td[data-f="acciones"] > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; }
+    .fichas > table > tbody > tr > td[data-f="acciones"] :is(button, a) { min-height: 3rem; border: 1px solid var(--color-linea); border-radius: 0.75rem; justify-content: center; }
+    .fichas .solo-ficha { display: revert; }
+    .fichas > table > tbody > tr > td[data-f="marca"] { position: absolute; top: 0.5rem; right: 0.5rem; }
+    .fichas > table > tbody > tr:has(> td[data-f="marca"]) > td[data-f="titulo"] { padding-right: 3rem; }
+  }
+}
+
 /* Barra de desplazamiento discreta */
 .scroll-fino::-webkit-scrollbar {
   width: 8px;

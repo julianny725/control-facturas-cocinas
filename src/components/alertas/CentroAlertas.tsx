@@ -13,11 +13,11 @@ import { DialogoConfirmacion } from "@/components/ui/DialogoConfirmacion";
 
 type Accion = { tipo: "Revisada" | "Justificada" | "Resuelta" | "Escalada"; alerta: Alerta };
 
-const ACCIONES: { tipo: Accion["tipo"]; etiqueta: string; icono: React.ElementType; requiereMotivo: boolean }[] = [
-  { tipo: "Revisada", etiqueta: "Marcar revisada", icono: Eye, requiereMotivo: false },
-  { tipo: "Justificada", etiqueta: "Justificar", icono: MessageSquareText, requiereMotivo: true },
-  { tipo: "Resuelta", etiqueta: "Resolver", icono: CheckCircle2, requiereMotivo: true },
-  { tipo: "Escalada", etiqueta: "Escalar", icono: ArrowUpCircle, requiereMotivo: true },
+const ACCIONES: { tipo: Accion["tipo"]; etiqueta: string; corta: string; icono: React.ElementType; requiereMotivo: boolean }[] = [
+  { tipo: "Revisada", etiqueta: "Marcar revisada", corta: "Revisada", icono: Eye, requiereMotivo: false },
+  { tipo: "Justificada", etiqueta: "Justificar", corta: "Justificar", icono: MessageSquareText, requiereMotivo: true },
+  { tipo: "Resuelta", etiqueta: "Resolver", corta: "Resolver", icono: CheckCircle2, requiereMotivo: true },
+  { tipo: "Escalada", etiqueta: "Escalar", corta: "Escalar", icono: ArrowUpCircle, requiereMotivo: true },
 ];
 
 const ESTILO_ESTADO: Record<Alerta["estado"], string> = {
@@ -73,7 +73,7 @@ export function CentroAlertas({ alertas: ALERTAS, cocinas: COCINAS, encargados: 
 
       <Tarjeta cuerpoClassName="p-0">
         <div className="flex flex-wrap gap-3 border-b border-linea p-4">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-linea bg-fondo px-3 sm:min-w-64">
+          <label className="flex h-10 min-w-0 flex-1 basis-full items-center sm:basis-0 gap-2 rounded-xl border border-linea bg-fondo px-3 sm:min-w-64">
             <Search className="size-4 text-suave" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por tipo, documento o cocina" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
           </label>
@@ -90,7 +90,7 @@ export function CentroAlertas({ alertas: ALERTAS, cocinas: COCINAS, encargados: 
           </select>
         </div>
 
-        <div className="scroll-fino overflow-x-auto">
+        <div className="scroll-fino fichas overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
             <thead className="bg-fondo text-[11px] uppercase tracking-[0.12em] text-suave">
               <tr>
@@ -100,25 +100,25 @@ export function CentroAlertas({ alertas: ALERTAS, cocinas: COCINAS, encargados: 
             <tbody className="divide-y divide-linea">
               {filas.map((a) => (
                 <tr key={a.id} className="align-top hover:bg-petroleo-50/40">
-                  <td className="px-4 py-3.5"><InsigniaPrioridad prioridad={a.prioridad} /></td>
-                  <td className="max-w-sm px-4 py-3.5">
+                  <td data-l="Prioridad" className="px-4 py-3.5"><InsigniaPrioridad prioridad={a.prioridad} /></td>
+                  <td data-l="Alerta" data-f="titulo" className="max-w-sm px-4 py-3.5">
                     <p className="font-medium text-tinta">{a.tipo}</p>
                     <p className="mt-0.5 text-xs text-suave">{a.motivo}</p>
                     <p className="mt-1 text-xs text-petroleo-700"><span className="font-semibold">Acción recomendada:</span> {a.accion}</p>
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td data-l="Cocina / encargado" className="px-4 py-3.5">
                     <p className="font-medium">{cocinaPorId(a.cocinaId)?.nombreCorto}</p>
                     <p className="text-xs text-suave">{ENCARGADOS.find((e) => e.id === a.encargadoId)?.nombre}</p>
                   </td>
-                  <td className="num px-4 py-3.5 font-mono text-xs">{a.facturaId ? <Link href={`/facturas/${a.facturaId}`} className="inline-flex items-center gap-1 rounded-lg border border-petroleo-200 px-2.5 py-1.5 font-semibold text-petroleo-700 hover:bg-petroleo-50">{a.documento} <ArrowRight className="size-3.5" /></Link> : a.tipo.startsWith("Presupuesto") ? <Link href="/presupuesto" className="inline-flex items-center gap-1 rounded-lg border border-petroleo-200 px-2.5 py-1.5 font-semibold text-petroleo-700 hover:bg-petroleo-50">Presupuesto <ArrowRight className="size-3.5" /></Link> : a.documento}</td>
-                  <td className="num whitespace-nowrap px-4 py-3.5 text-xs text-suave">{fmtFecha(a.fecha)} · {fmtHora(a.fecha)}</td>
-                  <td className="px-4 py-3.5"><span className={`rounded-full px-2 py-0.5 text-[11.5px] font-medium ${ESTILO_ESTADO[a.estado]}`}>{a.estado}</span></td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex gap-1">
-                      {ACCIONES.map(({ tipo, etiqueta, icono: I }) => (
+                  <td data-l="Documento" className="num px-4 py-3.5 font-mono text-xs">{a.facturaId ? <Link href={`/facturas/${a.facturaId}`} className="inline-flex items-center gap-1 rounded-lg border border-petroleo-200 px-2.5 py-1.5 font-semibold text-petroleo-700 hover:bg-petroleo-50">{a.documento} <ArrowRight className="size-3.5" /></Link> : a.tipo.startsWith("Presupuesto") ? <Link href="/presupuesto" className="inline-flex items-center gap-1 rounded-lg border border-petroleo-200 px-2.5 py-1.5 font-semibold text-petroleo-700 hover:bg-petroleo-50">Presupuesto <ArrowRight className="size-3.5" /></Link> : a.documento}</td>
+                  <td data-l="Fecha" className="num whitespace-nowrap px-4 py-3.5 text-xs text-suave">{fmtFecha(a.fecha)} · {fmtHora(a.fecha)}</td>
+                  <td data-l="Estado" className="px-4 py-3.5"><span className={`rounded-full px-2 py-0.5 text-[11.5px] font-medium ${ESTILO_ESTADO[a.estado]}`}>{a.estado}</span></td>
+                  <td data-f="acciones" className="px-4 py-3.5">
+                    <div className="grid grid-cols-2 gap-2">
+                      {ACCIONES.map(({ tipo, etiqueta, corta, icono: I }) => (
                         <button key={tipo} title={etiqueta} aria-label={`${etiqueta} ${a.id}`} onClick={() => { setAccion({ tipo, alerta: a }); setMotivo(""); }}
-                          className="grid size-8 place-items-center rounded-lg text-suave hover:bg-petroleo-50 hover:text-petroleo-700">
-                          <I className="size-4" />
+                          className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-linea px-3 text-[13px] font-medium text-noche-700 transition hover:border-petroleo-200 hover:bg-petroleo-50 active:scale-[0.97]">
+                          <I className="size-[18px] shrink-0 text-petroleo-600" /> {corta}
                         </button>
                       ))}
                     </div>
