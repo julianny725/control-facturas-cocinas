@@ -191,7 +191,7 @@ export function ArchivoDigital({ filas, extras, cocinas, demo }: { filas: FilaAr
           accion={filtradas.length > 0 && <Boton variante="secundario" disabled={pendiente} onClick={() => imprimir(filtradas, busqueda ? "Resultados de búsqueda" : CARPETAS.find((c) => c.id === ruta.carpeta)!.t)}><Printer className="size-4" /> Imprimir todo</Boton>}
           cuerpoClassName="p-0 pt-3"
         >
-          <div className="scroll-fino overflow-x-auto">
+          <div className="scroll-fino fichas overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="bg-fondo text-[11px] uppercase tracking-[0.12em] text-suave">
                 <tr>{["Documento", "Cocina / encargado", "Recibido", "Factura", "Suplidor / NCF", "Total", ""].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
@@ -199,23 +199,23 @@ export function ArchivoDigital({ filas, extras, cocinas, demo }: { filas: FilaAr
               <tbody className="divide-y divide-linea">
                 {filtradas.slice(0, 300).map((f) => (
                   <tr key={f.id} className="hover:bg-petroleo-50/40">
-                    <td className="px-4 py-3">
+                    <td data-f="titulo" className="px-4 py-3">
                       <span className="flex items-center gap-2">
                         {f.tipo === "application/pdf" ? <FileText className="size-4 text-petroleo-600" /> : <ImageIcon className="size-4 text-petroleo-600" />}
                         <span className="max-w-56 truncate font-medium">{f.nombre}</span>
                       </span>
                       <span className="text-xs text-suave">{fmtTamano(f.tamano)}{f.esCorreccion && " · corrección"}{f.fueraDePlazo && <span className="text-coral-600"> · fuera de plazo</span>}</span>
                     </td>
-                    <td className="px-4 py-3"><p>{cocina(f.cocinaId)?.nombreCorto}</p><p className="text-xs text-suave">{f.encargado}</p></td>
-                    <td className="num px-4 py-3 text-xs text-suave">{fmtFecha(f.recibido)} · {fmtHora(f.recibido)}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{f.factura?.codigo ?? <span className="font-sans text-suave">Sin procesar</span>}</td>
-                    <td className="px-4 py-3 text-xs"><p>{f.factura?.suplidor ?? "—"}</p><p className="text-suave">{f.factura?.ncf ?? ""}</p></td>
-                    <td className="num px-4 py-3">{f.factura?.total != null ? fmtRD(f.factura.total) : "—"}</td>
-                    <td className="px-4 py-3">
+                    <td data-l="Cocina / encargado" className="px-4 py-3"><p>{cocina(f.cocinaId)?.nombreCorto}</p><p className="text-xs text-suave">{f.encargado}</p></td>
+                    <td data-l="Recibido" className="num px-4 py-3 text-xs text-suave">{fmtFecha(f.recibido)} · {fmtHora(f.recibido)}</td>
+                    <td data-l="Factura" className="px-4 py-3 font-mono text-xs">{f.factura?.codigo ?? <span className="font-sans text-suave">Sin procesar</span>}</td>
+                    <td data-l="Suplidor / NCF" className="px-4 py-3 text-xs"><p>{f.factura?.suplidor ?? "—"}</p><p className="text-suave">{f.factura?.ncf ?? ""}</p></td>
+                    <td data-l="Total" className="num px-4 py-3">{f.factura?.total != null ? fmtRD(f.factura.total) : "—"}</td>
+                    <td data-f="acciones" className="px-4 py-3">
                       <div className="flex justify-end gap-1">
-                        <button title="Ver" aria-label={`Ver ${f.nombre}`} onClick={() => ver(f.id)} className="grid size-8 place-items-center rounded-lg text-suave hover:bg-petroleo-50 hover:text-petroleo-700"><Eye className="size-4" /></button>
-                        <button title="Descargar" aria-label={`Descargar ${f.nombre}`} onClick={() => ver(f.id, true)} className="grid size-8 place-items-center rounded-lg text-suave hover:bg-petroleo-50 hover:text-petroleo-700"><Download className="size-4" /></button>
-                        <button title="Imprimir" aria-label={`Imprimir ${f.nombre}`} onClick={() => imprimir([f], f.factura?.codigo ?? f.nombre)} className="grid size-8 place-items-center rounded-lg text-suave hover:bg-petroleo-50 hover:text-petroleo-700"><Printer className="size-4" /></button>
+                        <button title="Ver" aria-label={`Ver ${f.nombre}`} onClick={() => ver(f.id)} className="inline-flex items-center justify-center gap-2 rounded-xl px-2.5 text-[13px] font-medium text-noche-700 transition hover:bg-petroleo-50 hover:text-petroleo-700 active:scale-[0.97] disabled:opacity-40"><Eye className="size-[18px] text-petroleo-600" /><span className="solo-ficha">Ver</span></button>
+                        <button title="Descargar" aria-label={`Descargar ${f.nombre}`} onClick={() => ver(f.id, true)} className="inline-flex items-center justify-center gap-2 rounded-xl px-2.5 text-[13px] font-medium text-noche-700 transition hover:bg-petroleo-50 hover:text-petroleo-700 active:scale-[0.97] disabled:opacity-40"><Download className="size-[18px] text-petroleo-600" /><span className="solo-ficha">Descargar</span></button>
+                        <button title="Imprimir" aria-label={`Imprimir ${f.nombre}`} onClick={() => imprimir([f], f.factura?.codigo ?? f.nombre)} className="inline-flex items-center justify-center gap-2 rounded-xl px-2.5 text-[13px] font-medium text-noche-700 transition hover:bg-petroleo-50 hover:text-petroleo-700 active:scale-[0.97] disabled:opacity-40"><Printer className="size-[18px] text-petroleo-600" /><span className="solo-ficha">Imprimir</span></button>
                       </div>
                     </td>
                   </tr>

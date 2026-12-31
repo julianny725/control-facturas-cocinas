@@ -74,7 +74,7 @@ export function PanelMonitoreo({ cocinas, periodo, envios, eventos, resumen, gen
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <Tarjeta titulo="Envíos de las últimas 48 horas" subtitulo={sel ? `Solo ${cocina(sel)?.nombreCorto} · toque la tarjeta otra vez para ver todas` : "Todas las cocinas"} cuerpoClassName="p-0 pt-3">
-          <div className="overflow-x-auto">
+          <div className="fichas overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wider text-suave">
                 <tr className="border-b border-linea">
@@ -89,18 +89,18 @@ export function PanelMonitoreo({ cocinas, periodo, envios, eventos, resumen, gen
                   const ep = ESTADO_PROC[e.estado] ?? ESTADO_PROC.recibido;
                   return (
                     <tr key={e.id} className="border-b border-linea/70 last:border-0">
-                      <td className="px-5 py-2.5">
+                      <td data-f="titulo" className="px-5 py-2.5">
                         <span className="flex items-center gap-2"><span className="size-2 shrink-0 rounded-full" style={{ background: c?.color }} /><span className="font-medium text-noche-800">{c?.nombreCorto}</span>
                           {e.canal === "whatsapp" && <MessageCircle className="size-3.5 text-petroleo-600" aria-label="Por WhatsApp" />}</span>
                         <span className="block pl-4 text-xs text-suave">{e.encargado}</span>
                       </td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{e.archivos}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-xs">{fmtFecha(e.recibidoEn)} {fmtHora(e.recibidoEn)}{e.fueraDePlazo && <span className="ml-1 rounded bg-coral-50 px-1 text-coral-600">tarde</span>}</td>
-                      <td className="px-3 py-2.5"><span className={clsx("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", ep.clase)}>{ep.texto}</span></td>
-                      <td className="px-2 py-2.5 text-right tabular-nums">{e.facturas}</td>
-                      <td className={clsx("px-2 py-2.5 text-right tabular-nums", e.pendientes > 0 && "font-semibold text-ambar-600")}>{e.pendientes}</td>
-                      <td className={clsx("px-2 py-2.5 text-right tabular-nums", e.observados > 0 && "font-semibold text-coral-600")}>{e.observados}</td>
-                      <td className="whitespace-nowrap px-5 py-2.5 text-xs text-suave">{fmtFecha(e.ultimoMovimiento)} {fmtHora(e.ultimoMovimiento)}</td>
+                      <td data-l="Archivos" className="px-2 py-2.5 text-right tabular-nums">{e.archivos}</td>
+                      <td data-l="Recepción" className="whitespace-nowrap px-3 py-2.5 text-xs">{fmtFecha(e.recibidoEn)} {fmtHora(e.recibidoEn)}{e.fueraDePlazo && <span className="ml-1 rounded bg-coral-50 px-1 text-coral-600">tarde</span>}</td>
+                      <td data-l="Procesamiento" className="px-3 py-2.5"><span className={clsx("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", ep.clase)}>{ep.texto}</span></td>
+                      <td data-l="Facturas" className="px-2 py-2.5 text-right tabular-nums">{e.facturas}</td>
+                      <td data-l="Por analizar" className={clsx("px-2 py-2.5 text-right tabular-nums", e.pendientes > 0 && "font-semibold text-ambar-600")}>{e.pendientes}</td>
+                      <td data-l="Observados" className={clsx("px-2 py-2.5 text-right tabular-nums", e.observados > 0 && "font-semibold text-coral-600")}>{e.observados}</td>
+                      <td data-l="Último movimiento" className="whitespace-nowrap px-5 py-2.5 text-xs text-suave">{fmtFecha(e.ultimoMovimiento)} {fmtHora(e.ultimoMovimiento)}</td>
                     </tr>
                   );
                 })}

@@ -98,7 +98,7 @@ export function PanelCumplimiento({ cocinas, semanas, porCocina, porEncargado, n
       </Tarjeta>
 
       <Tarjeta titulo="Encargados" subtitulo="Toque un encargado para ver su historial semana por semana" cuerpoClassName="p-0 pt-3">
-        <div className="overflow-x-auto">
+        <div className="fichas overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-[11px] uppercase tracking-wider text-suave">
               <tr className="border-b border-linea">
@@ -117,16 +117,16 @@ export function PanelCumplimiento({ cocinas, semanas, porCocina, porEncargado, n
                 const activo = encSel === e.id;
                 return (
                   <tr key={e.id} onClick={() => setEncSel(activo ? null : e.id)} className={clsx("cursor-pointer border-b border-linea/70 last:border-0 hover:bg-fondo", activo && "bg-petroleo-50")}>
-                    <td className="px-5 py-2.5 font-medium text-noche-800">{e.nombre}{e.estadoAcceso !== "activo" && <span className="ml-2 rounded bg-fondo px-1.5 text-[11px] font-normal text-suave">{e.estadoAcceso}</span>}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-xs">{cocina(e.cocinaId)?.nombreCorto}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums text-verde-600">{at}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums text-coral-600">{ev.filter((c) => c.estado === "tarde").length}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums text-rojo-600">{ev.filter((c) => c.estado === "no_envio").length}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums">{suma("envios")}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums">{suma("facturas")}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums">{suma("observados")}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums">{suma("correcciones")}</td>
-                    <td className="px-5 py-2.5 text-right font-semibold text-noche-800">{ev.length ? `${Math.round((at / ev.length) * 100)} %` : "—"}</td>
+                    <td data-f="titulo" className="px-5 py-2.5 font-medium text-noche-800">{e.nombre}{e.estadoAcceso !== "activo" && <span className="ml-2 rounded bg-fondo px-1.5 text-[11px] font-normal text-suave">{e.estadoAcceso}</span>}</td>
+                    <td data-l="Cocina" className="whitespace-nowrap px-3 py-2.5 text-xs">{cocina(e.cocinaId)?.nombreCorto}</td>
+                    <td data-l="A tiempo" className="px-2 py-2.5 text-right tabular-nums text-verde-600">{at}</td>
+                    <td data-l="Tarde" className="px-2 py-2.5 text-right tabular-nums text-coral-600">{ev.filter((c) => c.estado === "tarde").length}</td>
+                    <td data-l="No envió" className="px-2 py-2.5 text-right tabular-nums text-rojo-600">{ev.filter((c) => c.estado === "no_envio").length}</td>
+                    <td data-l="Envíos" className="px-2 py-2.5 text-right tabular-nums">{suma("envios")}</td>
+                    <td data-l="Facturas" className="px-2 py-2.5 text-right tabular-nums">{suma("facturas")}</td>
+                    <td data-l="Observados" className="px-2 py-2.5 text-right tabular-nums">{suma("observados")}</td>
+                    <td data-l="Correcciones" className="px-2 py-2.5 text-right tabular-nums">{suma("correcciones")}</td>
+                    <td data-l="Cumplimiento" className="px-5 py-2.5 text-right font-semibold text-noche-800">{ev.length ? `${Math.round((at / ev.length) * 100)} %` : "—"}</td>
                   </tr>
                 );
               })}

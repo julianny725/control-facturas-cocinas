@@ -181,7 +181,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
           className="xl:col-span-2"
           titulo="Alertas prioritarias"
           subtitulo="Requieren decisión de administración"
-          accion={<Link href="/alertas" className="text-xs font-semibold text-petroleo-600 hover:underline">Ver todas</Link>}
+          accion={<Link href="/alertas" className="toque text-xs font-semibold text-petroleo-600 hover:underline">Ver todas</Link>}
           cuerpoClassName="p-0"
         >
           <ul className="divide-y divide-linea">

@@ -150,7 +150,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
   return (
     <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/facturas" className="inline-flex items-center gap-1.5 text-sm font-medium text-petroleo-700 hover:underline"><ArrowLeft className="size-4" /> Facturas</Link>
+        <Link href="/facturas" className="toque inline-flex items-center gap-1.5 text-sm font-medium text-petroleo-700 hover:underline"><ArrowLeft className="size-4" /> Facturas</Link>
         <span className="text-suave">/</span>
         <h1 className="font-mono text-xl font-semibold text-noche-800">{f.codigo}</h1>
         <InsigniaEstado estado={ESTADO_DESDE_BD[f.estado] ?? "Pendiente de revisión"} />
@@ -257,7 +257,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                           <td className="w-20 px-2 py-1.5"><input className={celda} disabled={!editable} defaultValue={l.unidad ?? ""} onBlur={(e) => cambiarLinea(l.linea, "unidad", e.target.value)} aria-label={`Unidad línea ${l.linea}`} /></td>
                           <td className="w-28 px-2 py-1.5"><input className={clsx(celda, "text-right tabular-nums")} disabled={!editable} defaultValue={aTexto(l.precio_unitario)} onBlur={(e) => cambiarLinea(l.linea, "precio_unitario", e.target.value)} aria-label={`Precio línea ${l.linea}`} /></td>
                           <td className="w-28 px-2 py-1.5"><input className={clsx(celda, "text-right tabular-nums", descuadre && "text-rojo-600")} disabled={!editable} defaultValue={aTexto(l.subtotal)} onBlur={(e) => cambiarLinea(l.linea, "subtotal", e.target.value)} aria-label={`Importe línea ${l.linea}`} title={descuadre && calc !== null ? `Cantidad × precio = ${fmtRD2(calc)}` : undefined} /></td>
-                          <td className="px-3 py-1.5 text-center"><input type="checkbox" disabled={!editable} checked={l.anulada} onChange={(e) => cambiarLinea(l.linea, "anulada", e.target.checked)} className="size-4 accent-rojo-500" aria-label={`Anular línea ${l.linea}`} /></td>
+                          <td className="px-3 py-1.5 text-center"><label className="inline-grid min-w-11 cursor-pointer place-items-center"><input type="checkbox" disabled={!editable} checked={l.anulada} onChange={(e) => cambiarLinea(l.linea, "anulada", e.target.checked)} className="size-4 accent-rojo-500" aria-label={`Anular línea ${l.linea}`} /></label></td>
                         </tr>
                       );
                     })}
