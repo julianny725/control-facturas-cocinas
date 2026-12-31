@@ -106,7 +106,7 @@ export function Panel606({ empresas, empresa, mes, hoy, reporte: r, sinEmpresa, 
           {r.filas.length > 0 && (
             <Tarjeta titulo="Comprobantes del mes" subtitulo="Montos tal como aparecen en la factura" cuerpoClassName="p-0 pt-3"
               accion={<label className="flex items-center gap-2 text-xs text-noche-700"><input type="checkbox" checked={soloFaltan} onChange={(e) => setSoloFaltan(e.target.checked)} />Solo los que hay que revisar</label>}>
-              <div className="overflow-x-auto">
+              <div className="fichas overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-[11px] uppercase tracking-wider text-suave">
                     <tr className="border-b border-linea">{["Fecha", "Suplidor", "NCF", "Sin ITBIS", "ITBIS", "Tipo de gasto", "Forma de pago", ""].map((t, i) => <th key={i} className={clsx("px-3 py-2 font-medium first:pl-5 last:pr-5", (i === 3 || i === 4) && "text-right")}>{t}</th>)}</tr>
@@ -115,19 +115,19 @@ export function Panel606({ empresas, empresa, mes, hoy, reporte: r, sinEmpresa, 
                     {visibles.map((f) => (
                       <Fragment key={f.clave}>
                         <tr className={clsx("align-top", abierta === f.clave ? "" : "border-b border-linea/70")}>
-                          <td className="num whitespace-nowrap py-2.5 pl-5 pr-3">{dma(f.fecha)}</td>
-                          <td className="min-w-56 px-3 py-2.5">
+                          <td data-l="Fecha" className="num whitespace-nowrap py-2.5 pl-5 pr-3">{dma(f.fecha)}</td>
+                          <td data-l="Suplidor" data-f="titulo" className="min-w-56 px-3 py-2.5">
                             <Link href={`/facturas/${f.fuente.facturaId}`} className="text-noche-800 hover:underline">{f.fuente.proveedor}</Link>
                             <p className="text-xs text-suave">{f.rnc || "Sin RNC"} · {f.fuente.codigo} · {f.fuente.cocina}</p>
                             {f.errores.map((e) => <p key={e} className="text-xs text-rojo-600">{e}</p>)}
                             {f.avisos.map((e) => <p key={e} className="text-xs text-ambar-600">{e}</p>)}
                           </td>
-                          <td className="num whitespace-nowrap px-3 py-2.5">{f.ncf}{f.ncfModificado && <p className="text-xs text-suave">modifica {f.ncfModificado}</p>}</td>
-                          <td className="num whitespace-nowrap px-3 py-2.5 text-right">{f.base === null ? "—" : fmtRD2(f.base)}</td>
-                          <td className="num whitespace-nowrap px-3 py-2.5 text-right">{f.itbis === null ? "—" : fmtRD2(f.itbis)}</td>
-                          <td className="min-w-40 px-3 py-2.5 text-xs">{f.tipoGasto ? TIPOS_GASTO[f.tipoGasto] : "—"}{f.sugeridos.includes("tipoGasto") && <span className="block text-suave">propuesto</span>}</td>
-                          <td className="px-3 py-2.5 text-xs">{f.formaPago ? FORMAS_PAGO[f.formaPago] : "—"}{f.sugeridos.includes("formaPago") && <span className="block text-suave">propuesta</span>}{f.fechaPago && <span className="block text-suave">{dma(f.fechaPago)}</span>}</td>
-                          <td className="py-2 pl-3 pr-5 text-right">
+                          <td data-l="NCF" className="num whitespace-nowrap px-3 py-2.5">{f.ncf}{f.ncfModificado && <p className="text-xs text-suave">modifica {f.ncfModificado}</p>}</td>
+                          <td data-l="Sin ITBIS" className="num whitespace-nowrap px-3 py-2.5 text-right">{f.base === null ? "—" : fmtRD2(f.base)}</td>
+                          <td data-l="ITBIS" className="num whitespace-nowrap px-3 py-2.5 text-right">{f.itbis === null ? "—" : fmtRD2(f.itbis)}</td>
+                          <td data-l="Tipo de gasto" className="min-w-40 px-3 py-2.5 text-xs">{f.tipoGasto ? TIPOS_GASTO[f.tipoGasto] : "—"}{f.sugeridos.includes("tipoGasto") && <span className="block text-suave">propuesto</span>}</td>
+                          <td data-l="Forma de pago" className="px-3 py-2.5 text-xs">{f.formaPago ? FORMAS_PAGO[f.formaPago] : "—"}{f.sugeridos.includes("formaPago") && <span className="block text-suave">propuesta</span>}{f.fechaPago && <span className="block text-suave">{dma(f.fechaPago)}</span>}</td>
+                          <td data-f="acciones" className="py-2 pl-3 pr-5 text-right">
                             {puedeEditar && <button type="button" aria-expanded={abierta === f.clave} onClick={() => { setError(null); setAbierta(abierta === f.clave ? null : f.clave); }} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-petroleo-700 hover:bg-petroleo-50"><Pencil className="size-3.5" />Completar</button>}
                           </td>
                         </tr>

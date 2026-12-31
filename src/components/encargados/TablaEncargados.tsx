@@ -65,7 +65,7 @@ export function TablaEncargados({ filas, cocinas, puedeGestionar }: { filas: Fil
 
       <Tarjeta cuerpoClassName="p-0">
         <div className="flex flex-wrap items-center gap-3 border-b border-linea p-4">
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-linea bg-fondo px-3 sm:min-w-64">
+          <label className="flex h-10 min-w-0 flex-1 basis-full items-center sm:basis-0 gap-2 rounded-xl border border-linea bg-fondo px-3 sm:min-w-64">
             <Search className="size-4 text-suave" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, teléfono, correo o usuario" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
           </label>
@@ -75,7 +75,7 @@ export function TablaEncargados({ filas, cocinas, puedeGestionar }: { filas: Fil
           </select>
           {puedeGestionar && <Boton onClick={() => setEditando("nuevo")}><Plus className="size-4" /> Agregar encargado</Boton>}
         </div>
-        <div className="scroll-fino overflow-x-auto">
+        <div className="scroll-fino fichas overflow-x-auto">
           <table className="w-full min-w-[1000px] text-left text-sm">
             <thead className="bg-fondo text-[11px] uppercase tracking-[0.12em] text-suave">
               <tr>{["Encargado", "Cocina", "Contacto", "Estado", "Enlace", "Envíos (semana / total)", "Última actividad", ""].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
@@ -83,19 +83,19 @@ export function TablaEncargados({ filas, cocinas, puedeGestionar }: { filas: Fil
             <tbody className="divide-y divide-linea">
               {visibles.map((f) => (
                 <tr key={f.id} className="align-top hover:bg-petroleo-50/40">
-                  <td className="px-4 py-3.5"><p className="font-medium text-tinta">{f.nombre}</p><p className="text-xs text-suave">{f.usuario ? `@${f.usuario}` : "sin usuario"} · registrado {fmtFecha(f.registro)}</p></td>
-                  <td className="px-4 py-3.5">{nombreCocina(f.cocinaId)}</td>
-                  <td className="px-4 py-3.5 text-xs text-suave"><p>{f.whatsapp ? `WhatsApp ${f.whatsapp}` : "Sin WhatsApp"}</p><p>{f.correo ?? "Sin correo"}</p></td>
-                  <td className="px-4 py-3.5"><span className={`rounded-full px-2 py-0.5 text-[11.5px] font-medium capitalize ${ESTADO[f.estado]}`}>{f.estado}</span></td>
-                  <td className="px-4 py-3.5 text-xs">{f.enlaceVigenteHasta ? <span className="text-verde-600">Vigente hasta {fmtFecha(f.enlaceVigenteHasta)}</span> : <span className="text-suave">Sin enlace vigente</span>}</td>
-                  <td className="num px-4 py-3.5"><span className={f.enviosSemana === 0 && f.estado === "activo" ? "font-semibold text-coral-600" : ""}>{f.enviosSemana}</span> / {f.enviosTotales}</td>
-                  <td className="num px-4 py-3.5 text-xs text-suave">{f.ultimaActividad ? `${fmtFecha(f.ultimaActividad)} · ${fmtHora(f.ultimaActividad)}` : "—"}</td>
-                  <td className="px-4 py-3.5">
+                  <td data-f="titulo" className="px-4 py-3.5"><p className="font-medium text-tinta">{f.nombre}</p><p className="text-xs text-suave">{f.usuario ? `@${f.usuario}` : "sin usuario"} · registrado {fmtFecha(f.registro)}</p></td>
+                  <td data-l="Cocina" className="px-4 py-3.5">{nombreCocina(f.cocinaId)}</td>
+                  <td data-l="Contacto" className="px-4 py-3.5 text-xs text-suave"><p>{f.whatsapp ? `WhatsApp ${f.whatsapp}` : "Sin WhatsApp"}</p><p>{f.correo ?? "Sin correo"}</p></td>
+                  <td data-l="Estado" className="px-4 py-3.5"><span className={`rounded-full px-2 py-0.5 text-[11.5px] font-medium capitalize ${ESTADO[f.estado]}`}>{f.estado}</span></td>
+                  <td data-l="Enlace" className="px-4 py-3.5 text-xs">{f.enlaceVigenteHasta ? <span className="text-verde-600">Vigente hasta {fmtFecha(f.enlaceVigenteHasta)}</span> : <span className="text-suave">Sin enlace vigente</span>}</td>
+                  <td data-l="Envíos (semana / total)" className="num px-4 py-3.5"><span className={f.enviosSemana === 0 && f.estado === "activo" ? "font-semibold text-coral-600" : ""}>{f.enviosSemana}</span> / {f.enviosTotales}</td>
+                  <td data-l="Última actividad" className="num px-4 py-3.5 text-xs text-suave">{f.ultimaActividad ? `${fmtFecha(f.ultimaActividad)} · ${fmtHora(f.ultimaActividad)}` : "—"}</td>
+                  <td data-f="acciones" className="px-4 py-3.5">
                     {puedeGestionar && (
                       <div className="flex justify-end gap-1">
-                        <Icono titulo="Generar enlace y enviar por WhatsApp" onClick={() => pedirEnlace(f)} disabled={pendiente || f.estado !== "activo"}><Link2 className="size-4" /></Icono>
+                        <Icono titulo="Generar enlace y enviar por WhatsApp" corto="Enviar enlace" onClick={() => pedirEnlace(f)} disabled={pendiente || f.estado !== "activo"}><Link2 className="size-4" /></Icono>
                         <Icono titulo="Editar" onClick={() => setEditando(f)}><Pencil className="size-4" /></Icono>
-                        {f.enlaceSinRevocar && <Icono titulo="Revocar enlaces y cerrar sesión" onClick={() => setConfirmar({ titulo: "Revocar enlaces y cerrar sesión", mensaje: `Los enlaces de ${f.nombre} dejarán de funcionar y su teléfono saldrá del portal de inmediato. Para volver a entrar necesitará un enlace nuevo.`, peligro: true, accion: () => revocarEnlaces(f.id) })}><ShieldOff className="size-4" /></Icono>}
+                        {f.enlaceSinRevocar && <Icono titulo="Revocar enlaces y cerrar sesión" corto="Revocar" onClick={() => setConfirmar({ titulo: "Revocar enlaces y cerrar sesión", mensaje: `Los enlaces de ${f.nombre} dejarán de funcionar y su teléfono saldrá del portal de inmediato. Para volver a entrar necesitará un enlace nuevo.`, peligro: true, accion: () => revocarEnlaces(f.id) })}><ShieldOff className="size-4" /></Icono>}
                         {f.estado === "activo"
                           ? <Icono titulo="Desactivar" onClick={() => setConfirmar({ titulo: "Desactivar encargado", mensaje: `${f.nombre} no podrá entrar ni enviar documentos. Sus envíos anteriores se conservan.`, peligro: true, accion: () => cambiarEstadoEncargado(f.id, "inactivo") })}><UserX className="size-4" /></Icono>
                           : f.estado !== "pendiente" && <Icono titulo="Activar" onClick={() => setConfirmar({ titulo: "Activar encargado", mensaje: `${f.nombre} podrá volver a entrar con un enlace nuevo.`, accion: () => cambiarEstadoEncargado(f.id, "activo") })}><UserCheck className="size-4" /></Icono>}
@@ -180,10 +180,10 @@ export function TablaEncargados({ filas, cocinas, puedeGestionar }: { filas: Fil
   );
 }
 
-function Icono({ titulo, onClick, disabled, children }: { titulo: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+function Icono({ titulo, corto, onClick, disabled, children }: { titulo: string; corto?: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
-    <button title={titulo} aria-label={titulo} onClick={onClick} disabled={disabled} className="grid size-8 place-items-center rounded-lg text-suave hover:bg-petroleo-50 hover:text-petroleo-700 disabled:opacity-40">
-      {children}
+    <button title={titulo} aria-label={titulo} onClick={onClick} disabled={disabled} className="inline-flex items-center justify-center gap-2 rounded-xl px-2.5 text-[13px] font-medium text-noche-700 transition hover:bg-petroleo-50 hover:text-petroleo-700 active:scale-[0.97] disabled:opacity-40">
+      {children}<span className="solo-ficha">{corto ?? titulo}</span>
     </button>
   );
 }

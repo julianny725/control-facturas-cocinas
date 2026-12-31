@@ -168,7 +168,7 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
         }
         cuerpoClassName="p-0 pt-3"
       >
-        <div className="overflow-x-auto">
+        <div className="fichas overflow-x-auto">
           {tab === "salientes" ? (
             <table className="w-full text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wider text-suave">
@@ -177,11 +177,11 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
               <tbody>
                 {notificaciones.map((n) => (
                   <tr key={n.id} className="border-b border-linea/70 align-top last:border-0">
-                    <td className="whitespace-nowrap px-5 py-2.5 text-xs text-suave">{fmtFecha(n.creadoEn)} · {fmtHora(n.creadoEn)}</td>
-                    <td className="px-3 py-2.5 text-noche-800">{AVISO[n.plantilla] ?? n.plantilla}</td>
-                    <td className="px-3 py-2.5"><span className="flex items-center gap-1.5 text-xs text-noche-700">{n.canal === "whatsapp" ? <MessageCircle className="size-3.5 text-petroleo-600" /> : <Mail className="size-3.5 text-petroleo-600" />}<span className="max-w-[260px] truncate">{destino(n)}</span></span></td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-xs">{cocina(n.cocinaId)}</td>
-                    <td className="px-5 py-2.5">
+                    <td data-l="Fecha" className="whitespace-nowrap px-5 py-2.5 text-xs text-suave">{fmtFecha(n.creadoEn)} · {fmtHora(n.creadoEn)}</td>
+                    <td data-l="Aviso" data-f="titulo" className="px-3 py-2.5 text-noche-800">{AVISO[n.plantilla] ?? n.plantilla}</td>
+                    <td data-l="Canal y destino" className="px-3 py-2.5"><span className="flex items-center gap-1.5 text-xs text-noche-700">{n.canal === "whatsapp" ? <MessageCircle className="size-3.5 text-petroleo-600" /> : <Mail className="size-3.5 text-petroleo-600" />}<span className="max-w-[260px] truncate">{destino(n)}</span></span></td>
+                    <td data-l="Cocina" className="whitespace-nowrap px-3 py-2.5 text-xs">{cocina(n.cocinaId)}</td>
+                    <td data-l="Resultado" className="px-5 py-2.5">
                       <span className={clsx("inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", ESTADO[n.estado].clase)}>{ESTADO[n.estado].texto}</span>
                       {n.error && <p className="mt-1 max-w-sm text-xs text-suave">{n.error}</p>}
                     </td>
@@ -198,11 +198,11 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
               <tbody>
                 {entrantes.map((m) => (
                   <tr key={m.id} className="border-b border-linea/70 align-top last:border-0">
-                    <td className="whitespace-nowrap px-5 py-2.5 text-xs text-suave">{fmtFecha(m.recibidoEn)} · {fmtHora(m.recibidoEn)}</td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-xs">{fmtTelefono(m.telefono)}</td>
-                    <td className="px-3 py-2.5 text-xs">{m.encargado ? `${m.encargado} · ${cocina(m.cocinaId)}` : "No registrado"}</td>
-                    <td className="px-3 py-2.5 text-xs text-noche-700">{m.tipo === "image" ? "Foto" : m.tipo === "document" ? "Documento" : m.tipo === "text" ? "Texto" : m.tipo}{m.texto && <span className="text-suave"> · {m.texto.slice(0, 80)}</span>}</td>
-                    <td className="px-5 py-2.5">
+                    <td data-l="Fecha" className="whitespace-nowrap px-5 py-2.5 text-xs text-suave">{fmtFecha(m.recibidoEn)} · {fmtHora(m.recibidoEn)}</td>
+                    <td data-l="Número" className="whitespace-nowrap px-3 py-2.5 text-xs">{fmtTelefono(m.telefono)}</td>
+                    <td data-l="Encargado" className="px-3 py-2.5 text-xs">{m.encargado ? `${m.encargado} · ${cocina(m.cocinaId)}` : "No registrado"}</td>
+                    <td data-l="Contenido" data-f="titulo" className="px-3 py-2.5 text-xs text-noche-700">{m.tipo === "image" ? "Foto" : m.tipo === "document" ? "Documento" : m.tipo === "text" ? "Texto" : m.tipo}{m.texto && <span className="text-suave"> · {m.texto.slice(0, 80)}</span>}</td>
+                    <td data-l="Resultado" className="px-5 py-2.5">
                       <span className={clsx("inline-block rounded-full px-2 py-0.5 text-xs font-medium", ENTRANTE[m.estado] ?? ENTRANTE.recibido)}>{m.estado[0].toUpperCase() + m.estado.slice(1)}</span>
                       {m.detalle && <p className="mt-1 max-w-sm text-xs text-suave">{m.detalle}</p>}
                       {m.documentoId && <Link href="/facturas" className="text-xs text-petroleo-700 hover:underline">Ver en Facturas</Link>}

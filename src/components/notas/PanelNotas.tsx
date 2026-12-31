@@ -112,7 +112,7 @@ export function PanelNotas({ cocinas, notas, elegibles, puede, hoy }: { cocinas:
       )}
 
       <Tarjeta titulo="Notas registradas" subtitulo={`${notas.length} en total · nunca se borran`} cuerpoClassName="p-0 pt-3">
-        <div className="overflow-x-auto">
+        <div className="fichas overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-[11px] uppercase tracking-wider text-suave">
               <tr className="border-b border-linea"><th className="px-5 py-2 font-medium">Fecha</th><th className="px-3 py-2 font-medium">Tipo y NCF</th><th className="px-3 py-2 font-medium">Factura original</th><th className="px-3 py-2 font-medium">Cocina</th><th className="px-3 py-2 text-right font-medium">Monto</th><th className="px-3 py-2 font-medium">Estado</th><th className="px-5 py-2 font-medium" /></tr>
@@ -120,17 +120,17 @@ export function PanelNotas({ cocinas, notas, elegibles, puede, hoy }: { cocinas:
             <tbody>
               {notas.map((n) => (
                 <tr key={n.id} className="border-b border-linea/70 align-top last:border-0">
-                  <td className="whitespace-nowrap px-5 py-2.5 text-xs">{fmtFecha(`${n.fecha}T16:00:00Z`)}</td>
-                  <td className="px-3 py-2.5"><span className="text-noche-800">{TIPO[n.tipo]}</span><span className="block font-mono text-[11px] text-suave">{n.ncf ?? "sin NCF"}</span>{n.motivo && <span className="block text-xs text-suave">{n.motivo}</span>}</td>
-                  <td className="px-3 py-2.5"><Link href={`/facturas/${n.factura.id}`} className="text-petroleo-700 hover:underline">{n.factura.codigo}</Link><span className="block text-xs text-suave">{n.factura.proveedor ?? "—"} · {n.factura.ncf ?? "sin NCF"}</span></td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-xs">{cocina(n.cocinaId)?.nombreCorto}</td>
-                  <td className="num whitespace-nowrap px-3 py-2.5 text-right">{fmt2(n.monto)}</td>
-                  <td className="px-3 py-2.5">
+                  <td data-l="Fecha" className="whitespace-nowrap px-5 py-2.5 text-xs">{fmtFecha(`${n.fecha}T16:00:00Z`)}</td>
+                  <td data-l="Tipo y NCF" data-f="titulo" className="px-3 py-2.5"><span className="text-noche-800">{TIPO[n.tipo]}</span><span className="block font-mono text-[11px] text-suave">{n.ncf ?? "sin NCF"}</span>{n.motivo && <span className="block text-xs text-suave">{n.motivo}</span>}</td>
+                  <td data-l="Factura original" className="px-3 py-2.5"><Link href={`/facturas/${n.factura.id}`} className="text-petroleo-700 hover:underline">{n.factura.codigo}</Link><span className="block text-xs text-suave">{n.factura.proveedor ?? "—"} · {n.factura.ncf ?? "sin NCF"}</span></td>
+                  <td data-l="Cocina" className="whitespace-nowrap px-3 py-2.5 text-xs">{cocina(n.cocinaId)?.nombreCorto}</td>
+                  <td data-l="Monto" className="num whitespace-nowrap px-3 py-2.5 text-right">{fmt2(n.monto)}</td>
+                  <td data-l="Estado" className="px-3 py-2.5">
                     <span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", ESTADO[n.estado]?.c)}>{ESTADO[n.estado]?.t ?? n.estado}</span>
                     <span className="mt-1 block text-[11px] text-suave">{n.registradoPor ? `Registró ${n.registradoPor}` : ""}{n.decididoPor ? ` · decidió ${n.decididoPor}` : ""}</span>
                     {n.motivoDecision && <span className="block text-[11px] text-suave">“{n.motivoDecision}”</span>}
                   </td>
-                  <td className="px-5 py-2.5 text-right">
+                  <td data-f="acciones" className="px-5 py-2.5 text-right">
                     {puede.decidir && n.estado === "pendiente_revision" && (decision?.id === n.id ? (
                       <div className="flex min-w-[220px] flex-col gap-1.5">
                         <input autoFocus className="rounded-lg border border-linea px-2 py-1 text-xs" placeholder={decision.estado === "rechazada" ? "Motivo del rechazo (obligatorio)" : "Comentario (opcional)"} value={decision.motivo} onChange={(e) => setDecision({ ...decision, motivo: e.target.value })} />
@@ -156,17 +156,17 @@ export function PanelNotas({ cocinas, notas, elegibles, puede, hoy }: { cocinas:
 
       {porFactura.length > 0 && (
         <Tarjeta titulo="Importe bruto, créditos y neto por factura" cuerpoClassName="p-0 pt-3">
-          <div className="overflow-x-auto">
+          <div className="fichas overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-[11px] uppercase tracking-wider text-suave"><tr className="border-b border-linea"><th className="px-5 py-2 font-medium">Factura</th><th className="px-3 py-2 text-right font-medium">Importe bruto</th><th className="px-3 py-2 text-right font-medium">Créditos aprobados</th><th className="px-3 py-2 text-right font-medium">Créditos pendientes</th><th className="px-5 py-2 text-right font-medium">Importe neto</th></tr></thead>
               <tbody>
                 {porFactura.map((x) => (
                   <tr key={x.f.id} className="border-b border-linea/70 last:border-0">
-                    <td className="px-5 py-2"><Link href={`/facturas/${x.f.id}`} className="text-petroleo-700 hover:underline">{x.f.codigo}</Link> <span className="text-xs text-suave">· {x.f.proveedor ?? "—"} · {cocina(x.cocinaId)?.nombreCorto}{!x.f.aprobada && " · factura sin aprobar"}</span></td>
-                    <td className="num px-3 py-2 text-right">{x.f.total !== null ? fmtRD(x.f.total) : "—"}</td>
-                    <td className="num px-3 py-2 text-right text-verde-600">{fmtRD(x.aprobados)}</td>
-                    <td className="num px-3 py-2 text-right text-ambar-600">{fmtRD(x.pendientes)}</td>
-                    <td className="num px-5 py-2 text-right font-semibold">{x.f.total !== null ? fmtRD(x.f.total - x.aprobados) : "—"}</td>
+                    <td data-f="titulo" className="px-5 py-2"><Link href={`/facturas/${x.f.id}`} className="text-petroleo-700 hover:underline">{x.f.codigo}</Link> <span className="text-xs text-suave">· {x.f.proveedor ?? "—"} · {cocina(x.cocinaId)?.nombreCorto}{!x.f.aprobada && " · factura sin aprobar"}</span></td>
+                    <td data-l="Importe bruto" className="num px-3 py-2 text-right">{x.f.total !== null ? fmtRD(x.f.total) : "—"}</td>
+                    <td data-l="Créditos aprobados" className="num px-3 py-2 text-right text-verde-600">{fmtRD(x.aprobados)}</td>
+                    <td data-l="Créditos pendientes" className="num px-3 py-2 text-right text-ambar-600">{fmtRD(x.pendientes)}</td>
+                    <td data-l="Neto" className="num px-5 py-2 text-right font-semibold">{x.f.total !== null ? fmtRD(x.f.total - x.aprobados) : "—"}</td>
                   </tr>
                 ))}
               </tbody>
