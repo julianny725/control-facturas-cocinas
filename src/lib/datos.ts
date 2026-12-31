@@ -18,14 +18,17 @@ async function todas<T>(consulta: (desde: number, hasta: number) => PromiseLike<
   }
 }
 
-export async function cargarCocinas(supabase: Cliente): Promise<Cocina[]> {
-  const { data, error } = await supabase.from("cocinas").select("id, codigo, nombre, provincia").eq("activa", true).order("codigo");
+/** Las seis cocinas y, al final, Betaagro. «*» porque la columna tipo llega con betaagro.sql. */
+export async function cargarCocinas(supabase: Cliente, { soloCocinas = false } = {}): Promise<Cocina[]> {
+  const { data, error } = await supabase.from("cocinas").select("*").eq("activa", true).order("codigo");
   if (error) throw new Error(error.message);
   const orden = ["SDV", "VRN", "HLT", "NSP", "ONG", "GBC"];
+  const lugar = (c: string) => (orden.includes(c) ? orden.indexOf(c) : orden.length);
   return (data ?? [])
-    .sort((a, b) => orden.indexOf(a.codigo) - orden.indexOf(b.codigo))
+    .filter((c) => !soloCocinas || c.tipo !== "empresa")
+    .sort((a, b) => lugar(a.codigo) - lugar(b.codigo))
     .map((c) => ({
-      id: c.id, codigo: c.codigo, nombre: c.nombre, provincia: c.provincia, color: colorCocina(c.codigo),
+      id: c.id, codigo: c.codigo, nombre: c.nombre, provincia: c.provincia, color: colorCocina(c.codigo), esEmpresa: c.tipo === "empresa",
       nombreCorto: c.nombre.replace(/^Cocina\s+/i, "").replace(/\s+(SRL|Corporation SRL|Investments SRL|Services SRL)$/i, "").replace(/^Grupo\s+/, ""),
     }));
 }

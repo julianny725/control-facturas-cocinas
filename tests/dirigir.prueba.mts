@@ -31,4 +31,6 @@ pregunta("999999999", "Ferretería López", null, /no es de ninguna/);
 pregunta(null, "Supermercado Blanco", null, /no se sabe/);
 pregunta(null, "Grupo SRL", null, /no se sabe/);
 pregunta(null, null, null, /no dice a nombre/);
+// Con betaagro.sql, Betaagro tiene su propio renglón
+assert.deepEqual(dirigirFactura({ rnc: "100000007", nombre: "BETAAGRO SRL" }, E.map((e) => (e.rnc === "100000007" ? { ...e, cocinaId: "BTA" } : e))), { cocinaId: "BTA" }); n++;
 console.log(`OK: ${n} casos`);

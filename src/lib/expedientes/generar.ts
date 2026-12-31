@@ -17,7 +17,7 @@ export const lectorOriginales = (supabase: Cliente) => async (ruta: string) => {
 };
 
 export const ambitoDe = (d: DatosExpediente, cocinaId: string | null) =>
-  cocinaId ? d.cocinas.find((c) => c.id === cocinaId)?.nombre ?? "Cocina" : `Consolidado de las ${d.cocinas.length === 6 ? "seis " : ""}cocinas`;
+  cocinaId ? d.cocinas.find((c) => c.id === cocinaId)?.nombre ?? "Cocina" : `Consolidado de las ${d.cocinas.filter((c) => !c.esEmpresa).length === 6 ? "seis " : ""}cocinas${d.cocinas.some((c) => c.esEmpresa) ? " y Betaagro" : ""}`;
 
 /** Construye el archivo (PDF o Excel) sin guardarlo. */
 export async function construirArchivo(supabase: Cliente, alcance: Alcance, tipo: TipoGuardado | "impresion", usuario: string, extra: { titulo?: string; soloOriginales?: boolean } = {}) {

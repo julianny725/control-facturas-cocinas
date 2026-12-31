@@ -105,7 +105,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
       porCategoria: gastosPorCategoria(actual),
       semanal: serieSemanal(base, AHORA),
       mensual: serieMensual(base, AHORA),
-      cumplimiento: cumplimientoPorCocina(ENTREGAS, ENCARGADOS, COCINAS, AHORA).filter((c) => cocinaIds.includes(c.id)),
+      cumplimiento: cumplimientoPorCocina(ENTREGAS, ENCARGADOS, COCINAS.filter((c) => !c.esEmpresa), AHORA).filter((c) => cocinaIds.includes(c.id)),
       alertasNuevas: ALERTAS.filter((a) => a.estado === "Nueva" && cocinaIds.includes(a.cocinaId)).length,
       alertas: ALERTAS.filter((a) => a.estado === "Nueva" && cocinaIds.includes(a.cocinaId) && a.prioridad !== "Baja").slice(0, 5),
       actividad: ACTIVIDAD.filter((a) => (cocina === "todas" && !a.cocinaId) || cocinaIds.includes(a.cocinaId)).slice(0, 7),

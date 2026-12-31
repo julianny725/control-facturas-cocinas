@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { Camera, ChevronRight, Eye, FileText, FolderOpen, ImageIcon, Loader2, RotateCcw, Upload, X } from "lucide-react";
 import { Boton, Tarjeta } from "@/components/ui/Tarjeta";
 import { InsigniaEstado } from "@/components/ui/Insignias";
+import { ParaCocina } from "@/components/betaagro/ParaCocina";
 import { VisorFoto } from "@/components/ui/VisorFoto";
 import { ESTADO_DESDE_BD, type Cocina } from "@/lib/cocinas";
 import { EXTENSIONES, TAMANO_MAXIMO, fmtTamano, tipoPorNombre } from "@/lib/archivos";
@@ -49,7 +50,7 @@ export function PanelSubidas({ cocinas, pendientes, dirigidas, puedeSubir }: { c
         </Tarjeta>
       )}
 
-      <Dirigidas cocinas={cocinas} dirigidas={dirigidas} />
+      <Dirigidas cocinas={cocinas} dirigidas={dirigidas} puede={puedeSubir} />
     </div>
   );
 }
@@ -159,10 +160,10 @@ function Subir({ cocinas }: { cocinas: Cocina[] }) {
           </ul>
           {listos.length > 0 && (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <label className="block flex-1 text-xs font-medium text-noche-600">¿De qué cocina son?
+              <label className="block flex-1 text-xs font-medium text-noche-600">¿Para qué cocina son?
                 <select value={cocina} disabled={!!subiendo} onChange={(e) => setCocina(e.target.value)} className="mt-1 w-full rounded-xl border border-linea bg-panel px-3 text-sm text-noche-800 outline-none focus:border-petroleo-400">
                   <option value="">Que el programa lo decida</option>
-                  {cocinas.map((c) => <option key={c.id} value={c.id}>Todas son de {c.nombreCorto}</option>)}
+                  {cocinas.map((c) => <option key={c.id} value={c.id}>{c.esEmpresa ? "Todas son de Betaagro" : `Todas son para ${c.nombreCorto}`}</option>)}
                 </select>
               </label>
               <Boton type="button" onClick={subir} disabled={!!subiendo} className="min-h-12 sm:min-w-56">
@@ -171,6 +172,7 @@ function Subir({ cocinas }: { cocinas: Cocina[] }) {
               </Boton>
             </div>
           )}
+          {listos.length > 0 && cocina && !cocinas.find((c) => c.id === cocina)?.esEmpresa && cocinas.some((c) => c.esEmpresa) && <p className="text-xs text-suave">Las que estén a nombre de Betaagro irán a Betaagro, con esta cocina anotada.</p>}
           {listos.length > MAXIMO_POR_TANDA && <p className="text-xs text-suave">Se suben de {MAXIMO_POR_TANDA} en {MAXIMO_POR_TANDA}. Al terminar, toque «Subir» otra vez para las que faltan.</p>}
         </div>
       )}
@@ -228,7 +230,7 @@ function PorElegir({ p, cocinas, puede }: { p: SubidaPendiente; cocinas: Cocina[
 }
 
 /** Facturas agrupadas por suplidor, con su categoría y la cocina a la que fueron. */
-function Dirigidas({ cocinas, dirigidas }: { cocinas: Cocina[]; dirigidas: SubidaDirigida[] }) {
+function Dirigidas({ cocinas, dirigidas, puede }: { cocinas: Cocina[]; dirigidas: SubidaDirigida[]; puede: boolean }) {
   const [cocina, setCocina] = useState("");
   const grupos = useMemo(() => {
     const m = new Map<string, { clave: string; nombre: string; categorias: Set<string>; total: number; filas: SubidaDirigida[] }>();
@@ -259,14 +261,14 @@ function Dirigidas({ cocinas, dirigidas }: { cocinas: Cocina[]; dirigidas: Subid
             </div>
             <div className="shrink-0 text-right"><p className="num text-[15px] font-semibold text-noche-800">{fmtRD2(g.total)}</p><p className="text-xs text-suave">{cuantas(g.filas.length)}</p></div>
           </header>
-          <ul>{g.filas.map((d) => <Fila key={d.id} d={d} cocina={cocinas.find((c) => c.id === d.cocinaId)} />)}</ul>
+          <ul>{g.filas.map((d) => <Fila key={d.id} d={d} cocina={cocinas.find((c) => c.id === d.cocinaId)} cocinas={cocinas} puede={puede} />)}</ul>
         </section>
       ))}
     </Tarjeta>
   );
 }
 
-function Fila({ d, cocina }: { d: SubidaDirigida; cocina?: Cocina }) {
+function Fila({ d, cocina, cocinas, puede }: { d: SubidaDirigida; cocina?: Cocina; cocinas: Cocina[]; puede: boolean }) {
   const f = d.factura;
   const cuerpo = (
     <>
@@ -284,5 +286,5 @@ function Fila({ d, cocina }: { d: SubidaDirigida; cocina?: Cocina }) {
     </>
   );
   const clase = "flex min-h-14 items-center gap-3 px-5 py-2";
-  return <li>{f ? <Link href={`/facturas/${f.id}`} className={clsx(clase, "hover:bg-petroleo-50")}>{cuerpo}</Link> : <div className={clase}>{cuerpo}</div>}</li>;
+  return <li>{f ? <Link href={`/facturas/${f.id}`} className={clsx(clase, "hover:bg-petroleo-50")}>{cuerpo}</Link> : <div className={clase}>{cuerpo}</div>}{cocina?.esEmpresa && <div className="pb-3 pl-10 pr-5"><ParaCocina documentoId={d.id} valor={d.paraCocina} cocinas={cocinas} puede={puede} /></div>}</li>;
 }

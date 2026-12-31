@@ -1,6 +1,7 @@
 import "server-only";
 import { crearClienteServidor } from "./supabase/server";
 import { cargarCocinas } from "./datos";
+import { cargarParaCocina } from "./datos-betaagro";
 import { obtenerSesion } from "./sesion";
 import { soloVacias } from "./ocr/vacias";
 import type { Auditoria, DetalleFactura, DocumentoSinFactura, FilaFactura, LineaDetalle } from "./tipos-facturas";
@@ -53,7 +54,7 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
   const supabase = await crearClienteServidor();
   const sesion = await obtenerSesion();
   const { data: f } = await supabase.from("facturas")
-    .select("*, cocinas(nombre), periodos_semanales(estado), documentos(id, nombre_original, tipo_mime, ruta_storage, envios(recibido_en, fuera_de_plazo, encargado_id, encargados(nombre_completo)))")
+    .select("*, cocinas(*), periodos_semanales(estado), documentos(id, nombre_original, tipo_mime, ruta_storage, envios(recibido_en, fuera_de_plazo, encargado_id, encargados(nombre_completo)))")
     .eq("id", id).maybeSingle();
   if (!f) return null;
   const doc = f.documentos as unknown as { id: string; nombre_original: string; tipo_mime: string; ruta_storage: string; envios: Uno<{ recibido_en: string; fuera_de_plazo: boolean; encargado_id: string | null; encargados: Uno<{ nombre_completo: string }> }> };
@@ -76,10 +77,12 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
     supabase.from("documentos").select("destino").eq("id", doc.id).maybeSingle(),
   ]);
 
+  const deEmpresa = (f.cocinas as unknown as Uno<{ tipo?: string }>)?.tipo === "empresa";
+  const compra = deEmpresa ? { paraCocina: (await cargarParaCocina(supabase, doc.id)).get(doc.id) ?? null, cocinas: await cargarCocinas(supabase) } : null;
   const o = (f.datos_ocr ?? {}) as Record<string, unknown>;
   const p = sesion?.permisos ?? new Set<string>();
   return {
-    id: f.id, codigo: f.codigo, estado: f.estado, cocinaId: f.cocina_id, cocinaNombre: (f.cocinas as unknown as Uno<{ nombre: string }>)?.nombre ?? "",
+    id: f.id, codigo: f.codigo, estado: f.estado, cocinaId: f.cocina_id, cocinaNombre: (f.cocinas as unknown as Uno<{ nombre: string }>)?.nombre ?? "", compra,
     encargado: doc.envios?.encargados?.nombre_completo ?? "administración", deEncargado: !!doc.envios?.encargado_id, recibido: doc.envios?.recibido_en ?? f.creado_en, fueraDePlazo: !!doc.envios?.fuera_de_plazo,
     documento: { id: doc.id, nombre: doc.nombre_original, tipo: doc.tipo_mime, url: firmada.data?.signedUrl ?? null },
     valores: {

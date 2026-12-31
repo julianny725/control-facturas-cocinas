@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Boton, Tarjeta } from "@/components/ui/Tarjeta";
 import { InsigniaEstado } from "@/components/ui/Insignias";
+import { ParaCocina } from "@/components/betaagro/ParaCocina";
 import { TarjetaAuditoria } from "@/components/auditoria/TarjetaAuditoria";
 import { ESTADO_DESDE_BD } from "@/lib/cocinas";
 import { fmtFecha, fmtHora, fmtRD2, leerMonto } from "@/lib/formato";
@@ -174,7 +175,13 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
       {f.destino && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-linea bg-panel px-4 py-3 text-sm text-noche-800">
           <span>{f.destino === "caja_chica" ? <>Va a la <Link href="/caja-chica" className="font-semibold text-petroleo-700 underline">caja chica</Link> de {f.cocinaNombre}.</> : <>Va a <Link href="/cuentas-por-pagar" className="font-semibold text-petroleo-700 underline">suplidores</Link>: se paga por Cuentas por pagar.</>}</span>
-          {f.permisos.destino && <Boton variante="secundario" className="min-h-11" disabled={ocupado} onClick={cambiarA}>{f.destino === "caja_chica" ? "Pasar a suplidores" : "Pasar a caja chica"}</Boton>}
+          {f.permisos.destino && !f.compra && <Boton variante="secundario" className="min-h-11" disabled={ocupado} onClick={cambiarA}>{f.destino === "caja_chica" ? "Pasar a suplidores" : "Pasar a caja chica"}</Boton>}
+        </div>
+      )}
+      {f.compra && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-linea bg-panel px-4 py-3 text-sm text-noche-800">
+          <span>Está en el renglón de <Link href="/betaagro" className="font-semibold text-petroleo-700 underline">Betaagro</Link>.</span>
+          <div className="w-full sm:w-64"><ParaCocina documentoId={f.documento.id} valor={f.compra.paraCocina} cocinas={f.compra.cocinas} puede={f.permisos.corregir || f.permisos.procesar} /></div>
         </div>
       )}
       {demo && <p className="rounded-xl bg-dorado-100 px-4 py-2.5 text-sm text-noche-700">Modo demostración: los datos son ficticios y las acciones están desactivadas.</p>}

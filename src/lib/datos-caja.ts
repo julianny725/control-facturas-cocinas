@@ -29,7 +29,7 @@ async function todas<T>(consulta: (desde: number, hasta: number) => PromiseLike<
 export async function cargarCajas() {
   const supabase = await crearClienteServidor();
   const [cocinas, sesion, saldos, cierres, periodo, manuales, facturas] = await Promise.all([
-    cargarCocinas(supabase), obtenerSesion(), supabase.from("saldos_caja").select("cocina_id, fondo, saldo, aviso"),
+    cargarCocinas(supabase, { soloCocinas: true }), obtenerSesion(), supabase.from("saldos_caja").select("cocina_id, fondo, saldo, aviso"),
     supabase.from("cierres_caja_resultado").select(COLUMNAS_CIERRE).order("creado_en", { ascending: false }).limit(300),
     supabase.rpc("periodo_actual"),
     todas<Fila>((a, b) => supabase.from("movimientos_caja").select(COLUMNAS).order("id").range(a, b)),

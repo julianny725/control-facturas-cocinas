@@ -20,7 +20,7 @@ export async function cargarCumplimiento(numSemanas: number) {
   await supabase.rpc("periodo_actual", {}); // asegura que exista el período vigente
   const ahora = new Date().toISOString();
   const [cocinas, periodos, encargados] = await Promise.all([
-    cargarCocinas(supabase),
+    cargarCocinas(supabase, { soloCocinas: true }),
     supabase.from("periodos_semanales").select("id, apertura, cierre").is("cocina_id", null).lte("apertura", ahora).order("apertura", { ascending: false }).limit(numSemanas),
     supabase.from("encargados").select("id, nombre_completo, cocina_id, estado_acceso, fecha_registro").order("nombre_completo"),
   ]);

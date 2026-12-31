@@ -9,5 +9,7 @@ export type SubidaPendiente = {
 /** Factura ya dirigida. factura = null mientras se termina de crear. */
 export type SubidaDirigida = {
   id: string; nombre: string; creado: string; cocinaId: string;
+  /** Compra de Betaagro: para qué cocina fue. */
+  paraCocina: string | null;
   factura: { id: string; codigo: string; estado: string; duplicada: boolean; suplidor: string | null; rnc: string | null; categoria: string | null; total: number | null; fecha: string | null } | null;
 };
