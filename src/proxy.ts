@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-// /api/ocr y /api/notificaciones se protegen con CRON_SECRET; /api/whatsapp con la firma de Meta.
-const PUBLICAS = ["/ingresar", "/recuperar", "/acceso", "/qr", "/api/ocr", "/api/notificaciones", "/api/whatsapp"];
+// /api/ocr, /api/notificaciones y /api/respaldo se protegen con CRON_SECRET; /api/whatsapp con la firma de Meta.
+const PUBLICAS = ["/ingresar", "/recuperar", "/acceso", "/qr", "/api/ocr", "/api/notificaciones", "/api/respaldo", "/api/whatsapp"];
 
 /** Renueva la sesión de Supabase en cada solicitud y protege el panel administrativo. */
 export async function proxy(request: NextRequest) {

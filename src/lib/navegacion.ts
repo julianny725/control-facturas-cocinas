@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Building2, Radio, ScanText, ShieldCheck, TrendingUp, Truck,
   Users, CalendarClock, BadgeCheck, Bot, Archive, Wallet, FileStack, Bell,
   History, Settings, ReceiptText, MessageCircle, HandCoins, PiggyBank,
-  Landmark, Coins, CalendarDays, Upload, Beef,
+  Landmark, Coins, CalendarDays, Upload, Beef, DatabaseBackup,
 } from "lucide-react";
 
 export type ItemMenu = { href: string; etiqueta: string; icono: LucideIcon; fase?: number };
@@ -53,6 +53,7 @@ export const MENU: GrupoMenu[] = [
       { href: "/encargados", etiqueta: "Encargados y accesos", icono: Users },
       { href: "/notificaciones", etiqueta: "WhatsApp y correo", icono: MessageCircle },
       { href: "/actividad", etiqueta: "Registro de actividad", icono: History },
+      { href: "/respaldo", etiqueta: "Copia de seguridad", icono: DatabaseBackup },
       { href: "/configuracion", etiqueta: "Configuración", icono: Settings },
     ],
   },
