@@ -157,15 +157,15 @@ export function PanelConfiguracion(p: {
       {pestana === "usuarios" && (
         <Tarjeta titulo="Usuarios administrativos" subtitulo="Administradores, auditores y asistentes. Los encargados se gestionan en su propio módulo."
           accion={p.puede.usuarios && <Boton onClick={() => setNuevoUsuario({ nombre: "", correo: "", rol: "auditor", clave: "" })}><Plus className="size-4" /> Nuevo usuario</Boton>} cuerpoClassName="p-0 pt-3">
-          <div className="scroll-fino overflow-x-auto">
+          <div className="scroll-fino fichas overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-fondo text-[11px] uppercase tracking-[0.12em] text-suave"><tr>{["Nombre", "Correo", "Rol", "Estado", ""].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-linea">
                 {p.usuarios.map((u) => (
                   <tr key={u.id}>
-                    <td className="px-4 py-3 font-medium">{u.nombre_completo}{u.id === p.usuarioActual && <span className="ml-1.5 text-xs text-suave">(usted)</span>}</td>
-                    <td className="px-4 py-3 text-suave">{u.correo}</td>
-                    <td className="px-4 py-3">
+                    <td data-f="titulo" className="px-4 py-3 font-medium">{u.nombre_completo}{u.id === p.usuarioActual && <span className="ml-1.5 text-xs text-suave">(usted)</span>}</td>
+                    <td data-l="Correo" className="px-4 py-3 text-suave">{u.correo}</td>
+                    <td data-l="Rol" className="px-4 py-3">
                       <select disabled={!p.puede.permisos || pendiente || u.id === p.usuarioActual} className="h-9 rounded-lg border border-linea px-2 text-sm disabled:bg-fondo" value={u.rol_id}
                         onChange={(e) => {
                           const rol = p.roles.find((r) => r.id === e.target.value)!;
@@ -176,8 +176,8 @@ export function PanelConfiguracion(p: {
                         {p.roles.filter((r) => r.id !== "encargado_cocina").map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
                       </select>
                     </td>
-                    <td className="px-4 py-3"><span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", u.activo ? "bg-verde-50 text-verde-600" : "bg-fondo text-suave")}>{u.activo ? "Activo" : "Inactivo"}</span></td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-l="Estado" className="px-4 py-3"><span className={clsx("rounded-full px-2 py-0.5 text-xs font-medium", u.activo ? "bg-verde-50 text-verde-600" : "bg-fondo text-suave")}>{u.activo ? "Activo" : "Inactivo"}</span></td>
+                    <td data-f="acciones" className="px-4 py-3 text-right">
                       {p.puede.usuarios && u.id !== p.usuarioActual && (
                         <button disabled={pendiente} className="text-xs font-semibold text-petroleo-700 hover:underline" onClick={() => setConfirmar({
                           titulo: u.activo ? "Desactivar usuario" : "Activar usuario", boton: u.activo ? "Desactivar" : "Activar", peligro: u.activo, exito: u.activo ? "Usuario desactivado." : "Usuario activado.",
@@ -212,12 +212,12 @@ export function PanelConfiguracion(p: {
                         const tiene = p.rolPermisos.some((x) => x.rol_id === r.id && x.permiso_id === pm.id);
                         return (
                           <td key={r.id} className="px-3 py-2.5 text-center">
-                            <input type="checkbox" aria-label={`${pm.descripcion} para ${r.nombre}`} checked={tiene} disabled={!p.puede.permisos || pendiente || r.id === "administrador_general"}
+                            <label className="inline-grid min-w-11 cursor-pointer place-items-center"><input type="checkbox" aria-label={`${pm.descripcion} para ${r.nombre}`} checked={tiene} disabled={!p.puede.permisos || pendiente || r.id === "administrador_general"}
                               onChange={() => setConfirmar({
                                 titulo: tiene ? "Quitar permiso" : "Dar permiso", boton: tiene ? "Quitar" : "Dar permiso", peligro: tiene,
                                 mensaje: <>Todas las personas con el rol <strong>{r.nombre}</strong> {tiene ? "dejarán de poder" : "podrán"}: <strong>{pm.descripcion}</strong>.</>,
                                 accion: () => cambiarPermisoRol(r.id, pm.id, !tiene),
-                              })} className="size-4 accent-petroleo-600" />
+                              })} className="size-4 accent-petroleo-600" /></label>
                           </td>
                         );
                       })}

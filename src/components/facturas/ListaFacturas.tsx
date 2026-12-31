@@ -135,7 +135,7 @@ export function ListaFacturas({ filas, pendientes, cocinas, demo, iaLista, puede
             {filas.length === 0 ? "Todavía no hay facturas leídas." : "Ninguna factura coincide con los filtros."}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="fichas overflow-x-auto">
             <table className="w-full min-w-[900px] text-sm">
               <thead className="bg-fondo text-left text-[11px] uppercase tracking-wider text-suave">
                 <tr>
@@ -152,17 +152,17 @@ export function ListaFacturas({ filas, pendientes, cocinas, demo, iaLista, puede
               <tbody className="divide-y divide-linea">
                 {visibles.slice(0, 300).map((f) => (
                   <tr key={f.id} onClick={(e) => { if (!(e.target as HTMLElement).closest("a") && !window.getSelection()?.toString()) router.push(`/facturas/${f.id}`); }} className="cursor-pointer hover:bg-petroleo-50/50">
-                    <td className="whitespace-nowrap px-4 py-2.5"><Link href={`/facturas/${f.id}`} className="font-mono text-[13px] font-semibold text-petroleo-700 hover:underline">{f.codigo}</Link></td>
-                    <td className="px-3 py-2.5 text-noche-700">{nombreCocina(f.cocinaId)}</td>
-                    <td className="max-w-[220px] px-3 py-2.5">
+                    <td data-l="Código" className="whitespace-nowrap px-4 py-2.5"><Link href={`/facturas/${f.id}`} className="font-mono text-[13px] font-semibold text-petroleo-700 hover:underline">{f.codigo}</Link></td>
+                    <td data-l="Cocina" className="px-3 py-2.5 text-noche-700">{nombreCocina(f.cocinaId)}</td>
+                    <td data-l="Suplidor" data-f="titulo" className="max-w-[220px] px-3 py-2.5">
                       <p className="truncate text-noche-800">{f.proveedor ?? <span className="text-suave">Sin leer</span>}</p>
                       <p className="font-mono text-[11px] text-suave">{f.rnc ?? "RNC —"}</p>
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-[12.5px] text-noche-700">{f.ncf ?? "—"}</td>
-                    <td className="px-3 py-2.5 tabular-nums text-noche-700">{fmtFechaCorta(f.emision)}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums font-medium text-noche-800">{f.total === null ? "—" : fmtRD2(f.total)}</td>
-                    <td className="px-3 py-2.5 text-right"><Confianza valor={f.confianza} /></td>
-                    <td className="px-4 py-2.5"><InsigniaEstado estado={ESTADO_DESDE_BD[f.estado] ?? "Pendiente de revisión"} /></td>
+                    <td data-l="NCF" className="px-3 py-2.5 font-mono text-[12.5px] text-noche-700">{f.ncf ?? "—"}</td>
+                    <td data-l="Emisión" className="px-3 py-2.5 tabular-nums text-noche-700">{fmtFechaCorta(f.emision)}</td>
+                    <td data-l="Total" className="px-3 py-2.5 text-right tabular-nums font-medium text-noche-800">{f.total === null ? "—" : fmtRD2(f.total)}</td>
+                    <td data-l="Confianza" className="px-3 py-2.5 text-right"><Confianza valor={f.confianza} /></td>
+                    <td data-l="Estado" className="px-4 py-2.5"><InsigniaEstado estado={ESTADO_DESDE_BD[f.estado] ?? "Pendiente de revisión"} /></td>
                   </tr>
                 ))}
               </tbody>
