@@ -51,6 +51,10 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
   const cierre = datos.periodo ? new Date(datos.periodo.cierre).getTime() : null;
   const horasRestantes = cierre ? Math.max(0, Math.floor((cierre - datos.ahora) / 3600000)) : null;
 
+  // Sin semana vigente no se insiste: el conteo sigue disponible dentro de Caja chica.
+  const cierreHecho = !!datos.caja?.cierres.some((c) => datos.periodo && Date.parse(c.creado) >= Date.parse(datos.periodo.apertura));
+  const pedirCierre = !!datos.caja && !cierreHecho && horasRestantes !== null && horasRestantes < 48;
+
   const abrirCarga = (modo: "camara" | "galeria" | "archivos") => {
     setConfirmacion(null);
     setVista("enviar");
@@ -135,6 +139,12 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
               <button onClick={() => setVista("observaciones")} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-coral-500/40 bg-coral-50 p-4 text-left">
                 <AlertTriangle className="size-5 shrink-0 text-coral-600" />
                 <span className="text-sm text-tinta"><strong>{sinLeer}</strong> {sinLeer === 1 ? "observación nueva" : "observaciones nuevas"} de administración</span>
+              </button>
+            )}
+            {pedirCierre && (
+              <button onClick={() => { setConfirmacion(null); setVista("caja"); }} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-ambar-500/40 bg-ambar-50 p-4 text-left">
+                <Coins className="size-5 shrink-0 text-ambar-600" />
+                <span className="text-sm text-tinta">Falta el <strong>cierre de caja</strong> de esta semana: cuente el efectivo y mande la foto</span>
               </button>
             )}
             <div className="mt-5 grid grid-cols-2 gap-3">
@@ -247,7 +257,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
         {vista === "caja" && datos.caja && (
           <>
             <Encabezado titulo="Caja chica" />
-            <CajaEncargado caja={datos.caja} ocupado={pendiente || demo} onVer={ver} onEnviar={() => abrirCarga("camara")} />
+            <CajaEncargado caja={datos.caja} cierreHecho={cierreHecho} demo={demo} ocupado={pendiente || demo} onVer={ver} onEnviar={() => abrirCarga("camara")} />
           </>
         )}
 

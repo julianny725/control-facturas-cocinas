@@ -4,10 +4,10 @@ import { faltaMigracion } from "@/components/sistema/FaltaActualizacion";
 import { cargarCocinas } from "@/lib/datos";
 import { ahoraServidor } from "@/lib/periodos";
 import { obtenerSesion } from "@/lib/sesion";
-import { deFactura, hoyRD, ordenar, type FilaFacturaCaja, type MovimientoCaja, type SaldoCaja } from "@/lib/tipos-caja";
+import { COLUMNAS_CIERRE, deCierre, deFactura, hoyRD, ordenar, type CierreCaja, type FilaCierre, type FilaFacturaCaja, type MovimientoCaja, type SaldoCaja } from "@/lib/tipos-caja";
 
 type Cliente = Awaited<ReturnType<typeof crearClienteServidor>>;
-type Fila = { id: string; cocina_id: string; tipo: "entrega" | "retiro" | "gasto"; monto: number; fecha: string; detalle: string | null; motivo_anulacion: string | null; creado_en: string };
+type Fila = { id: string; cocina_id: string; tipo: Exclude<MovimientoCaja["tipo"], "factura">; monto: number; fecha: string; detalle: string | null; motivo_anulacion: string | null; creado_en: string };
 const COLUMNAS = "id, cocina_id, tipo, monto, fecha, detalle, motivo_anulacion, creado_en";
 const COLUMNAS_FACTURA = "documento_id, cocina_id, factura_id, codigo, proveedor, estado, recibido_en, fecha, total, reemplazada, monto";
 const aMano = (m: Fila): MovimientoCaja => ({
@@ -28,31 +28,36 @@ async function todas<T>(consulta: (desde: number, hasta: number) => PromiseLike<
 /** Todas las cajas que el usuario puede ver, con el dinero entregado y las facturas de los encargados. */
 export async function cargarCajas() {
   const supabase = await crearClienteServidor();
-  const [cocinas, sesion, saldos, manuales, facturas] = await Promise.all([
-    cargarCocinas(supabase), obtenerSesion(), supabase.from("saldos_caja").select("cocina_id, fondo, saldo"),
+  const [cocinas, sesion, saldos, cierres, periodo, manuales, facturas] = await Promise.all([
+    cargarCocinas(supabase), obtenerSesion(), supabase.from("saldos_caja").select("cocina_id, fondo, saldo, aviso"),
+    supabase.from("cierres_caja_resultado").select(COLUMNAS_CIERRE).order("creado_en", { ascending: false }).limit(300),
+    supabase.rpc("periodo_actual"),
     todas<Fila>((a, b) => supabase.from("movimientos_caja").select(COLUMNAS).order("id").range(a, b)),
     todas<FilaFacturaCaja>((a, b) => supabase.from("facturas_caja").select(COLUMNAS_FACTURA).order("documento_id").range(a, b)),
   ]);
   if (saldos.error) throw new Error(saldos.error.message);
+  if (cierres.error) throw new Error(cierres.error.message);
   return {
     cocinas, movimientos: ordenar([...manuales.map(aMano), ...facturas.map(deFactura)]), hoy: hoyRD(ahoraServidor()),
-    cajas: saldos.data.map((s): SaldoCaja => ({ cocinaId: s.cocina_id, fondo: Number(s.fondo), saldo: Number(s.saldo) })),
+    cajas: saldos.data.map((s): SaldoCaja => ({ cocinaId: s.cocina_id, fondo: Number(s.fondo), saldo: Number(s.saldo), aviso: Number(s.aviso) })),
+    cierres: (cierres.data as FilaCierre[]).map(deCierre), inicioSemana: (periodo.data as { apertura: string } | null)?.apertura ?? null,
     puedeGestionar: !!sesion?.permisos.has("caja_chica.gestionar"),
   };
 }
 
-export type CajaPortal = { fondo: number; saldo: number; movimientos: MovimientoCaja[] };
+export type CajaPortal = { cocinaId: string; fondo: number; saldo: number; aviso: number; movimientos: MovimientoCaja[]; cierres: CierreCaja[] };
 
 /** Caja de la cocina del encargado. Null si todavía no tiene o si falta instalar la actualización: el portal sigue igual que antes. */
 export async function cargarCajaPortal(supabase: Cliente, cocinaId: string): Promise<CajaPortal | null> {
-  const [{ data: s, error }, { data: ms, error: eMov }, { data: fs, error: eFac }] = await Promise.all([
-    supabase.from("saldos_caja").select("fondo, saldo").eq("cocina_id", cocinaId).maybeSingle(),
+  const [{ data: s, error }, { data: ms, error: eMov }, { data: fs, error: eFac }, { data: cs, error: eCie }] = await Promise.all([
+    supabase.from("saldos_caja").select("fondo, saldo, aviso").eq("cocina_id", cocinaId).maybeSingle(),
     supabase.from("movimientos_caja").select(COLUMNAS).eq("cocina_id", cocinaId).order("creado_en", { ascending: false }).limit(100),
     supabase.from("facturas_caja").select(COLUMNAS_FACTURA).eq("cocina_id", cocinaId).order("recibido_en", { ascending: false }).limit(100),
+    supabase.from("cierres_caja_resultado").select(COLUMNAS_CIERRE).eq("cocina_id", cocinaId).order("creado_en", { ascending: false }).limit(5),
   ]);
-  if (error || eMov || eFac) console.error("Caja chica", (error ?? eMov ?? eFac)?.message);
-  if (!s || !ms || !fs) return null;
-  return { fondo: Number(s.fondo), saldo: Number(s.saldo), movimientos: ordenar([...(ms as Fila[]).map(aMano), ...(fs as FilaFacturaCaja[]).map(deFactura)]).slice(0, 100) };
+  if (error || eMov || eFac || eCie) console.error("Caja chica", (error ?? eMov ?? eFac ?? eCie)?.message);
+  if (!s || !ms || !fs || !cs) return null;
+  return { cocinaId, fondo: Number(s.fondo), saldo: Number(s.saldo), aviso: Number(s.aviso), cierres: (cs as FilaCierre[]).map(deCierre), movimientos: ordenar([...(ms as Fila[]).map(aMano), ...(fs as FilaFacturaCaja[]).map(deFactura)]).slice(0, 100) };
 }
 
 /** Facturas que van a caja chica: ya se pagaron en efectivo, no se le deben a nadie. Vacío si falta la actualización. */
