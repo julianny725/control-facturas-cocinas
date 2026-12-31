@@ -1,3 +1,5 @@
+import type { Cocina } from "./cocinas";
+
 /** Tipos compartidos entre servidor y navegador para el módulo de facturas. */
 
 export type FilaFactura = {
@@ -44,6 +46,8 @@ export type DetalleFactura = {
   estado: string;
   cocinaId: string;
   cocinaNombre: string;
+  /** Solo en compras de Betaagro: para qué cocina fue y entre cuáles elegir. */
+  compra: { paraCocina: string | null; cocinas: Cocina[] } | null;
   encargado: string;
   /** false: la subió administración. */
   deEncargado: boolean;

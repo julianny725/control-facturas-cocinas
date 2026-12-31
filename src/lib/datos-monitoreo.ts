@@ -93,7 +93,7 @@ export async function cargarMonitoreo() {
 
   // ---- Resumen del período vigente por cocina ----
   const delPeriodo = filas.filter((f) => p && f.periodoId === p.id);
-  const resumen: ResumenCocina[] = cocinas.map((c) => {
+  const resumen: ResumenCocina[] = cocinas.filter((c) => !c.esEmpresa).map((c) => {
     const fs = delPeriodo.filter((f) => f.cocinaId === c.id && f.archivos > 0);
     return {
       cocinaId: c.id, envios: fs.length, archivos: fs.reduce((s, f) => s + f.archivos, 0), facturas: fs.reduce((s, f) => s + f.facturas, 0),

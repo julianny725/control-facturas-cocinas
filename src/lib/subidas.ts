@@ -11,7 +11,7 @@ import { actualizarEnvio, iaConfigurada, procesarDocumento } from "@/lib/ocr/pro
 
 type Admin = ReturnType<typeof crearClienteAdmin>;
 type Subida = {
-  id: string; ruta_temporal: string; tipo_mime: string; estado: string; intentos: number; creado_en: string;
+  id: string; subido_por: string; ruta_temporal: string; tipo_mime: string; estado: string; intentos: number; creado_en: string;
   cocina_elegida: string | null; lectura: ResultadoLectura | null;
 };
 
@@ -30,7 +30,7 @@ async function cambiar(admin: Admin, id: string, cambios: Record<string, unknown
 /** Aparta el archivo para que no se procese dos veces a la vez. */
 async function tomar(admin: Admin, id: string): Promise<Subida | null> {
   const apartar = () => admin.from("subidas_facturas").update({ estado: "leyendo", estado_desde: new Date().toISOString() }).eq("id", id);
-  const columnas = "id, ruta_temporal, tipo_mime, estado, intentos, creado_en, cocina_elegida, lectura";
+  const columnas = "id, subido_por, ruta_temporal, tipo_mime, estado, intentos, creado_en, cocina_elegida, lectura";
   const nueva = await apartar().eq("estado", "en_cola").select(columnas).maybeSingle();
   if (nueva.error) throw new Error(nueva.error.message);
   if (nueva.data) return nueva.data as Subida;
@@ -39,15 +39,15 @@ async function tomar(admin: Admin, id: string): Promise<Subida | null> {
   return data as Subida | null;
 }
 
-async function empresasCompradoras(admin: Admin): Promise<EmpresaCompradora[]> {
+async function empresasCompradoras(admin: Admin): Promise<(EmpresaCompradora & { esEmpresa: boolean })[]> {
   const [{ data: es, error: e1 }, { data: cs, error: e2 }] = await Promise.all([
     admin.from("empresas").select("id, razon_social, rnc").eq("activa", true),
-    admin.from("cocinas").select("id, empresa_id").eq("activa", true),
+    admin.from("cocinas").select("*").eq("activa", true), // «*»: la columna tipo llega con betaagro.sql
   ]);
   if (e1 || e2) throw new Error((e1 ?? e2)!.message);
   return (es ?? []).map((e) => {
     const suyas = (cs ?? []).filter((c) => c.empresa_id === e.id);
-    return { razonSocial: e.razon_social, rnc: e.rnc, cocinaId: suyas.length === 1 ? suyas[0].id : null };
+    return { razonSocial: e.razon_social, rnc: e.rnc, cocinaId: suyas.length === 1 ? suyas[0].id : null, esEmpresa: suyas.length === 1 && suyas[0].tipo === "empresa" };
   });
 }
 
@@ -58,8 +58,8 @@ async function leer(admin: Admin, s: Subida): Promise<ResultadoLectura> {
   return leerDocumento(new Uint8Array(await blob.arrayBuffer()), s.tipo_mime, (cats ?? []).map((c) => c.nombre));
 }
 
-/** Copia el original a la carpeta de su cocina, lo registra y crea la factura con lo ya leído. */
-async function registrar(admin: Admin, s: Subida, cocinaId: string, leido: ResultadoLectura | null) {
+/** Copia el original a la carpeta de su cocina, lo registra y crea la factura con lo ya leído. paraCocina: la cocina de una compra de Betaagro. */
+async function registrar(admin: Admin, s: Subida, cocinaId: string, leido: ResultadoLectura | null, paraCocina: string | null = null) {
   const anio = new Date(Date.parse(s.creado_en) - 4 * 3600000).getUTCFullYear();
   const ruta = `${cocinaId}/${anio}/${s.id}/${s.id}.${extensionDe(s.tipo_mime)}`;
   const { error: eCopia } = await admin.storage.from(BUCKET_ESPERA).copy(s.ruta_temporal, ruta, { destinationBucket: "documentos" });
@@ -67,6 +67,10 @@ async function registrar(admin: Admin, s: Subida, cocinaId: string, leido: Resul
   if (eCopia && !/exists|duplicate/i.test(eCopia.message)) throw new Error("No se pudo guardar el archivo en su cocina; se reintentará.");
   const { error } = await admin.rpc("registrar_subida", { p_id: s.id, p_cocina: cocinaId, p_ruta: ruta });
   if (error) throw new Error(error.message);
+  if (paraCocina) {
+    const { error: eNota } = await admin.from("compras_cocina").upsert({ documento_id: s.id, cocina_id: paraCocina, anotado_por: s.subido_por }, { onConflict: "documento_id", ignoreDuplicates: true });
+    if (eNota) console.error("Cocina de la compra", s.id, eNota.message);
+  }
   // Desde aquí es un documento normal: si algo falla, lo retoma la tarea programada de lectura.
   const r = await procesarDocumento(s.id, null, leido ?? undefined);
   if (r.resultado === "error") console.error("Factura de la subida", s.id, r.motivo);
@@ -91,10 +95,18 @@ async function procesarSubida(admin: Admin, id: string): Promise<boolean> {
         noLeida = e.message;
       }
     }
-    if (s.cocina_elegida) { await registrar(admin, s, s.cocina_elegida, leido); return false; }
+    if (!leido && s.cocina_elegida) { await registrar(admin, s, s.cocina_elegida, null); return false; }
     if (!leido) { await cambiar(admin, s.id, { estado: "por_asignar", motivo: noLeida, cocina_sugerida: null }); return false; }
     const n = normalizarLectura(leido.lectura);
-    const d = dirigirFactura({ rnc: n.rnc_comprador, nombre: n.razon_social_comprador }, await empresasCompradoras(admin));
+    const empresas = await empresasCompradoras(admin);
+    const d = dirigirFactura({ rnc: n.rnc_comprador, nombre: n.razon_social_comprador }, empresas);
+    if (s.cocina_elegida) {
+      // Lo que está a nombre de Betaagro va siempre a Betaagro; la cocina elegida queda anotada.
+      const deEmpresa = d.cocinaId !== null && d.cocinaId !== s.cocina_elegida && empresas.some((e) => e.esEmpresa && e.cocinaId === d.cocinaId);
+      if (deEmpresa) await registrar(admin, s, d.cocinaId!, leido, s.cocina_elegida);
+      else await registrar(admin, s, s.cocina_elegida, leido);
+      return false;
+    }
     if (d.cocinaId !== null) await registrar(admin, s, d.cocinaId, leido);
     else await cambiar(admin, s.id, { estado: "por_asignar", motivo: d.motivo, cocina_sugerida: d.sugerida });
     return false;

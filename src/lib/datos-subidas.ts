@@ -1,6 +1,7 @@
 import "server-only";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { cargarCocinas } from "@/lib/datos";
+import { cargarParaCocina } from "@/lib/datos-betaagro";
 import { obtenerSesion } from "@/lib/sesion";
 import { normalizarLectura } from "@/lib/ocr/normalizar";
 import type { ResultadoLectura } from "@/lib/ocr/extraer";
@@ -40,6 +41,8 @@ export async function cargarSubidas() {
     for (const a of data ?? []) duplicadas.add(a.factura_id);
   }
 
+  const paraCocina = await cargarParaCocina(supabase);
+
   const pendientes = (espera.data ?? []).map((s): SubidaPendiente => {
     const l = s.lectura as ResultadoLectura | null;
     const n = l ? normalizarLectura(l.lectura) : null;
@@ -51,7 +54,7 @@ export async function cargarSubidas() {
   const dirigidas = lista.map((d): SubidaDirigida => {
     const f = uno(d.facturas);
     return {
-      id: d.id, nombre: d.nombre_original, creado: d.subido_en, cocinaId: d.cocina_id,
+      id: d.id, nombre: d.nombre_original, creado: d.subido_en, cocinaId: d.cocina_id, paraCocina: paraCocina.get(d.id) ?? null,
       factura: f && {
         id: f.id, codigo: f.codigo, estado: f.estado, duplicada: duplicadas.has(f.id) && f.estado !== "aprobada" && f.estado !== "rechazada", suplidor: f.nombre_proveedor, rnc: f.rnc_proveedor,
         categoria: uno(f.categorias_gastos)?.nombre ?? null, total: f.total_aprobado ?? f.total_ocr, fecha: f.fecha_emision,

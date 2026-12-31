@@ -52,7 +52,7 @@ export function PanelExpedientes({ cocinas, expedientes, semanas, hoy }: { cocin
           )}
           <label className="text-xs font-medium text-noche-600">Cocina
             <select value={cocina} onChange={(e) => setCocina(e.target.value)} className="mt-1 block rounded-xl border border-linea bg-panel px-3 py-2 text-sm">
-              <option value="">Las seis cocinas</option>
+              <option value="">{cocinas.some((c) => c.esEmpresa) ? "Las seis cocinas y Betaagro" : "Las seis cocinas"}</option>
               {cocinas.map((c) => <option key={c.id} value={c.id}>{c.nombreCorto}</option>)}
             </select>
           </label>

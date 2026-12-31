@@ -5,6 +5,8 @@ export type Cocina = {
   nombreCorto: string;
   provincia: string;
   color: string;
+  /** Compra para las cocinas pero no es una: Betaagro. */
+  esEmpresa?: boolean;
 };
 
 /** Las seis unidades independientes del sistema. */
@@ -16,6 +18,8 @@ export const COCINAS: Cocina[] = [
   { id: "oneal-green-services", codigo: "ONG", nombre: "Cocina O Neal Green Services SRL", nombreCorto: "O Neal Green", provincia: "Higüey, La Altagracia", color: "#8f6be6" },
   { id: "grupo-blanco-cab", codigo: "GBC", nombre: "Cocina Grupo Blanco CAB SRL", nombreCorto: "Blanco CAB", provincia: "Higüey, La Altagracia", color: "#00a596" },
 ];
+
+export const CODIGO_BETAAGRO = "BTA";
 
 export const cocinaPorId = (id: string) => COCINAS.find((c) => c.id === id);
 
@@ -61,4 +65,4 @@ export const ESTADO_DESDE_BD: Record<string, EstadoDocumento> = {
 };
 
 /** Color estable por código de cocina (paleta validada para daltonismo sobre el fondo oscuro). */
-export const colorCocina = (codigo: string) => COCINAS.find((c) => c.codigo === codigo)?.color ?? "#5b6b7c";
+export const colorCocina = (codigo: string) => codigo === CODIGO_BETAAGRO ? "#b4c0cc" : COCINAS.find((c) => c.codigo === codigo)?.color ?? "#5b6b7c";

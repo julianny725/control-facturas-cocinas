@@ -102,7 +102,7 @@ select pruebas.como('00000000-0000-0000-0000-0000000000e2');
 select pruebas.ok((select count(*) from facturas) = 0, 'Otro encargado no ve la factura');
 
 select pruebas.como('00000000-0000-0000-0000-00000000000a');
-select pruebas.ok((select count(*) from cocinas) = 6, 'El administrador ve las seis cocinas');
+select pruebas.ok((select count(*) from cocinas where tipo = 'cocina') = 6, 'El administrador ve las seis cocinas');
 update facturas set estado = 'aprobada', total_aprobado = 1 where id = '50000000-0000-0000-0000-000000000001';
 select pruebas.ok((select estado <> 'aprobada' from facturas where id = '50000000-0000-0000-0000-000000000001'), 'No se puede aprobar editando la tabla directamente');
 select pruebas.falla($$select decidir_factura('50000000-0000-0000-0000-000000000001', 'rechazada', null, '  ')$$, 'Rechazar exige motivo');

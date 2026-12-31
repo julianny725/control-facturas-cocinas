@@ -28,7 +28,7 @@ export default function SubirFacturas() {
   return (
     <div className="space-y-6">
       <EncabezadoPagina antetitulo="Documentos" titulo="Subir facturas"
-        descripcion="Las facturas de suplidores que usted maneja: arroz, carne y demás. El programa las lee y las lleva a su cocina, su suplidor y su categoría. No tocan la caja chica." />
+        descripcion="Las facturas de suplidores que usted maneja: arroz, carne y demás. El programa las lee y las lleva a su cocina o a Betaagro, su suplidor y su categoría. No tocan la caja chica." />
       {supabaseConfigurado ? <Suspense fallback={<Cargando />}><Real /></Suspense> : <ConectarSupabase modulo="Subir facturas" />}
     </div>
   );

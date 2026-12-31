@@ -18,7 +18,7 @@ async function Contenido() {
   const ahora = ahoraServidor();
   const semana = new Date(inicioSemana(ahora)).toISOString();
   const [cocinas, { data, error }] = await Promise.all([
-    cargarCocinas(supabase),
+    cargarCocinas(supabase, { soloCocinas: true }),
     supabase.from("encargados")
       .select("id, nombre_completo, telefono, whatsapp, correo, usuario, cocina_id, estado_acceso, fecha_registro, ultima_actividad, enlaces_acceso(expira_en, revocado_en, ultimo_uso), envios(recibido_en)")
       .order("nombre_completo"),

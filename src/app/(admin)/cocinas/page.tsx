@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { MapPin, Users, FileText, AlertTriangle } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, MapPin, Users, FileText, AlertTriangle } from "lucide-react";
 import { Suspense } from "react";
 import { DATOS_DEMO } from "@/lib/demo-data";
 import { supabaseConfigurado } from "@/lib/supabase/config";
@@ -30,9 +31,12 @@ export default function Cocinas() {
 function Rejilla({ datos }: { datos: Datos }) {
   const { cocinas: COCINAS, facturas: FACTURAS, encargados: ENCARGADOS, alertas: ALERTAS } = datos;
   const rango = rangoPeriodo("mes", datos.ahora);
+  const betaagro = COCINAS.find((c) => c.esEmpresa);
+  const kb = betaagro && indicadores(enRango(FACTURAS.filter((f) => f.cocinaId === betaagro.id), rango));
   return (
+    <>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {COCINAS.map((c) => {
+        {COCINAS.filter((c) => !c.esEmpresa).map((c) => {
           const k = indicadores(enRango(FACTURAS.filter((f) => f.cocinaId === c.id), rango));
           const encs = ENCARGADOS.filter((e) => e.cocinaId === c.id);
           const alertas = ALERTAS.filter((a) => a.cocinaId === c.id && a.estado === "Nueva").length;
@@ -61,5 +65,17 @@ function Rejilla({ datos }: { datos: Datos }) {
           );
         })}
       </div>
+      {betaagro && kb && (
+        <section className="space-y-3">
+          <h2 className="font-display text-xl font-semibold text-noche-800">Empresa de compras</h2>
+          <Link href="/betaagro" className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-linea bg-panel p-5 hover:border-petroleo-200">
+            <div className="min-w-0 flex-1 basis-60"><h3 className="font-display text-lg font-semibold text-noche-800">{betaagro.nombre}</h3><p className="text-sm text-suave">Carnes, pollo y vegetales para las cocinas.</p></div>
+            <div><p className="text-xs text-suave">Registrado este mes</p><p className="num mt-0.5 font-semibold text-noche-800">{fmtRD(kb.registrado)}</p></div>
+            <div><p className="text-xs text-suave">Facturas</p><p className="num mt-0.5 font-semibold text-noche-800">{fmtN(kb.facturas)}</p></div>
+            <ChevronRight className="size-5 text-suave" />
+          </Link>
+        </section>
+      )}
+    </>
   );
 }
