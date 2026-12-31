@@ -3,17 +3,21 @@
 import { useCallback, useRef, useState, useTransition } from "react";
 import clsx from "clsx";
 import {
-  Camera, ChefHat, CheckCircle2, ChevronLeft, Clock, FileText, FileUp, Images, Inbox, MessageSquare, ListChecks, Eye, AlertTriangle, LogOut, Reply, X,
+  Camera, ChefHat, CheckCircle2, ChevronLeft, Clock, FileText, FileUp, Images, Inbox, MessageSquare, ListChecks, Eye, AlertTriangle, LogOut, Reply, X, Coins,
 } from "lucide-react";
-import { fmtFecha, fmtHora } from "@/lib/formato";
+import { fmtFecha, fmtHora, fmtRD2 } from "@/lib/formato";
 import { fmtTamano } from "@/lib/archivos";
 import { atenderObservacion, enlaceDocumento, responderObservacion } from "@/lib/acciones/recepcion";
 import { salirPortal } from "@/lib/acciones/sesion";
 import { DialogoConfirmacion } from "@/components/ui/DialogoConfirmacion";
+import { CajaEncargado } from "@/components/caja/CajaEncargado";
+import type { CajaPortal } from "@/lib/datos-caja";
 import { Cargador, type CargadorRef, type Confirmacion, type SinTerminar } from "./Cargador";
 
 export type DatosPortal = {
-  nombre: string; cocina: string; provincia: string;
+  nombre: string; cocina: string; provincia: string; cocinaId: string;
+  /** Null si la cocina todavía no tiene caja chica. */
+  caja: CajaPortal | null;
   periodo: { apertura: string; cierre: string } | null;
   ahora: number;
   stats: { enviosSemana: number; documentosSemana: number; facturasSemana: number; pendientes: number };
@@ -22,7 +26,7 @@ export type DatosPortal = {
   documentos: { id: string; nombre: string; tipo: string; tamano: number; subido: string; envioId: string; estado: string | null; esCorreccion: boolean; originalId: string | null; suplidor: string | null; motivo: string | null }[];
 };
 
-type Vista = "inicio" | "enviar" | "documentos" | "observaciones" | "entregas";
+type Vista = "inicio" | "enviar" | "documentos" | "observaciones" | "entregas" | "caja";
 const ESTADO_ENVIO: Record<string, string> = { recibido: "Recibido", en_cola: "En cola de análisis", procesando: "Analizando", procesado: "Procesado", con_errores: "Con errores" };
 const ESTADO_FACTURA: Record<string, [string, string]> = {
   aprobada: ["Aprobada", "bg-verde-50 text-verde-600"], rechazada: ["Rechazada", "bg-rojo-50 text-rojo-600"],
@@ -139,6 +143,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
               <BotonGrande icono={FileText} titulo="Ver mis documentos" onClick={() => setVista("documentos")} />
               <BotonGrande icono={MessageSquare} titulo="Consultar observaciones" contador={sinLeer} onClick={() => setVista("observaciones")} />
               <BotonGrande icono={ListChecks} titulo="Estado de mis entregas" onClick={() => setVista("entregas")} />
+              {datos.caja && <div className="col-span-2 grid"><BotonGrande icono={Coins} titulo="Caja chica" detalle={`Le quedan ${fmtRD2(datos.caja.saldo)}`} onClick={() => { setConfirmacion(null); setVista("caja"); }} /></div>}
             </div>
             <h3 className="mb-2 mt-7 text-xs font-semibold uppercase tracking-[0.16em] text-suave">Últimas entregas</h3>
             <ListaEnvios envios={datos.envios.slice(0, 4)} />
@@ -235,6 +240,13 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
                 </li>
               ))}
             </ul>
+          </>
+        )}
+
+        {vista === "caja" && datos.caja && (
+          <>
+            <Encabezado titulo="Caja chica" />
+            <CajaEncargado caja={datos.caja} cocinaId={datos.cocinaId} demo={demo} />
           </>
         )}
 

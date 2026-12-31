@@ -243,7 +243,12 @@ export const PORTAL_DEMO = (() => {
   const propias = FACTURAS.filter((f) => f.encargadoId === enc.id).slice(-12).reverse();
   const ESTADO_BD: Record<string, string> = { "Aprobada": "aprobada", "Pendiente de revisión": "pendiente_revision", "RNC no coincide": "rnc_no_coincide", "Fuera del corte": "fuera_del_corte", "Posible duplicado": "posible_duplicado", "Documento ilegible": "documento_ilegible", "Datos incompletos": "datos_incompletos", "Rechazada": "rechazada" };
   return {
-    nombre: enc.nombre, cocina: c.nombre, provincia: c.provincia,
+    nombre: enc.nombre, cocina: c.nombre, provincia: c.provincia, cocinaId: c.id,
+    caja: { fondo: 5000, saldo: 3350, hoy: "2026-12-21", movimientos: [
+      { id: "m3", cocinaId: c.id, tipo: "gasto" as const, monto: 450, fecha: "2026-12-20", detalle: "Hielo", tieneFoto: true, persona: enc.nombre, motivoAnulacion: null },
+      { id: "m2", cocinaId: c.id, tipo: "gasto" as const, monto: 1200, fecha: "2026-12-18", detalle: "Transporte de víveres", tieneFoto: true, persona: enc.nombre, motivoAnulacion: null },
+      { id: "m1", cocinaId: c.id, tipo: "entrega" as const, monto: 5000, fecha: "2026-12-15", detalle: null, tieneFoto: false, persona: null, motivoAnulacion: null },
+    ] },
     periodo: { apertura: "2026-12-21T04:00:00.000Z", cierre: "2026-12-28T03:59:00.000Z" },
     ahora: AHORA_DEMO.getTime(),
     stats: { enviosSemana: 2, documentosSemana: 5, facturasSemana: 4, pendientes: 3 },

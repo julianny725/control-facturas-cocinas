@@ -15,7 +15,7 @@ export const ENTIDADES: Record<string, string> = {
   facturas: "Factura", detalle_facturas: "Línea de factura", aprobaciones: "Decisión sobre factura", envios: "Envío", documentos: "Documento original",
   alertas: "Alerta", encargados: "Encargado", enlaces_acceso: "Enlace de acceso", usuarios: "Usuario", usuario_permisos: "Permiso individual",
   usuario_cocinas: "Cocinas de un usuario", rol_permisos: "Permiso de rol", configuraciones: "Configuración", empresas: "Empresa", rnc_autorizados: "RNC autorizado",
-  proveedores: "Suplidor", periodos_semanales: "Período semanal", categorias_gastos: "Categoría de gasto", notas_credito: "Nota de crédito", pagos_factura: "Pago", plazos_pago: "Plazo de suplidor", vencimientos_pago: "Fecha límite de pago", cocinas: "Cocina",
+  proveedores: "Suplidor", periodos_semanales: "Período semanal", categorias_gastos: "Categoría de gasto", notas_credito: "Nota de crédito", pagos_factura: "Pago", plazos_pago: "Plazo de suplidor", vencimientos_pago: "Fecha límite de pago", caja_chica: "Fondo de caja chica", movimientos_caja: "Movimiento de caja chica", cocinas: "Cocina",
   observaciones: "Observación",
   datos_606: "Datos del 606",
 };

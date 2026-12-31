@@ -1,6 +1,7 @@
 import "server-only";
 import { crearClienteServidor } from "./supabase/server";
 import { ahoraServidor } from "./periodos";
+import { cargarCajaPortal } from "./datos-caja";
 import { sesionRevocada } from "./revocacion";
 import type { DatosPortal } from "@/components/portal/PortalEncargado";
 
@@ -13,15 +14,16 @@ export async function cargarPortal(): Promise<DatosPortal | null> {
   const { data: claims } = await supabase.auth.getClaims();
   const uid = claims?.claims?.sub;
   if (!uid) return null;
-  const { data: enc } = await supabase.from("encargados").select("id, nombre_completo, estado_acceso, cocinas(nombre, provincia)").eq("usuario_id", uid).maybeSingle();
+  const { data: enc } = await supabase.from("encargados").select("id, nombre_completo, estado_acceso, cocina_id, cocinas(nombre, provincia)").eq("usuario_id", uid).maybeSingle();
   if (!enc || enc.estado_acceso !== "activo" || (await sesionRevocada(enc.id, claims.claims))) return null;
   const cocina = enc.cocinas as unknown as { nombre: string; provincia: string };
 
-  const [{ data: periodo }, { data: envios }, { data: docs }, { data: obs }] = await Promise.all([
+  const [{ data: periodo }, { data: envios }, { data: docs }, { data: obs }, caja] = await Promise.all([
     supabase.rpc("periodo_actual"),
     supabase.from("envios").select("id, recibido_en, cantidad_archivos, estado_procesamiento, fuera_de_plazo, envio_corregido_id, periodo_id").eq("encargado_id", enc.id).order("recibido_en", { ascending: false }).limit(100),
     supabase.from("documentos").select("id, nombre_original, tipo_mime, tamano_bytes, subido_en, envio_id, documento_original_id, envios!inner(encargado_id), facturas(estado, nombre_proveedor, aprobaciones(estado_nuevo, motivo, creado_en))").eq("envios.encargado_id", enc.id).order("subido_en", { ascending: false }).limit(200),
     supabase.from("observaciones").select("id, texto, creado_en, autor_id, respuesta_a, leida_en, solicita_correccion, documento_id, documentos(nombre_original, envio_id)").eq("encargado_id", enc.id).order("creado_en", { ascending: false }).limit(100),
+    cargarCajaPortal(supabase, enc.cocina_id),
   ]);
 
   const p = periodo as { id: string; apertura: string; cierre: string } | null;
@@ -37,7 +39,7 @@ export async function cargarPortal(): Promise<DatosPortal | null> {
   });
 
   return {
-    nombre: enc.nombre_completo, cocina: cocina.nombre, provincia: cocina.provincia,
+    nombre: enc.nombre_completo, cocina: cocina.nombre, provincia: cocina.provincia, cocinaId: enc.cocina_id, caja,
     periodo: p ? { apertura: p.apertura, cierre: p.cierre } : null,
     ahora: ahoraServidor(),
     stats: {

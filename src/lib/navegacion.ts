@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Building2, Radio, ScanText, ShieldCheck, TrendingUp, Truck,
   Users, CalendarClock, BadgeCheck, Bot, Archive, Wallet, FileStack, Bell,
   History, Settings, ReceiptText, MessageCircle, HandCoins, PiggyBank,
-  Landmark,
+  Landmark, Coins,
 } from "lucide-react";
 
 export type ItemMenu = { href: string; etiqueta: string; icono: LucideIcon; fase?: number };
@@ -38,6 +38,7 @@ export const MENU: GrupoMenu[] = [
       { href: "/reporte-606", etiqueta: "Reporte 606 (DGII)", icono: Landmark },
       { href: "/presupuesto", etiqueta: "Presupuesto por cocina", icono: PiggyBank },
       { href: "/cuentas-por-pagar", etiqueta: "Cuentas por pagar", icono: HandCoins },
+      { href: "/caja-chica", etiqueta: "Caja chica", icono: Coins },
       { href: "/cortes", etiqueta: "Cortes semanales", icono: CalendarClock },
       { href: "/cumplimiento", etiqueta: "Cumplimiento", icono: BadgeCheck },
     ],
