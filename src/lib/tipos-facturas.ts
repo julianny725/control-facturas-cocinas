@@ -70,7 +70,9 @@ export type DetalleFactura = {
   reemplazadaPor: { id: string; codigo: string } | null;
   categorias: { id: string; nombre: string }[];
   auditoria: Auditoria | null;
-  permisos: { corregir: boolean; revisar: boolean; aprobar: boolean; procesar: boolean; excepcion: boolean };
+  /** A dónde va: caja chica del encargado o suplidores. Null si falta la actualización de la base de datos. */
+  destino: "caja_chica" | "suplidor" | null;
+  permisos: { corregir: boolean; revisar: boolean; aprobar: boolean; procesar: boolean; excepcion: boolean; destino: boolean };
   /** La semana de la factura ya se cerró: cualquier decisión es una excepción autorizada. */
   semanaCerrada: boolean;
   /** La próxima factura sin decisión, en el orden de la lista, y cuántas faltan sin contar esta. */

@@ -59,7 +59,7 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
   const doc = f.documentos as unknown as { id: string; nombre_original: string; tipo_mime: string; ruta_storage: string; envios: Uno<{ recibido_en: string; fuera_de_plazo: boolean; encargados: Uno<{ nombre_completo: string }> }> };
 
   const sinDecidir = () => supabase.from("facturas").select("id, codigo", { count: "exact" }).in("estado", POR_REVISAR).neq("id", id).order("creado_en", { ascending: false });
-  const [firmada, lineas, correcciones, decisiones, lecturas, observaciones, reemplaza, reemplazadaPor, categorias, auditoria, anterior, primera] = await Promise.all([
+  const [firmada, lineas, correcciones, decisiones, lecturas, observaciones, reemplaza, reemplazadaPor, categorias, auditoria, anterior, primera, destino] = await Promise.all([
     supabase.storage.from("documentos").createSignedUrl(doc.ruta_storage, 900),
     supabase.from("detalle_facturas").select("linea, descripcion, cantidad, unidad, precio_unitario, subtotal, itbis, descuento, anulada, confianza").eq("factura_id", id).order("linea"),
     supabase.from("correcciones_factura").select("campo, linea, valor_ocr, valor_anterior, valor_nuevo, motivo, creado_en, usuarios(nombre_completo)").eq("factura_id", id).order("creado_en", { ascending: false }),
@@ -73,6 +73,7 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
     // La lista va de la más nueva a la más vieja: sigue la anterior en fecha y, al llegar al final, se vuelve al principio.
     sinDecidir().lt("creado_en", f.creado_en).limit(1).maybeSingle(),
     sinDecidir().limit(1),
+    supabase.from("documentos").select("destino").eq("id", doc.id).maybeSingle(),
   ]);
 
   const o = (f.datos_ocr ?? {}) as Record<string, unknown>;
@@ -105,7 +106,8 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
       semaforo: auditoria.data.semaforo, sugerido: auditoria.data.estado_sugerido, hallazgos: auditoria.data.hallazgos as Auditoria["hallazgos"],
       explicacion: auditoria.data.explicacion, fecha: auditoria.data.creado_en,
     } : null,
-    permisos: { corregir: p.has("facturas.corregir"), revisar: p.has("facturas.revisar"), aprobar: p.has("facturas.aprobar"), procesar: p.has("documentos.recibir") || p.has("facturas.revisar"), excepcion: p.has("periodos.gestionar") },
+    permisos: { corregir: p.has("facturas.corregir"), revisar: p.has("facturas.revisar"), aprobar: p.has("facturas.aprobar"), procesar: p.has("documentos.recibir") || p.has("facturas.revisar"), excepcion: p.has("periodos.gestionar"), destino: p.has("caja_chica.gestionar") },
+    destino: destino.data?.destino ?? null,
     semanaCerrada: (f.periodos_semanales as unknown as Uno<{ estado: string }>)?.estado === "cerrado",
     siguiente: anterior.data ?? primera.data?.[0] ?? null, porRevisar: primera.count ?? 0,
   };

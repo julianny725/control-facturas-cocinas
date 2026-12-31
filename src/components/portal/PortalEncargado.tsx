@@ -15,7 +15,7 @@ import type { CajaPortal } from "@/lib/datos-caja";
 import { Cargador, type CargadorRef, type Confirmacion, type SinTerminar } from "./Cargador";
 
 export type DatosPortal = {
-  nombre: string; cocina: string; provincia: string; cocinaId: string;
+  nombre: string; cocina: string; provincia: string;
   /** Null si la cocina todavía no tiene caja chica. */
   caja: CajaPortal | null;
   periodo: { apertura: string; cierre: string } | null;
@@ -118,6 +118,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
             <p className="mt-1 text-sm text-tinta">
               Se recibieron <strong>{confirmacion.documentos}</strong> {confirmacion.documentos === 1 ? "documento" : "documentos"} el {fmtFecha(confirmacion.recibidoEn)} a las {fmtHora(confirmacion.recibidoEn)}.
             </p>
+            {datos.caja && <p className="mt-1 text-xs text-suave">Se descontará de su caja chica cuando se termine de leer.</p>}
             {confirmacion.fueraDePlazo && <p className="mt-1 text-xs text-coral-600">Este envío llegó después del cierre de la semana y quedará marcado como fuera de plazo.</p>}
             {confirmacion.duplicados > 0 && <p className="mt-1 text-xs text-coral-600">{confirmacion.duplicados} archivo(s) son iguales a otros enviados antes. Administración los revisará.</p>}
             <button onClick={() => setConfirmacion(null)} className="mt-2 text-xs font-semibold text-verde-600 underline">Cerrar</button>
@@ -143,7 +144,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
               <BotonGrande icono={FileText} titulo="Ver mis documentos" onClick={() => setVista("documentos")} />
               <BotonGrande icono={MessageSquare} titulo="Consultar observaciones" contador={sinLeer} onClick={() => setVista("observaciones")} />
               <BotonGrande icono={ListChecks} titulo="Estado de mis entregas" onClick={() => setVista("entregas")} />
-              {datos.caja && <div className="col-span-2 grid"><BotonGrande icono={Coins} titulo="Caja chica" detalle={`Le quedan ${fmtRD2(datos.caja.saldo)}`} onClick={() => { setConfirmacion(null); setVista("caja"); }} /></div>}
+              {datos.caja && <div className="col-span-2 grid"><BotonGrande icono={Coins} titulo="Caja chica" detalle={datos.caja.saldo < 0 ? `Se pasó por ${fmtRD2(-datos.caja.saldo)}` : `Le quedan ${fmtRD2(datos.caja.saldo)}`} onClick={() => { setConfirmacion(null); setVista("caja"); }} /></div>}
             </div>
             <h3 className="mb-2 mt-7 text-xs font-semibold uppercase tracking-[0.16em] text-suave">Últimas entregas</h3>
             <ListaEnvios envios={datos.envios.slice(0, 4)} />
@@ -246,7 +247,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
         {vista === "caja" && datos.caja && (
           <>
             <Encabezado titulo="Caja chica" />
-            <CajaEncargado caja={datos.caja} cocinaId={datos.cocinaId} demo={demo} />
+            <CajaEncargado caja={datos.caja} ocupado={pendiente || demo} onVer={ver} onEnviar={() => abrirCarga("camara")} />
           </>
         )}
 
