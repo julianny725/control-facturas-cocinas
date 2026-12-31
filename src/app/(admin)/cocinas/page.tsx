@@ -37,8 +37,8 @@ function Rejilla({ datos }: { datos: Datos }) {
           const encs = ENCARGADOS.filter((e) => e.cocinaId === c.id);
           const alertas = ALERTAS.filter((a) => a.cocinaId === c.id && a.estado === "Nueva").length;
           return (
-            <article key={c.id} id={c.id} className="group scroll-mt-24 overflow-hidden rounded-2xl border border-linea bg-white">
-              <div className="relative bg-noche-800 px-5 pb-5 pt-4 text-white">
+            <article key={c.id} id={c.id} className="group scroll-mt-24 overflow-hidden rounded-2xl border border-linea bg-panel">
+              <div className="relative bg-petroleo-700 px-5 pb-5 pt-4 text-white">
                 <span className="absolute inset-x-0 top-0 h-1" style={{ background: c.color }} />
                 <div className="flex items-center justify-between">
                   <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-semibold tracking-[0.18em] text-dorado-400">{c.codigo}</span>
@@ -52,10 +52,10 @@ function Rejilla({ datos }: { datos: Datos }) {
                 <p className="mt-1 flex items-center gap-1 text-xs text-white/60"><MapPin className="size-3.5" /> {c.provincia}</p>
               </div>
               <dl className="grid grid-cols-2 gap-px bg-linea">
-                <div className="bg-white p-4"><dt className="text-[11px] text-suave">Registrado este mes</dt><dd className="num mt-0.5 font-semibold text-noche-800">{fmtRD(k.registrado)}</dd></div>
-                <div className="bg-white p-4"><dt className="text-[11px] text-suave">Aprobado</dt><dd className="num mt-0.5 font-semibold text-verde-600">{fmtRD(k.aprobado)}</dd></div>
-                <div className="bg-white p-4"><dt className="flex items-center gap-1 text-[11px] text-suave"><FileText className="size-3" /> Facturas</dt><dd className="num mt-0.5 font-semibold text-noche-800">{fmtN(k.facturas)}</dd></div>
-                <div className="bg-white p-4"><dt className="flex items-center gap-1 text-[11px] text-suave"><Users className="size-3" /> Encargados</dt><dd className="mt-0.5 truncate text-sm font-medium text-noche-800">{encs.length ? encs.map((e) => e.nombre.split(" ")[0]).join(", ") : "Sin asignar"}</dd></div>
+                <div className="bg-panel p-4"><dt className="text-[11px] text-suave">Registrado este mes</dt><dd className="num mt-0.5 font-semibold text-noche-800">{fmtRD(k.registrado)}</dd></div>
+                <div className="bg-panel p-4"><dt className="text-[11px] text-suave">Aprobado</dt><dd className="num mt-0.5 font-semibold text-verde-600">{fmtRD(k.aprobado)}</dd></div>
+                <div className="bg-panel p-4"><dt className="flex items-center gap-1 text-[11px] text-suave"><FileText className="size-3" /> Facturas</dt><dd className="num mt-0.5 font-semibold text-noche-800">{fmtN(k.facturas)}</dd></div>
+                <div className="bg-panel p-4"><dt className="flex items-center gap-1 text-[11px] text-suave"><Users className="size-3" /> Encargados</dt><dd className="mt-0.5 truncate text-sm font-medium text-noche-800">{encs.length ? encs.map((e) => e.nombre.split(" ")[0]).join(", ") : "Sin asignar"}</dd></div>
               </dl>
             </article>
           );

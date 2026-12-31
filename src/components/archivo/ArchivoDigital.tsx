@@ -123,7 +123,7 @@ export function ArchivoDigital({ filas, extras, cocinas, demo }: { filas: FilaAr
   });
 
   const Carpeta = ({ t, n, onClick, color }: { t: string; n: number; onClick: () => void; color?: string }) => (
-    <button onClick={onClick} className="group flex items-center gap-3 rounded-2xl border border-linea bg-white p-4 text-left transition hover:border-petroleo-200 hover:shadow-sm">
+    <button onClick={onClick} className="group flex items-center gap-3 rounded-2xl border border-linea bg-panel p-4 text-left transition hover:border-petroleo-200 hover:shadow-sm">
       <Folder className={clsx("size-8 shrink-0 group-hover:hidden", color ?? "text-dorado-500")} />
       <FolderOpen className={clsx("hidden size-8 shrink-0 group-hover:block", color ?? "text-dorado-500")} />
       <span className="min-w-0"><span className="block truncate text-sm font-semibold text-noche-800">{t}</span><span className="text-xs text-suave">{n} {n === 1 ? "elemento" : "elementos"}</span></span>
@@ -132,7 +132,7 @@ export function ArchivoDigital({ filas, extras, cocinas, demo }: { filas: FilaAr
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-linea bg-white p-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-linea bg-panel p-4">
         <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-linea bg-fondo px-3">
           <Search className="size-4 text-suave" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por RNC, NCF, suplidor, importe, fecha, encargado, número de factura o categoría" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
@@ -156,7 +156,7 @@ export function ArchivoDigital({ filas, extras, cocinas, demo }: { filas: FilaAr
       {!busqueda && nivel !== "docs" && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {nivel === "anio" && (anios.length ? anios.map((a) => <Carpeta key={a} t={String(a)} n={todo.filter((f) => f.anio === a).length} onClick={() => setRuta({ anio: a })} />)
-            : <p className="col-span-full rounded-2xl bg-white p-10 text-center text-sm text-suave">El archivo está vacío. Los documentos aparecerán aquí automáticamente cuando los encargados los envíen.</p>)}
+            : <p className="col-span-full rounded-2xl bg-panel p-10 text-center text-sm text-suave">El archivo está vacío. Los documentos aparecerán aquí automáticamente cuando los encargados los envíen.</p>)}
           {nivel === "cocina" && cocinas.map((c) => <Carpeta key={c.id} t={c.nombre} n={todo.filter((f) => !f.cocinaId || f.cocinaId === c.id).length} onClick={() => setRuta({ ...ruta, cocina: c.id })} />)}
           {nivel === "mes" && [...new Set(todo.map((f) => f.mes))].sort((a, b) => b - a).map((m) => <Carpeta key={m} t={MESES[m]} n={todo.filter((f) => f.mes === m).length} onClick={() => setRuta({ ...ruta, mes: m })} />)}
           {nivel === "semana" && [...new Set(todo.map((f) => f.semana))].sort((a, b) => b - a).map((s) => <Carpeta key={s} t={etiquetaSemana(s)} n={todo.filter((f) => f.semana === s).length} onClick={() => setRuta({ ...ruta, semana: s })} />)}
@@ -235,7 +235,7 @@ export function ArchivoDigital({ filas, extras, cocinas, demo }: { filas: FilaAr
             <button onClick={() => setVisor(null)} className="grid size-10 place-items-center rounded-xl bg-white/10" aria-label="Cerrar"><X className="size-5" /></button>
           </div>
           {visor.tipo === "application/pdf"
-            ? <iframe src={visor.url} className="flex-1 bg-white" title={visor.nombre} />
+            ? <iframe src={visor.url} className="flex-1 bg-panel" title={visor.nombre} />
             // eslint-disable-next-line @next/next/no-img-element
             : <img src={visor.url} alt={visor.nombre} className="min-h-0 flex-1 object-contain p-4" />}
         </div>

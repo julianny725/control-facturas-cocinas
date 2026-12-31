@@ -31,7 +31,7 @@ export function Sidebar({ abierto, compacto, onCompacto, onCerrar, pie }: {
       <aside
         data-compacto={compacto}
         className={clsx(
-          "group/menu no-print fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-noche-800 text-white transition-[transform,width,visibility] duration-300 lg:visible lg:w-64 lg:translate-x-0 lg:data-[compacto=true]:w-[76px]",
+          "group/menu no-print fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-white/10 bg-lateral text-white transition-[transform,width,visibility] duration-300 lg:visible lg:w-64 lg:translate-x-0 lg:data-[compacto=true]:w-[76px]",
           abierto ? "translate-x-0" : "invisible -translate-x-full",
         )}
         aria-label="Menú principal"

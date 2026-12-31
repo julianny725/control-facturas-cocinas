@@ -36,7 +36,7 @@ export function EnVivo({ tablas, generado }: { tablas: string[]; generado: strin
   }, [clave, router]);
 
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-linea bg-white px-3 py-1.5 text-xs text-noche-700" role="status">
+    <span className="inline-flex items-center gap-2 rounded-full border border-linea bg-panel px-3 py-1.5 text-xs text-noche-700" role="status">
       <span className="relative flex size-2.5">
         {estado === "en_vivo" && <span className="absolute inline-flex size-full animate-ping rounded-full bg-verde-500 opacity-60" />}
         <span className={clsx("relative inline-flex size-2.5 rounded-full", estado === "en_vivo" ? "bg-verde-500" : estado === "conectando" ? "bg-ambar-500" : "bg-rojo-500")} />

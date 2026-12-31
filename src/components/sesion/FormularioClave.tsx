@@ -10,7 +10,7 @@ function Campo({ nombre, etiqueta, tipo = "password", completar }: { nombre: str
   return (
     <label className="block text-sm font-medium text-noche-700">{etiqueta}
       <input name={nombre} type={tipo} autoComplete={completar} required
-        className="mt-1 h-11 w-full rounded-xl border border-linea bg-white px-3.5 text-sm outline-none focus:border-petroleo-400 focus:ring-2 focus:ring-petroleo-100" />
+        className="mt-1 h-11 w-full rounded-xl border border-linea bg-panel px-3.5 text-sm outline-none focus:border-petroleo-400 focus:ring-2 focus:ring-petroleo-100" />
     </label>
   );
 }

@@ -50,7 +50,7 @@ export function CentroAlertas({ alertas: ALERTAS, cocinas: COCINAS, encargados: 
   }), [q, cocina, prioridad, estado, ALERTAS, cocinaPorId]);
 
   const def = accion && ACCIONES.find((x) => x.tipo === accion.tipo)!;
-  const sel = "h-10 rounded-xl border border-linea bg-white px-3 text-sm outline-none focus:border-petroleo-400";
+  const sel = "h-10 rounded-xl border border-linea bg-panel px-3 text-sm outline-none focus:border-petroleo-400";
 
   return (
     <div className="space-y-6">
@@ -58,13 +58,13 @@ export function CentroAlertas({ alertas: ALERTAS, cocinas: COCINAS, encargados: 
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(["Alta", "Media", "Baja"] as const).map((p) => (
-          <div key={p} className="rounded-2xl border border-linea bg-white p-4">
+          <div key={p} className="rounded-2xl border border-linea bg-panel p-4">
             <InsigniaPrioridad prioridad={p} />
             <p className="num mt-2 font-display text-2xl font-semibold text-noche-800">{ALERTAS.filter((a) => a.prioridad === p && a.estado === "Nueva").length}</p>
             <p className="text-xs text-suave">nuevas de prioridad {p.toLowerCase()}</p>
           </div>
         ))}
-        <div className="rounded-2xl border border-noche-700 bg-noche-800 p-4 text-white">
+        <div className="rounded-2xl border border-petroleo-700 bg-petroleo-700 p-4 text-white">
           <p className="text-xs text-white/60">Total abiertas</p>
           <p className="num mt-2 font-display text-2xl font-semibold">{ALERTAS.filter((a) => !["Resuelta", "Justificada"].includes(a.estado)).length}</p>
           <p className="text-xs text-dorado-400">de {ALERTAS.length} registradas</p>

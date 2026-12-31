@@ -40,7 +40,7 @@ export function PanelMonitoreo({ cocinas, periodo, envios, eventos, resumen, gen
   return (
     <div className="space-y-6">
       {periodo && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-noche-800 px-5 py-3 text-sm text-white">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-petroleo-700 px-5 py-3 text-sm text-white">
           <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-dorado-400">Semana vigente</span>
           <span>{fmtFecha(periodo.apertura)} {fmtHora(periodo.apertura)} — {fmtFecha(periodo.cierre)} {fmtHora(periodo.cierre)}</span>
           <span className={clsx("rounded-full px-2 py-0.5 text-xs", cerrado ? "bg-coral-500 text-white" : "bg-white/10 text-white")}>{falta(periodo.cierre, generado)}</span>
@@ -56,7 +56,7 @@ export function PanelMonitoreo({ cocinas, periodo, envios, eventos, resumen, gen
           const estado = r.aTiempo ? { t: "Envió a tiempo", k: "bg-verde-50 text-verde-600" } : r.tarde ? { t: "Envió tarde", k: "bg-coral-50 text-coral-600" } : cerrado ? { t: "No envió", k: "bg-rojo-50 text-rojo-600" } : { t: "Sin envíos aún", k: "bg-fondo text-suave" };
           return (
             <button key={c.id} type="button" onClick={() => setSel(activo ? null : c.id)} aria-pressed={activo}
-              className={clsx("rounded-2xl border bg-white p-4 text-left transition hover:border-petroleo-300", activo ? "border-petroleo-500 ring-2 ring-petroleo-100" : "border-linea")}>
+              className={clsx("rounded-2xl border bg-panel p-4 text-left transition hover:border-petroleo-300", activo ? "border-petroleo-500 ring-2 ring-petroleo-100" : "border-linea")}>
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: c.color }} /><span className="truncate font-semibold text-noche-800">{c.nombreCorto}</span></span>
                 <span className={clsx("whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium", estado.k)}>{estado.t}</span>
@@ -123,7 +123,7 @@ export function PanelMonitoreo({ cocinas, periodo, envios, eventos, resumen, gen
                 );
                 return (
                   <li key={e.id} className="relative">
-                    <span className={clsx("absolute -left-[31px] grid size-5 place-items-center rounded-full ring-4 ring-white", e.nivel ? TONO[e.nivel] : "bg-petroleo-50 text-petroleo-700")}>
+                    <span className={clsx("absolute -left-[31px] grid size-5 place-items-center rounded-full ring-4 ring-panel", e.nivel ? TONO[e.nivel] : "bg-petroleo-50 text-petroleo-700")}>
                       <Icono className="size-3" />
                     </span>
                     {e.enlace ? <Link href={e.enlace} className="block rounded-lg hover:bg-fondo">{contenido}</Link> : contenido}

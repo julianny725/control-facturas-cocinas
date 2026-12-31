@@ -99,7 +99,7 @@ export function PanelNotificacionesEnvio({ cocinas, canales, ajustes, puedeGesti
             <p className="text-suave">Dirección para pegar en Meta (campo <b>messages</b>):</p>
             <div className="mt-1 flex items-center gap-2">
               <code className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-noche-800">{canales.urlWebhook}</code>
-              <button type="button" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-petroleo-700 hover:bg-white"
+              <button type="button" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-petroleo-700 hover:bg-panel"
                 onClick={() => { navigator.clipboard.writeText(canales.urlWebhook); setCopiado(true); setTimeout(() => setCopiado(false), 1500); }}>
                 <Copy className="size-3.5" />{copiado ? "Copiado" : "Copiar"}
               </button>

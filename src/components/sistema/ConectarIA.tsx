@@ -3,9 +3,9 @@ import { KeyRound, ScanText } from "lucide-react";
 /** Aviso cuando falta la clave del servicio de lectura. No se simula ninguna lectura. */
 export function ConectarIA() {
   return (
-    <div className="rounded-2xl border border-dorado-300 bg-white p-5">
+    <div className="rounded-2xl border border-dorado-300 bg-panel p-5">
       <div className="flex items-start gap-4">
-        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-noche-800 text-dorado-400"><ScanText className="size-5" /></div>
+        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-petroleo-700 text-dorado-400"><ScanText className="size-5" /></div>
         <div className="text-sm">
           <h2 className="font-display text-lg font-semibold text-noche-800">Falta conectar la lectura automática</h2>
           <p className="mt-1 max-w-2xl text-suave">

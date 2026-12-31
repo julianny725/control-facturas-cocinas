@@ -169,13 +169,13 @@ export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEn
         <input ref={archivos} type="file" accept={EXTENSIONES} multiple hidden onChange={(e) => { agregar(e.target.files); e.target.value = ""; }} />
 
         {items.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-petroleo-200 bg-white p-6 text-center text-sm text-suave">
+          <div className="rounded-2xl border border-dashed border-petroleo-200 bg-panel p-6 text-center text-sm text-suave">
             Añada fotografías o archivos con los botones de arriba. Puede añadir todos los que necesite y hacer varios envíos durante la semana.
           </div>
         ) : (
           <ul className="space-y-2">
             {items.map((x) => (
-              <li key={x.id} className="flex items-center gap-3 rounded-xl border border-linea bg-white p-2.5">
+              <li key={x.id} className="flex items-center gap-3 rounded-xl border border-linea bg-panel p-2.5">
                 <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-fondo">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {x.vista ? <img src={x.vista} alt="" className="size-full object-cover" /> : x.tipo === "application/pdf" ? <FileText className="size-5 text-petroleo-600" /> : <ImageIcon className="size-5 text-suave" />}
@@ -205,7 +205,7 @@ export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEn
 
         {items.length > 0 && !envio.current && (
           <textarea value={comentario} onChange={(e) => setComentario(e.target.value)} rows={2} placeholder="Comentario para administración (opcional)"
-            className="w-full rounded-xl border border-linea bg-white p-3 text-sm outline-none focus:border-petroleo-400" />
+            className="w-full rounded-xl border border-linea bg-panel p-3 text-sm outline-none focus:border-petroleo-400" />
         )}
 
         {error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-rojo-50 px-3 py-2 text-sm text-rojo-600"><AlertTriangle className="mt-0.5 size-4 shrink-0" />{error}</p>}
@@ -220,7 +220,7 @@ export const Cargador = forwardRef<CargadorRef, { habilitado: boolean; corrigeEn
             </button>
           )}
           {reintentables > 0 && !ocupado && envio.current && (
-            <button onClick={() => enviar(true)} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-coral-500 bg-white text-sm font-semibold text-coral-600">
+            <button onClick={() => enviar(true)} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-coral-500 bg-panel text-sm font-semibold text-coral-600">
               <RotateCcw className="size-4" /> Reintentar {reintentables} {reintentables === 1 ? "fallido" : "fallidos"}
             </button>
           )}

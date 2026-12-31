@@ -35,13 +35,13 @@ const var_ = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
 
 const ICONO_ACT: Record<Actividad["tipo"], { i: React.ElementType; c: string }> = {
   envio: { i: Send, c: "bg-petroleo-50 text-petroleo-600" },
-  sistema: { i: Inbox, c: "bg-noche-800 text-dorado-400" },
+  sistema: { i: Inbox, c: "bg-petroleo-700 text-dorado-400" },
   ocr: { i: ScanText, c: "bg-dorado-100 text-dorado-600" },
   ia: { i: Sparkles, c: "bg-coral-50 text-coral-600" },
   admin: { i: ShieldCheck, c: "bg-verde-50 text-verde-600" },
 };
 
-const COLOR_PRECIO = ["#00849c", "#d08c1a", "#4c5fd0", "#c0508f"];
+const COLOR_PRECIO = ["#0095af", "#c98616", "#6f80ea", "#d0609f"];
 
 const PERIODO_CORTO: Record<ClavePeriodo, string> = {
   semana: "Semana", "semana-anterior": "Sem. anterior", mes: "Mes", trimestre: "3 meses", anio: "Año", "12m": "12 meses",
@@ -53,7 +53,7 @@ function Opciones<T extends string>({ etiqueta, valor, onCambio, opciones }: { e
     <div role="group" aria-label={etiqueta} className="sin-barra flex max-w-full gap-0.5 overflow-x-auto rounded-xl bg-linea/60 p-1">
       {opciones.map((o) => (
         <button key={o.v} onClick={() => onCambio(o.v)} aria-pressed={valor === o.v} title={o.titulo}
-          className={clsx("h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors", valor === o.v ? "bg-white text-noche-800 shadow-sm" : "text-suave hover:text-noche-800")}>
+          className={clsx("h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors", valor === o.v ? "bg-petroleo-600 text-white shadow-sm" : "text-suave hover:text-noche-800")}>
           {o.t}
         </button>
       ))}
@@ -135,7 +135,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
         <div className="flex flex-wrap items-center gap-3">
           <Opciones etiqueta="Período" valor={periodo} onCambio={setPeriodo} opciones={PERIODOS.map((p) => ({ v: p.clave, t: PERIODO_CORTO[p.clave], titulo: p.etiqueta }))} />
           <select value={encargado} onChange={(e) => setEncargado(e.target.value)} aria-label="Encargado"
-            className="h-10 min-w-0 flex-1 rounded-xl border border-linea bg-white px-3 text-[13px] font-medium text-noche-700 outline-none focus:border-petroleo-400 focus:ring-2 focus:ring-petroleo-100 sm:max-w-60">
+            className="h-10 min-w-0 flex-1 rounded-xl border border-linea bg-panel px-3 text-[13px] font-medium text-noche-700 outline-none focus:border-petroleo-400 focus:ring-2 focus:ring-petroleo-100 sm:max-w-60">
             <option value="todos">Todos los encargados</option>
             {encsVisibles.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
@@ -149,7 +149,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
           {[{ id: "todas", nombreCorto: "Todas las cocinas", color: "" }, ...COCINAS].map((c) => (
             <button key={c.id} onClick={() => elegirCocina(c.id)} aria-pressed={cocina === c.id}
               className={clsx("flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium ring-1 transition active:scale-[0.97]",
-                cocina === c.id ? "bg-noche-800 text-white ring-noche-800" : "bg-white text-noche-700 ring-linea hover:ring-petroleo-300")}>
+                cocina === c.id ? "bg-dorado-400 text-noche-900 ring-dorado-400" : "bg-panel text-noche-700 ring-linea hover:ring-petroleo-300")}>
               {c.color && <span className="size-2 rounded-full" style={{ background: c.color }} />}
               {c.nombreCorto}
             </button>
@@ -261,7 +261,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
               const { i: I, c } = ICONO_ACT[a.tipo];
               return (
                 <li key={a.id} className="relative flex gap-3">
-                  <span className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full ring-4 ring-white ${c}`}><I className="size-3.5" /></span>
+                  <span className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full ring-4 ring-panel ${c}`}><I className="size-3.5" /></span>
                   <div className="min-w-0 pt-1">
                     <p className="text-[13px] leading-snug text-tinta">{a.texto}</p>
                     <p className="num text-[11px] text-suave">{fmtHora(a.fecha)}</p>

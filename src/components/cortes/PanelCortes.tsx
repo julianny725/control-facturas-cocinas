@@ -76,7 +76,7 @@ export function PanelCortes({ cocinas, semanas, sel, resumen, pendientes, sinEnv
   const urlImprimir = (tipo: string, cocina = gen.cocina) => `/api/imprimir?semana=${sel.id}&tipo=${tipo}${cocina ? `&cocina=${cocina}` : ""}`;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[230px_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[230px_minmax(0,1fr)]">
       <Tarjeta titulo="Semanas" subtitulo="Calendario configurado en Configuración" cuerpoClassName="p-2">
         <ul className="max-h-[70vh] space-y-1 overflow-auto">
           {semanas.map((s) => {
@@ -120,7 +120,7 @@ export function PanelCortes({ cocinas, semanas, sel, resumen, pendientes, sinEnv
             ["Documentos", fmtN(t.documentos), ""], ["Facturas", fmtN(t.facturas), ""], ["Aprobadas", fmtN(t.aprobadas), "text-verde-600"],
             ["Sin decisión", fmtN(t.sinDecision), t.sinDecision ? "text-coral-600" : ""], ["Fuera de plazo", fmtN(t.fuera), t.fuera ? "text-coral-600" : ""], ["Encargados sin envío", fmtN(t.sinEnvio), t.sinEnvio ? "text-rojo-600" : ""],
           ].map(([a, b, c]) => (
-            <div key={a} className="rounded-2xl border border-linea bg-white p-4">
+            <div key={a} className="rounded-2xl border border-linea bg-panel p-4">
               <p className="text-[11px] uppercase tracking-wider text-suave">{a}</p>
               <p className={clsx("font-display text-2xl font-semibold text-noche-800", c)}>{b}</p>
             </div>
@@ -184,7 +184,7 @@ export function PanelCortes({ cocinas, semanas, sel, resumen, pendientes, sinEnv
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-4">
-              <Boton onClick={() => { setError(null); setAbierto(true); }} disabled={!permisos.cerrar || enCurso || ocupado} className="bg-noche-800 px-5 py-3 text-[13px] font-semibold uppercase tracking-wide hover:bg-noche-700">
+              <Boton onClick={() => { setError(null); setAbierto(true); }} disabled={!permisos.cerrar || enCurso || ocupado} className="bg-petroleo-700 px-5 py-3 text-[13px] font-semibold uppercase tracking-wide hover:bg-petroleo-600">
                 {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />} Cerrar semana y generar expediente
               </Boton>
               <p className="max-w-md text-xs text-suave">
@@ -203,18 +203,18 @@ export function PanelCortes({ cocinas, semanas, sel, resumen, pendientes, sinEnv
             <p className="mb-3 text-sm font-medium text-noche-800">Generar o imprimir</p>
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-xs font-medium text-noche-600">Cocina
-                <select value={gen.cocina} onChange={(e) => setGen({ ...gen, cocina: e.target.value })} className="mt-1 block rounded-xl border border-linea bg-white px-3 py-2 text-sm">
+                <select value={gen.cocina} onChange={(e) => setGen({ ...gen, cocina: e.target.value })} className="mt-1 block rounded-xl border border-linea bg-panel px-3 py-2 text-sm">
                   <option value="">Consolidado (todas)</option>
                   {cocinas.map((c) => <option key={c.id} value={c.id}>{c.nombreCorto}</option>)}
                 </select>
               </label>
               <label className="text-xs font-medium text-noche-600">Tipo
-                <select value={gen.tipo} onChange={(e) => setGen({ ...gen, tipo: e.target.value })} className="mt-1 block rounded-xl border border-linea bg-white px-3 py-2 text-sm">
+                <select value={gen.tipo} onChange={(e) => setGen({ ...gen, tipo: e.target.value })} className="mt-1 block rounded-xl border border-linea bg-panel px-3 py-2 text-sm">
                   {Object.entries(TIPO_EXP).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </label>
               <Boton onClick={generar} disabled={!permisos.generar || ocupado}>{ocupado ? <Loader2 className="size-4 animate-spin" /> : <FileStack className="size-4" />} Generar y guardar</Boton>
-              {gen.tipo !== "excel" && <a href={urlImprimir(gen.tipo)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linea bg-white px-4 py-2 text-sm font-medium text-noche-700 hover:bg-petroleo-50"><Printer className="size-4" />Imprimir sin guardar</a>}
+              {gen.tipo !== "excel" && <a href={urlImprimir(gen.tipo)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linea bg-panel px-4 py-2 text-sm font-medium text-noche-700 hover:bg-petroleo-50"><Printer className="size-4" />Imprimir sin guardar</a>}
             </div>
             {genMsg && <p role="status" className={clsx("mt-3 text-sm", genMsg.ok ? "text-verde-600" : "text-rojo-600")}>{genMsg.texto}</p>}
             {!permisos.generar && <p className="mt-2 text-xs text-suave">Para generar y guardar expedientes hace falta el permiso «Expedientes».</p>}

@@ -58,16 +58,16 @@ export function PanelNotificaciones({ demo }: { demo: boolean }) {
     <div className="relative" ref={ref}>
       <button
         onClick={() => { if (!abierto) void cargar(); setAbierto(!abierto); }}
-        className="relative grid size-10 place-items-center rounded-xl border border-linea bg-white text-noche-700 hover:border-petroleo-200"
+        className="relative grid size-10 place-items-center rounded-xl border border-linea bg-panel text-noche-700 hover:border-petroleo-200"
         aria-label={`Alertas nuevas (${sinLeer} sin ver)`}
       >
         <Bell className="size-[18px]" />
         {sinLeer > 0 && (
-          <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-coral-500 px-1 text-[10.5px] font-semibold text-white ring-2 ring-white">{sinLeer > 99 ? "99+" : sinLeer}</span>
+          <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-coral-500 px-1 text-[10.5px] font-semibold text-white ring-2 ring-panel">{sinLeer > 99 ? "99+" : sinLeer}</span>
         )}
       </button>
       {abierto && (
-        <div className="ventana absolute right-0 z-50 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5">
+        <div className="ventana absolute right-0 z-50 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl bg-panel shadow-2xl ring-1 ring-white/10">
           <div className="flex items-center justify-between border-b border-linea px-4 py-3">
             <p className="font-display text-base font-semibold">Alertas nuevas</p>
             <button onClick={marcarVistas} className="flex items-center gap-1 text-xs font-medium text-petroleo-600 hover:underline">

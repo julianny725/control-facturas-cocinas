@@ -66,12 +66,12 @@ export function PanelGastos({ cocinas, facturas, notas, categorias, puedeCategor
 
   const preset = ps.find((p) => p.desde === f.desde && p.hasta === f.hasta)?.clave ?? "personalizado";
   const consulta = new URLSearchParams({ desde: f.desde, hasta: f.hasta, ...(f.cocinas.length ? { cocinas: f.cocinas.join(",") } : {}), ...(f.categoria ? { categoria: f.categoria } : {}), ...(f.proveedor ? { proveedor: f.proveedor } : {}) }).toString();
-  const sel = "rounded-xl border border-linea bg-white px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400";
+  const sel = "rounded-xl border border-linea bg-panel px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400";
   const sinDatos = !movs.length;
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3 rounded-2xl border border-linea bg-white p-4">
+      <div className="space-y-3 rounded-2xl border border-linea bg-panel p-4">
         <div className="flex flex-wrap items-center gap-2">
           {ps.map((p) => (
             <button key={p.clave} type="button" onClick={() => setF({ ...f, desde: p.desde, hasta: p.hasta })}
@@ -97,8 +97,8 @@ export function PanelGastos({ cocinas, facturas, notas, categorias, puedeCategor
           </select>
           <input aria-label="Suplidor" placeholder="Suplidor…" className={clsx(sel, "w-44")} value={f.proveedor} onChange={(e) => setF({ ...f, proveedor: e.target.value })} />
           <div className="ml-auto flex gap-2">
-            <a href={`/api/reportes/gastos?formato=xlsx&${consulta}`} className="inline-flex items-center gap-2 rounded-xl border border-linea bg-white px-3 py-2 text-sm text-noche-700 hover:bg-petroleo-50"><FileSpreadsheet className="size-4 text-verde-600" />Excel</a>
-            <a href={`/api/reportes/gastos?formato=pdf&${consulta}`} className="inline-flex items-center gap-2 rounded-xl border border-linea bg-white px-3 py-2 text-sm text-noche-700 hover:bg-petroleo-50"><FileText className="size-4 text-rojo-600" />PDF</a>
+            <a href={`/api/reportes/gastos?formato=xlsx&${consulta}`} className="inline-flex items-center gap-2 rounded-xl border border-linea bg-panel px-3 py-2 text-sm text-noche-700 hover:bg-petroleo-50"><FileSpreadsheet className="size-4 text-verde-600" />Excel</a>
+            <a href={`/api/reportes/gastos?formato=pdf&${consulta}`} className="inline-flex items-center gap-2 rounded-xl border border-linea bg-panel px-3 py-2 text-sm text-noche-700 hover:bg-petroleo-50"><FileText className="size-4 text-rojo-600" />PDF</a>
           </div>
         </div>
       </div>
@@ -111,7 +111,7 @@ export function PanelGastos({ cocinas, facturas, notas, categorias, puedeCategor
           { t: "Facturas", v: fmtN(total.facturas), d: "Distintas, sin duplicados ni rechazadas", c: "text-noche-800" },
           { t: "No sumadas", v: fmtN(excl.length), d: `${excl.filter((x) => x.motivo === "posible_duplicado").length} posibles duplicados · ${excl.filter((x) => x.motivo === "rechazada").length} rechazadas`, c: "text-noche-800" },
         ].map((k) => (
-          <div key={k.t} className="rounded-2xl border border-linea bg-white p-4">
+          <div key={k.t} className="rounded-2xl border border-linea bg-panel p-4">
             <p className="text-[11px] uppercase tracking-wider text-suave">{k.t}</p>
             <p className={clsx("num mt-1 font-display text-2xl font-semibold", k.c)}>{k.v}</p>
             <p className="mt-0.5 text-xs text-suave">{k.d}</p>
@@ -120,7 +120,7 @@ export function PanelGastos({ cocinas, facturas, notas, categorias, puedeCategor
       </div>
 
       {sinDatos ? (
-        <div className="rounded-2xl border border-dashed border-linea bg-white px-6 py-14 text-center text-sm text-suave">
+        <div className="rounded-2xl border border-dashed border-linea bg-panel px-6 py-14 text-center text-sm text-suave">
           No hay facturas en este período con estos filtros. Las cifras aparecen en cuanto se reciban y lean facturas.
         </div>
       ) : (

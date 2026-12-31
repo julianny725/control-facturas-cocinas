@@ -85,7 +85,7 @@ export function PanelCuentas({ cocinas, cuentas, plazos, hoy, sinAprobar, pagada
     });
   };
 
-  const campo = "mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400";
+  const campo = "mt-1 w-full rounded-xl border border-linea bg-panel px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400";
   const etiqueta = "block text-xs font-medium text-noche-600";
   const pagando = ventana?.tipo === "pago" ? cuentas.filter((c) => ventana.ids.includes(c.id)) : [];
 
@@ -113,7 +113,7 @@ export function PanelCuentas({ cocinas, cuentas, plazos, hoy, sinAprobar, pagada
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <select aria-label="Cocina" value={cocina} onChange={(e) => { setCocina(e.target.value); setSuplidor(null); }} className="rounded-xl border border-linea bg-white px-3 py-2 text-sm outline-none focus:border-petroleo-400">
+        <select aria-label="Cocina" value={cocina} onChange={(e) => { setCocina(e.target.value); setSuplidor(null); }} className="rounded-xl border border-linea bg-panel px-3 py-2 text-sm outline-none focus:border-petroleo-400">
           <option value="">Todas las cocinas</option>
           {cocinas.map((c) => <option key={c.id} value={c.id}>{c.nombreCorto}</option>)}
         </select>
@@ -125,7 +125,7 @@ export function PanelCuentas({ cocinas, cuentas, plazos, hoy, sinAprobar, pagada
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map(([titulo, monto, detalle, v, color]) => (
           <button key={v} type="button" aria-pressed={vista === v} onClick={() => { setVista(v); setSuplidor(null); }}
-            className={clsx("rounded-2xl border bg-white p-4 text-left transition hover:border-petroleo-300 focus-visible:outline-2 focus-visible:outline-petroleo-500", vista === v ? "border-petroleo-400" : "border-linea")}>
+            className={clsx("rounded-2xl border bg-panel p-4 text-left transition hover:border-petroleo-300 focus-visible:outline-2 focus-visible:outline-petroleo-500", vista === v ? "border-petroleo-400" : "border-linea")}>
             <p className="text-xs font-medium text-suave">{titulo}</p>
             <p className={clsx("num mt-1 text-lg font-semibold sm:text-xl", color)}>{fmtRD2(monto)}</p>
             <p className="text-xs text-suave">{detalle}</p>
@@ -239,7 +239,7 @@ export function PanelCuentas({ cocinas, cuentas, plazos, hoy, sinAprobar, pagada
       </Tarjeta>
 
       {elegidas.length > 0 && (
-        <div className="sticky bottom-20 z-20 lg:bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-noche-800 px-5 py-3 text-white shadow-xl">
+        <div className="sticky bottom-20 z-20 lg:bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-petroleo-700 px-5 py-3 text-white shadow-xl">
           <p className="text-sm">{plural(elegidas.length, "factura marcada", "facturas marcadas")} · <span className="num font-semibold">{fmtRD2(suma(elegidas))}</span></p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setMarcadas(new Set())} className="rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Desmarcar</button>

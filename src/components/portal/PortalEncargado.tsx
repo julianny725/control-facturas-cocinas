@@ -74,7 +74,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
 
   const Encabezado = ({ titulo }: { titulo: string }) => (
     <div className="mb-4 flex items-center gap-2">
-      <button onClick={volver} className="grid size-10 place-items-center rounded-xl border border-linea bg-white" aria-label="Volver"><ChevronLeft className="size-5" /></button>
+      <button onClick={volver} className="grid size-10 place-items-center rounded-xl border border-linea bg-panel" aria-label="Volver"><ChevronLeft className="size-5" /></button>
       <h2 className="font-display text-xl font-semibold text-noche-800">{titulo}</h2>
     </div>
   );
@@ -83,7 +83,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
     <div className="mx-auto min-h-screen max-w-lg bg-fondo pb-10">
       {demo && <div className="bg-dorado-100 px-4 py-1.5 text-center text-[11.5px] font-medium text-dorado-600">Vista previa con datos de demostración</div>}
 
-      <header className="rounded-b-3xl bg-noche-800 px-5 pb-6 pt-5 text-white">
+      <header className="rounded-b-3xl bg-petroleo-700 px-5 pb-6 pt-5 text-white">
         <div className="flex items-center justify-between">
           <p className="text-[10.5px] uppercase tracking-[0.2em] text-dorado-400">Portal del encargado</p>
           {!demo && vista === "inicio" && <form action={salirPortal}><button className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-white/70"><LogOut className="size-4" /> Salir</button></form>}
@@ -165,11 +165,11 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
             <Encabezado titulo="Mis documentos" />
             <p className="mb-3 text-xs text-suave">Los documentos enviados no se pueden modificar ni sustituir. Si hay un error, envíe una corrección relacionada.</p>
             <ul className="space-y-2">
-              {datos.documentos.length === 0 && <li className="rounded-xl bg-white p-6 text-center text-sm text-suave">Aún no ha enviado documentos.</li>}
+              {datos.documentos.length === 0 && <li className="rounded-xl bg-panel p-6 text-center text-sm text-suave">Aún no ha enviado documentos.</li>}
               {datos.documentos.map((d) => {
                 const [et, cls] = d.estado ? ESTADO_FACTURA[d.estado] ?? ["En revisión", "bg-ambar-50 text-ambar-600"] : ["Recibido", "bg-petroleo-50 text-petroleo-700"];
                 return (
-                  <li key={d.id} className="rounded-xl border border-linea bg-white p-3">
+                  <li key={d.id} className="rounded-xl border border-linea bg-panel p-3">
                     <div className="flex items-start gap-3">
                       <button type="button" disabled={pendiente || demo} onClick={() => ver(d.id)} aria-label={`Abrir ${d.suplidor ?? d.nombre}`} className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-linea bg-fondo">
                         {d.tipo === "application/pdf" ? <FileText className="size-6 text-petroleo-600" /> : <Images className="size-6 text-petroleo-600" />}
@@ -199,9 +199,9 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
           <>
             <Encabezado titulo="Observaciones" />
             <ul className="space-y-3">
-              {datos.observaciones.filter((o) => !o.respuestaA).length === 0 && <li className="rounded-xl bg-white p-6 text-center text-sm text-suave">No tiene observaciones de administración.</li>}
+              {datos.observaciones.filter((o) => !o.respuestaA).length === 0 && <li className="rounded-xl bg-panel p-6 text-center text-sm text-suave">No tiene observaciones de administración.</li>}
               {datos.observaciones.filter((o) => !o.respuestaA).map((o) => (
-                <li key={o.id} className={clsx("rounded-2xl border bg-white p-4", !o.leida && !o.mia ? "border-coral-500/50" : "border-linea")}>
+                <li key={o.id} className={clsx("rounded-2xl border bg-panel p-4", !o.leida && !o.mia ? "border-coral-500/50" : "border-linea")}>
                   <div className="flex items-center justify-between gap-2 text-xs text-suave">
                     <span>Administración · {fmtFecha(o.creado)} {fmtHora(o.creado)}</span>
                     {o.correccion && <span className="rounded-full bg-coral-50 px-2 py-0.5 font-semibold text-coral-600">Solicita corrección</span>}
@@ -215,7 +215,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
                     <>
                       {yaCorregido(o.documentoId) && <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-verde-600"><CheckCircle2 className="size-4" /> Ya envió una foto nueva</p>}
                       <button onClick={() => { setCorreccion({ envioId: o.envioId!, documentoId: o.documentoId!, nombre: o.documento ?? "la factura", observacionId: o.id }); setConfirmacion(null); setVista("enviar"); }}
-                        className={clsx("mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold", yaCorregido(o.documentoId) ? "border border-linea bg-white text-petroleo-700" : "bg-petroleo-600 text-white")}>
+                        className={clsx("mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold", yaCorregido(o.documentoId) ? "border border-linea bg-panel text-petroleo-700" : "bg-petroleo-600 text-white")}>
                         <Camera className="size-4" /> {yaCorregido(o.documentoId) ? "Enviar otra foto" : "Enviar foto nueva"}
                       </button>
                     </>
@@ -261,7 +261,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
             <button onClick={() => setVisor(null)} className="grid size-10 place-items-center rounded-xl bg-white/10" aria-label="Cerrar"><X className="size-5" /></button>
           </div>
           {visor.tipo === "application/pdf"
-            ? <iframe src={visor.url} className="flex-1 bg-white" title={visor.nombre} />
+            ? <iframe src={visor.url} className="flex-1 bg-panel" title={visor.nombre} />
             // eslint-disable-next-line @next/next/no-img-element
             : <img src={visor.url} alt={visor.nombre} className="min-h-0 flex-1 object-contain" />}
         </div>
@@ -270,11 +270,11 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
   );
 
   function ListaEnvios({ envios }: { envios: DatosPortal["envios"] }) {
-    if (envios.length === 0) return <p className="rounded-xl bg-white p-6 text-center text-sm text-suave">Todavía no hay envíos.</p>;
+    if (envios.length === 0) return <p className="rounded-xl bg-panel p-6 text-center text-sm text-suave">Todavía no hay envíos.</p>;
     return (
       <ul className="space-y-2">
         {envios.map((e) => (
-          <li key={e.id} className="flex items-center gap-3 rounded-xl border border-linea bg-white p-3">
+          <li key={e.id} className="flex items-center gap-3 rounded-xl border border-linea bg-panel p-3">
             <span className="grid size-9 place-items-center rounded-full bg-petroleo-50 text-petroleo-600"><Inbox className="size-4" /></span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">{e.archivos} {e.archivos === 1 ? "archivo" : "archivos"}{e.corrige && " · corrección"}</p>
@@ -293,7 +293,7 @@ export function PortalEncargado({ datos, demo }: { datos: DatosPortal; demo: boo
 
 function Dato({ etiqueta, valor, alerta }: { etiqueta: string; valor: number; alerta?: boolean }) {
   return (
-    <div className="rounded-2xl border border-linea bg-white p-4">
+    <div className="rounded-2xl border border-linea bg-panel p-4">
       <p className={clsx("num font-display text-3xl font-semibold", alerta ? "text-coral-600" : "text-noche-800")}>{valor}</p>
       <p className="mt-0.5 text-xs leading-snug text-suave">{etiqueta}</p>
     </div>
@@ -303,7 +303,7 @@ function Dato({ etiqueta, valor, alerta }: { etiqueta: string; valor: number; al
 function BotonGrande({ icono: I, titulo, detalle, principal, contador, onClick }: { icono: React.ElementType; titulo: string; detalle?: string; principal?: boolean; contador?: number; onClick: () => void }) {
   return (
     <button onClick={onClick} className={clsx("relative flex min-h-28 flex-col items-start justify-between rounded-2xl p-4 text-left shadow-sm transition active:scale-[0.98]",
-      principal ? "bg-petroleo-600 text-white" : "border border-linea bg-white text-noche-800")}>
+      principal ? "bg-petroleo-600 text-white" : "border border-linea bg-panel text-noche-800")}>
       <I className={clsx("size-6", principal ? "text-dorado-300" : "text-petroleo-600")} />
       <span>
         <span className="block text-[15px] font-semibold leading-tight">{titulo}</span>
@@ -316,7 +316,7 @@ function BotonGrande({ icono: I, titulo, detalle, principal, contador, onClick }
 
 function BotonPeque({ icono: I, t, onClick }: { icono: React.ElementType; t: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex flex-col items-center gap-1 rounded-xl border border-linea bg-white py-3 text-xs font-semibold text-noche-700">
+    <button onClick={onClick} className="flex flex-col items-center gap-1 rounded-xl border border-linea bg-panel py-3 text-xs font-semibold text-noche-700">
       <I className="size-5 text-petroleo-600" /> {t}
     </button>
   );

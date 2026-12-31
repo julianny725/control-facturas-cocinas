@@ -18,7 +18,7 @@ export function BarraMovil({ onMenu }: { onMenu: () => void }) {
   const ruta = usePathname();
   const clase = "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors";
   return (
-    <nav aria-label="Accesos principales" className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-linea bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Accesos principales" className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-linea bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden">
       {ACCESOS.map(({ href, etiqueta, icono: Icono }) => {
         const activo = rutaActiva(ruta, href);
         return (

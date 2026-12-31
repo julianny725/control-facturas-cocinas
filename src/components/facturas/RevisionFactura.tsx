@@ -40,7 +40,7 @@ function Visor({ doc, facturaId }: { doc: DetalleFactura["documento"]; facturaId
   const [giro, setGiro] = useState(0);
   if (!doc.url) {
     return (
-      <div className="grid h-full min-h-[420px] place-items-center rounded-2xl border border-dashed border-petroleo-200 bg-white p-8 text-center text-sm text-suave">
+      <div className="grid h-full min-h-[420px] place-items-center rounded-2xl border border-dashed border-petroleo-200 bg-panel p-8 text-center text-sm text-suave">
         <div><FileText className="mx-auto mb-2 size-8 text-petroleo-300" />{doc.id.startsWith("demo") ? "Factura de demostración: no hay imagen original." : "No se pudo abrir el documento original."}</div>
       </div>
     );
@@ -59,7 +59,7 @@ function Visor({ doc, facturaId }: { doc: DetalleFactura["documento"]; facturaId
         <a href={doc.url} target="_blank" rel="noreferrer" className="grid size-8 place-items-center rounded-lg hover:bg-white/10" aria-label="Abrir original"><ExternalLink className="size-4" /></a>
       </div>
       {doc.tipo === "application/pdf"
-        ? <iframe src={doc.url} title={doc.nombre} className="min-h-[70vh] flex-1 bg-white" />
+        ? <iframe src={doc.url} title={doc.nombre} className="min-h-[70vh] flex-1 bg-panel" />
         : (
           <div className="min-h-[70vh] flex-1 overflow-auto p-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -148,10 +148,10 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/facturas" className="inline-flex items-center gap-1.5 text-sm font-medium text-petroleo-700 hover:underline"><ArrowLeft className="size-4" /> Facturas</Link>
-        <span className="text-linea">/</span>
+        <span className="text-suave">/</span>
         <h1 className="font-mono text-xl font-semibold text-noche-800">{f.codigo}</h1>
         <InsigniaEstado estado={ESTADO_DESDE_BD[f.estado] ?? "Pendiente de revisión"} />
         {f.fueraDePlazo && <span className="rounded-full bg-coral-50 px-2 py-0.5 text-[11px] font-semibold text-coral-600">Recibida fuera de plazo</span>}
@@ -170,9 +170,9 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
         : <p className="rounded-2xl bg-verde-50 px-4 py-3 text-sm text-verde-600">No quedan más facturas por revisar.</p>)}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="xl:sticky xl:top-4 xl:self-start"><Visor doc={f.documento} facturaId={f.id} /></div>
+        <div className="min-w-0 xl:sticky xl:top-20 xl:self-start"><Visor doc={f.documento} facturaId={f.id} /></div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {!demo && <TarjetaAuditoria facturaId={f.id} auditoria={f.auditoria} puedeAuditar={f.permisos.revisar} decidida={decidida} />}
           {(avisos.length > 0 || f.ocr.observaciones.length > 0 || f.ocr.duplicadoDe || f.reemplazaA || f.reemplazadaPor) && (
             <div className="space-y-2 rounded-2xl border border-coral-500/30 bg-coral-50/60 p-4 text-sm">
@@ -198,7 +198,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
 
           <Tarjeta titulo="Datos de la factura" subtitulo={editable ? "Corrija mirando el original. Cada cambio queda registrado con su motivo." : decidida ? "La factura ya tiene una decisión. Para corregirla, use «Cambiar la decisión» más abajo." : "Solo lectura."}
             accion={f.confianza !== null ? <span className="text-xs text-suave">Confianza general <ChipConfianza valor={f.confianza} /></span> : undefined}>
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               {GRUPOS.map((g) => (
                 <fieldset key={g.titulo}>
                   <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-dorado-600">{g.titulo}</legend>
@@ -213,7 +213,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                           <input
                             type={FECHAS.includes(k) ? "date" : "text"} inputMode={NUMERICOS.includes(k) ? "decimal" : undefined}
                             value={valores[k]} disabled={!editable} onChange={(e) => setValores((v) => ({ ...v, [k]: e.target.value }))}
-                            className={clsx("w-full rounded-xl border bg-white px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400 disabled:bg-fondo",
+                            className={clsx("w-full rounded-xl border bg-panel px-3 py-2 text-sm text-noche-800 outline-none focus:border-petroleo-400 disabled:bg-fondo",
                               valores[k] === "" ? "border-ambar-500/50" : "border-linea", (k.startsWith("rnc") || k === "ncf") && "font-mono")}
                             placeholder={valores[k] === "" ? "No leído" : undefined}
                           />
@@ -227,7 +227,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
               <label className="block">
                 <span className="mb-1 block text-xs font-medium text-noche-600">{ETIQUETA_CAMPO.categoria_id}</span>
                 <select value={valores.categoria_id} disabled={!editable} onChange={(e) => setValores((v) => ({ ...v, categoria_id: e.target.value }))}
-                  className="w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm disabled:bg-fondo">
+                  className="w-full rounded-xl border border-linea bg-panel px-3 py-2 text-sm disabled:bg-fondo">
                   <option value="">Sin categoría</option>
                   {f.categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
@@ -248,7 +248,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                     {lineas.map((l) => {
                       const calc = l.cantidad !== null && l.precio_unitario !== null ? l.cantidad * l.precio_unitario - (l.descuento ?? 0) : null;
                       const descuadre = calc !== null && l.subtotal !== null && Math.abs(calc - l.subtotal) > 1 && !(l.itbis !== null && Math.abs(calc + l.itbis - l.subtotal) <= 1);
-                      const celda = "w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 outline-none focus:border-petroleo-300 focus:bg-white disabled:text-noche-700";
+                      const celda = "w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 outline-none focus:border-petroleo-300 focus:bg-panel disabled:text-noche-700";
                       return (
                         <tr key={l.linea} className={clsx(l.anulada && "opacity-45 line-through", descuadre && "bg-rojo-50/50")}>
                           <td className="px-3 py-1.5 text-xs text-suave">{l.linea} <ChipConfianza valor={l.confianza} /></td>
@@ -269,7 +269,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
           </Tarjeta>
 
           {editable && (
-            <div className="sticky bottom-20 z-10 lg:bottom-3 flex flex-col gap-2 rounded-2xl border border-linea bg-white/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center">
+            <div className="sticky bottom-20 z-10 lg:bottom-3 flex flex-col gap-2 rounded-2xl border border-linea bg-panel/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center">
               <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo de la corrección (obligatorio)"
                 className="flex-1 rounded-xl border border-linea px-3 py-2 text-sm outline-none focus:border-petroleo-400" />
               <Boton onClick={guardar} disabled={!hayCambios || !motivo.trim() || montoInvalido || ocupado}>
@@ -298,16 +298,16 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                   {hayCambios && <p className="text-xs text-coral-600">Tiene correcciones sin guardar. Guárdelas antes de decidir.</p>}
                   {f.semanaCerrada && (
                     <label className="block rounded-xl bg-dorado-100 p-3 text-xs font-medium text-noche-700">La semana de esta factura ya está cerrada. La decisión quedará registrada como excepción autorizada. Motivo de la excepción (obligatorio)
-                      <textarea value={excepcion} onChange={(e) => setExcepcion(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm" />
+                      <textarea value={excepcion} onChange={(e) => setExcepcion(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-panel px-3 py-2 text-sm" />
                     </label>
                   )}
                   {decision.estado === "aprobada" && (
                     <label className="block text-xs font-medium text-noche-600">Total aprobado (RD$)
-                      <input value={decision.total} onChange={(e) => setDecision({ ...decision, total: e.target.value })} inputMode="decimal" className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm tabular-nums" />
+                      <input value={decision.total} onChange={(e) => setDecision({ ...decision, total: e.target.value })} inputMode="decimal" className="mt-1 w-full rounded-xl border border-linea bg-panel px-3 py-2 text-sm tabular-nums" />
                     </label>
                   )}
                   <label className="block text-xs font-medium text-noche-600">Motivo {decision.estado === "aprobada" ? "(opcional)" : decision.estado === "pendiente_revision" ? "(obligatorio)" : "(obligatorio; el encargado lo verá en su portal)"}
-                    <textarea value={decision.motivo} onChange={(e) => setDecision({ ...decision, motivo: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm" />
+                    <textarea value={decision.motivo} onChange={(e) => setDecision({ ...decision, motivo: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-panel px-3 py-2 text-sm" />
                   </label>
                   <div className="flex gap-2">
                     <Boton onClick={decidir} disabled={ocupado || hayCambios || (f.semanaCerrada && excepcion.trim().length < 10) || (decision.estado !== "aprobada" && !decision.motivo.trim()) || (decision.estado === "aprobada" && leerMonto(decision.total) === null)}>
@@ -329,11 +329,11 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
                   {f.estado === "aprobada" && <p className="text-sm text-coral-600">Mientras esté en revisión, su monto no contará como gasto aprobado.</p>}
                   {f.semanaCerrada && (
                     <label className="block rounded-xl bg-dorado-100 p-3 text-xs font-medium text-noche-700">La semana ya está cerrada: el cambio quedará como excepción autorizada. Motivo de la excepción (mínimo 10 letras)
-                      <textarea value={excepcion} onChange={(e) => setExcepcion(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm" />
+                      <textarea value={excepcion} onChange={(e) => setExcepcion(e.target.value)} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-panel px-3 py-2 text-sm" />
                     </label>
                   )}
                   <label className="block text-xs font-medium text-noche-600">¿Por qué cambia la decisión? (obligatorio)
-                    <textarea value={decision.motivo} onChange={(e) => setDecision({ ...decision, motivo: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-white px-3 py-2 text-sm" />
+                    <textarea value={decision.motivo} onChange={(e) => setDecision({ ...decision, motivo: e.target.value })} rows={2} className="mt-1 w-full rounded-xl border border-linea bg-panel px-3 py-2 text-sm" />
                   </label>
                   <div className="flex gap-2">
                     <Boton onClick={decidir} disabled={ocupado || !decision.motivo.trim() || (f.semanaCerrada && excepcion.trim().length < 10)}>
@@ -363,7 +363,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
 
 function EnlaceSiguiente({ f, principal }: { f: DetalleFactura; principal?: boolean }) {
   return (
-    <Link href={`/facturas/${f.siguiente!.id}`} className={clsx("inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium", principal ? "bg-petroleo-600 text-white hover:bg-petroleo-700" : "ml-auto border border-linea bg-white text-petroleo-700 hover:bg-petroleo-50")}>
+    <Link href={`/facturas/${f.siguiente!.id}`} className={clsx("inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium", principal ? "bg-petroleo-600 text-white hover:bg-petroleo-700" : "ml-auto border border-linea bg-panel text-petroleo-700 hover:bg-petroleo-50")}>
       Siguiente factura <ArrowRight className="size-4" />
     </Link>
   );

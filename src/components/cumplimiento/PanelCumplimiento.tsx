@@ -16,7 +16,7 @@ const ESTADO: Record<EstadoSemana, { corto: string; largo: string; clase: string
   tarde: { corto: "Tarde", largo: "Envió después del cierre", clase: "bg-coral-50 text-coral-600 border-coral-500/30" },
   no_envio: { corto: "No envió", largo: "No envió en la semana", clase: "bg-rojo-50 text-rojo-600 border-rojo-500/30" },
   en_curso: { corto: "En curso", largo: "Semana abierta, aún sin envío", clase: "bg-fondo text-suave border-linea" },
-  sin_encargado: { corto: "—", largo: "Sin encargado registrado", clase: "bg-white text-suave border-dashed border-linea" },
+  sin_encargado: { corto: "—", largo: "Sin encargado registrado", clase: "bg-panel text-suave border-dashed border-linea" },
 };
 
 function CeldaSemana({ c }: { c: Celda }) {
@@ -42,7 +42,7 @@ export function PanelCumplimiento({ cocinas, semanas, porCocina, porEncargado, n
   return (
     <div className="space-y-6 print:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div className="flex rounded-xl border border-linea bg-white p-0.5 text-xs">
+        <div className="flex rounded-xl border border-linea bg-panel p-0.5 text-xs">
           {[4, 8, 12, 26].map((n) => (
             <Link key={n} href={`/cumplimiento?semanas=${n}`} className={clsx("rounded-lg px-3 py-1.5", n === numSemanas ? "bg-petroleo-600 text-white" : "text-noche-700 hover:bg-petroleo-50")}>{n} semanas</Link>
           ))}
@@ -51,17 +51,17 @@ export function PanelCumplimiento({ cocinas, semanas, porCocina, porEncargado, n
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-linea bg-white p-4">
+        <div className="rounded-2xl border border-linea bg-panel p-4">
           <p className="text-[11px] uppercase tracking-wider text-suave">Cumplimiento general</p>
           <p className="font-display text-3xl font-semibold text-noche-800">{total.ev ? `${Math.round((total.at / total.ev) * 100)} %` : "—"}</p>
           <p className="text-xs text-suave">{total.at} de {total.ev} semanas cerradas enviadas a tiempo</p>
         </div>
-        <div className="rounded-2xl border border-linea bg-white p-4">
+        <div className="rounded-2xl border border-linea bg-panel p-4">
           <p className="text-[11px] uppercase tracking-wider text-suave">Semanas con envío tardío</p>
           <p className="font-display text-3xl font-semibold text-coral-600">{porCocina.reduce((s, c) => s + c.tarde, 0)}</p>
           <p className="text-xs text-suave">Contadas por cocina</p>
         </div>
-        <div className="rounded-2xl border border-linea bg-white p-4">
+        <div className="rounded-2xl border border-linea bg-panel p-4">
           <p className="text-[11px] uppercase tracking-wider text-suave">Semanas sin envío</p>
           <p className="font-display text-3xl font-semibold text-rojo-600">{porCocina.reduce((s, c) => s + c.noEnvio, 0)}</p>
           <p className="text-xs text-suave">Con encargado registrado y período cerrado</p>
@@ -73,7 +73,7 @@ export function PanelCumplimiento({ cocinas, semanas, porCocina, porEncargado, n
           <table className="w-full min-w-[720px] text-sm">
             <thead className="text-left text-[11px] uppercase tracking-wider text-suave">
               <tr className="border-b border-linea">
-                <th className="sticky left-0 bg-white px-5 py-2 font-medium">Cocina</th>
+                <th className="sticky left-0 bg-panel px-5 py-2 font-medium">Cocina</th>
                 {semanas.map((s) => <th key={s.id} className="px-1.5 py-2 text-center font-medium">{semanaCorta(s)}{s.enCurso && <span className="block normal-case tracking-normal text-petroleo-600">vigente</span>}</th>)}
                 <th className="px-3 py-2 text-right font-medium">Cumplimiento</th>
               </tr>
@@ -83,7 +83,7 @@ export function PanelCumplimiento({ cocinas, semanas, porCocina, porEncargado, n
                 const c = cocina(r.cocinaId);
                 return (
                   <tr key={r.cocinaId} className="border-b border-linea/70 last:border-0">
-                    <td className="sticky left-0 bg-white px-5 py-2"><span className="flex items-center gap-2 whitespace-nowrap font-medium text-noche-800"><span className="size-2.5 rounded-full" style={{ background: c?.color }} />{c?.nombreCorto}</span></td>
+                    <td className="sticky left-0 bg-panel px-5 py-2"><span className="flex items-center gap-2 whitespace-nowrap font-medium text-noche-800"><span className="size-2.5 rounded-full" style={{ background: c?.color }} />{c?.nombreCorto}</span></td>
                     {semanas.map((s) => <td key={s.id} className="px-1.5 py-2"><CeldaSemana c={r.celdas[s.id]} /></td>)}
                     <td className="px-3 py-2 text-right">
                       <span className="font-display text-lg font-semibold text-noche-800">{r.porcentaje === null ? "—" : `${r.porcentaje} %`}</span>

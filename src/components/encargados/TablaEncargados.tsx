@@ -52,7 +52,7 @@ export function TablaEncargados({ filas, cocinas, puedeGestionar }: { filas: Fil
   const textoWhatsApp = (e: Enlace) =>
     `Hola ${e.nombre.split(" ")[0]}, este es su enlace personal para enviar las facturas de su cocina: ${e.url}\nEs personal e intransferible. Vence el ${new Date(e.expira).toLocaleDateString("es-DO")}.`;
 
-  const campo = "mt-1 h-10 w-full rounded-xl border border-linea bg-white px-3 text-sm outline-none focus:border-petroleo-400";
+  const campo = "mt-1 h-10 w-full rounded-xl border border-linea bg-panel px-3 text-sm outline-none focus:border-petroleo-400";
 
   return (
     <div className="space-y-4">
@@ -69,7 +69,7 @@ export function TablaEncargados({ filas, cocinas, puedeGestionar }: { filas: Fil
             <Search className="size-4 text-suave" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, teléfono, correo o usuario" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
           </label>
-          <select className="h-10 rounded-xl border border-linea bg-white px-3 text-sm" value={cocina} onChange={(e) => setCocina(e.target.value)} aria-label="Cocina">
+          <select className="h-10 rounded-xl border border-linea bg-panel px-3 text-sm" value={cocina} onChange={(e) => setCocina(e.target.value)} aria-label="Cocina">
             <option value="todas">Todas las cocinas</option>
             {cocinas.map((c) => <option key={c.id} value={c.id}>{c.nombreCorto}</option>)}
           </select>

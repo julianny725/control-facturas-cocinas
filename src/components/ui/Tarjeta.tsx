@@ -13,7 +13,7 @@ export function Tarjeta({
   // Los cuerpos sin relleno propio (tablas y listas) quedarían pegados al título.
   const sinAire = cuerpoClassName !== undefined && !cuerpoClassName.includes("pt-");
   return (
-    <section className={clsx("rounded-2xl bg-white shadow-[0_0_0_1px_rgba(12,26,46,0.05),0_8px_24px_-16px_rgba(12,26,46,0.18)]", className)}>
+    <section className={clsx("rounded-2xl bg-panel shadow-[0_0_0_1px_rgba(12,26,46,0.05),0_8px_24px_-16px_rgba(12,26,46,0.18)]", className)}>
       {(titulo || accion) && (
         <header className={clsx("flex flex-wrap items-start justify-between gap-3 px-5 pt-5", sinAire && "pb-3")}>
           <div>
@@ -50,7 +50,7 @@ export function Boton({
       className={clsx(
         "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petroleo-500 disabled:cursor-not-allowed disabled:opacity-50",
         variante === "primario" && "bg-petroleo-600 text-white shadow-sm hover:bg-petroleo-700",
-        variante === "secundario" && "border border-linea bg-white text-noche-700 hover:border-petroleo-200 hover:bg-petroleo-50",
+        variante === "secundario" && "border border-linea bg-panel text-noche-700 hover:border-petroleo-200 hover:bg-petroleo-50",
         variante === "peligro" && "bg-rojo-500 text-white hover:bg-rojo-600",
         variante === "fantasma" && "text-petroleo-700 hover:bg-petroleo-50",
         className,

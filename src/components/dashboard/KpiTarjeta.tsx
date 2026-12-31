@@ -33,7 +33,7 @@ export function KpiTarjeta({ href, etiqueta, valor, detalle, icono: Icono, tono,
 }) {
   const color = valor === 0 ? "text-verde-600" : tono === "rojo" ? "text-rojo-500" : "text-coral-600";
   return (
-    <Link href={href} className="group flex flex-col rounded-2xl bg-white p-4 shadow-[0_0_0_1px_rgba(12,26,46,0.05),0_8px_24px_-16px_rgba(12,26,46,0.18)] transition duration-200 hover:shadow-[0_0_0_1px_var(--color-petroleo-300),0_14px_28px_-16px_rgba(12,26,46,0.3)] motion-safe:hover:-translate-y-0.5 sm:p-5">
+    <Link href={href} className="group flex flex-col rounded-2xl bg-panel p-4 shadow-[0_0_0_1px_rgba(12,26,46,0.05),0_8px_24px_-16px_rgba(12,26,46,0.18)] transition duration-200 hover:shadow-[0_0_0_1px_var(--color-petroleo-300),0_14px_28px_-16px_rgba(12,26,46,0.3)] motion-safe:hover:-translate-y-0.5 sm:p-5">
       <span className="flex items-center gap-2 text-[13px] font-medium leading-snug text-noche-700">
         <Icono className={clsx("size-4 shrink-0", color)} />
         <span className="flex-1">{etiqueta}</span>

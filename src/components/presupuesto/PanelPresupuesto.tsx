@@ -85,7 +85,7 @@ export function PanelPresupuesto({ semana, fin, avisoPct, puedeEditar, filas }: 
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-noche-700">Límite por semana
-                    <span className={clsx("mt-1 flex h-10 items-center rounded-xl border bg-white px-3 text-sm font-normal focus-within:border-petroleo-400", f.malo ? "border-rojo-500" : "border-linea", !puedeEditar && "bg-fondo")}>
+                    <span className={clsx("mt-1 flex h-10 items-center rounded-xl border bg-panel px-3 text-sm font-normal focus-within:border-petroleo-400", f.malo ? "border-rojo-500" : "border-linea", !puedeEditar && "bg-fondo")}>
                       <span className="text-suave">RD$</span>
                       <input inputMode="decimal" aria-label={`Límite semanal de ${f.cocina.nombreCorto}`} aria-invalid={f.malo} disabled={!puedeEditar || guardando} placeholder="Sin límite" value={f.texto}
                         onChange={(e) => { setMsg(null); setTextos({ ...textos, [f.cocina.id]: e.target.value }); }} className="num ml-1.5 min-w-0 flex-1 bg-transparent outline-none" />
