@@ -63,9 +63,9 @@ export function PanelAuditoria({ filas, cocinas, puedeAuditar }: { filas: FilaAu
         accion={puedeAuditar ? <Boton variante="secundario" onClick={todo} disabled={ocupado}>{ocupado ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Volver a auditar todo</Boton> : undefined}>
         {mensaje && <p role="status" className={clsx("mx-5 mb-3 rounded-xl px-3 py-2 text-sm", mensaje.ok ? "bg-verde-50 text-verde-600" : "bg-rojo-50 text-rojo-600")}>{mensaje.texto}</p>}
         <div className="flex flex-wrap gap-2 border-y border-linea px-4 py-3">
-          <button onClick={() => setGrupo("")} className={clsx("rounded-full px-3 py-1.5 text-sm font-medium", !grupo ? "bg-petroleo-800 text-white" : "text-noche-600 hover:bg-petroleo-50")}>Todos</button>
+          <button onClick={() => setGrupo("")} className={clsx("rounded-full px-3 py-1.5 text-sm font-medium", !grupo ? "bg-noche-800 text-white" : "text-noche-600 hover:bg-petroleo-50")}>Todos</button>
           {porGrupo.map(({ g, n }) => (
-            <button key={g} onClick={() => setGrupo(g)} className={clsx("rounded-full px-3 py-1.5 text-sm font-medium", grupo === g ? "bg-petroleo-800 text-white" : "text-noche-600 hover:bg-petroleo-50")}>
+            <button key={g} onClick={() => setGrupo(g)} className={clsx("rounded-full px-3 py-1.5 text-sm font-medium", grupo === g ? "bg-noche-800 text-white" : "text-noche-600 hover:bg-petroleo-50")}>
               {GRUPO_HALLAZGO[g]} <span className={clsx("ml-1 tabular-nums", grupo === g ? "text-dorado-300" : "text-suave")}>{fmtN(n)}</span>
             </button>
           ))}

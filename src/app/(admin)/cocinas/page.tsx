@@ -38,7 +38,7 @@ function Rejilla({ datos }: { datos: Datos }) {
           const alertas = ALERTAS.filter((a) => a.cocinaId === c.id && a.estado === "Nueva").length;
           return (
             <article key={c.id} id={c.id} className="group scroll-mt-24 overflow-hidden rounded-2xl border border-linea bg-white">
-              <div className="relative bg-petroleo-800 px-5 pb-5 pt-4 text-white">
+              <div className="relative bg-noche-800 px-5 pb-5 pt-4 text-white">
                 <span className="absolute inset-x-0 top-0 h-1" style={{ background: c.color }} />
                 <div className="flex items-center justify-between">
                   <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-semibold tracking-[0.18em] text-dorado-400">{c.codigo}</span>

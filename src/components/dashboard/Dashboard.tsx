@@ -35,7 +35,7 @@ const var_ = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
 
 const ICONO_ACT: Record<Actividad["tipo"], { i: React.ElementType; c: string }> = {
   envio: { i: Send, c: "bg-petroleo-50 text-petroleo-600" },
-  sistema: { i: Inbox, c: "bg-petroleo-800 text-dorado-400" },
+  sistema: { i: Inbox, c: "bg-noche-800 text-dorado-400" },
   ocr: { i: ScanText, c: "bg-dorado-100 text-dorado-600" },
   ia: { i: Sparkles, c: "bg-coral-50 text-coral-600" },
   admin: { i: ShieldCheck, c: "bg-verde-50 text-verde-600" },
@@ -149,7 +149,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
           {[{ id: "todas", nombreCorto: "Todas las cocinas", color: "" }, ...COCINAS].map((c) => (
             <button key={c.id} onClick={() => elegirCocina(c.id)} aria-pressed={cocina === c.id}
               className={clsx("flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium ring-1 transition active:scale-[0.97]",
-                cocina === c.id ? "bg-petroleo-600 text-white ring-petroleo-600" : "bg-white text-noche-700 ring-linea hover:ring-petroleo-300")}>
+                cocina === c.id ? "bg-noche-800 text-white ring-noche-800" : "bg-white text-noche-700 ring-linea hover:ring-petroleo-300")}>
               {c.color && <span className="size-2 rounded-full" style={{ background: c.color }} />}
               {c.nombreCorto}
             </button>

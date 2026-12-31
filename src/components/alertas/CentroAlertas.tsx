@@ -64,7 +64,7 @@ export function CentroAlertas({ alertas: ALERTAS, cocinas: COCINAS, encargados: 
             <p className="text-xs text-suave">nuevas de prioridad {p.toLowerCase()}</p>
           </div>
         ))}
-        <div className="rounded-2xl border border-petroleo-700 bg-petroleo-800 p-4 text-white">
+        <div className="rounded-2xl border border-noche-700 bg-noche-800 p-4 text-white">
           <p className="text-xs text-white/60">Total abiertas</p>
           <p className="num mt-2 font-display text-2xl font-semibold">{ALERTAS.filter((a) => !["Resuelta", "Justificada"].includes(a.estado)).length}</p>
           <p className="text-xs text-dorado-400">de {ALERTAS.length} registradas</p>

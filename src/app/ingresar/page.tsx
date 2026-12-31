@@ -10,10 +10,10 @@ export const metadata: Metadata = { title: "Ingresar" };
 export default function Ingresar() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-petroleo-800 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <div className="relative hidden overflow-hidden bg-noche-800 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-petroleo-600/40 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-xl bg-dorado-400"><ShieldCheck className="size-5 text-petroleo-900" /></div>
+          <div className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-petroleo-500 to-petroleo-700 ring-1 ring-dorado-500/60"><ShieldCheck className="size-5 text-dorado-400" /></div>
           <p className="font-display text-lg font-bold tracking-tight">Control Documental</p>
         </div>
         <div className="relative">

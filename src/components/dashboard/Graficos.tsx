@@ -11,7 +11,7 @@ const REJILLA = "#e9eef1";
 function Globo({ active, payload, label, formato = fmtRD }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string; formato?: (n: number) => string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl bg-petroleo-800 px-3 py-2 text-xs text-white shadow-xl">
+    <div className="rounded-xl bg-noche-800 px-3 py-2 text-xs text-white shadow-xl">
       <p className="mb-1 font-semibold text-dorado-300">{label}</p>
       {payload.map((p) => (
         <p key={p.name} className="flex items-center gap-2">
