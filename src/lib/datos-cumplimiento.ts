@@ -30,7 +30,7 @@ export async function cargarCumplimiento(numSemanas: number) {
 
   const [envios, observ] = ids.length ? await Promise.all([
     supabase.from("envios").select("id, cocina_id, encargado_id, periodo_id, recibido_en, cantidad_archivos, fuera_de_plazo, envio_corregido_id, documentos(id, documento_original_id, facturas(estado))")
-      .in("periodo_id", ids).gt("cantidad_archivos", 0).order("recibido_en").limit(5000),
+      .in("periodo_id", ids).not("encargado_id", "is", null).gt("cantidad_archivos", 0).order("recibido_en").limit(5000),
     supabase.from("observaciones").select("encargado_id, cocina_id, creado_en").eq("solicita_correccion", true)
       .gte("creado_en", semanas[0].apertura).limit(5000),
   ]) : [{ data: [], error: null }, { data: [], error: null }];

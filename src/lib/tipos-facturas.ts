@@ -45,6 +45,8 @@ export type DetalleFactura = {
   cocinaId: string;
   cocinaNombre: string;
   encargado: string;
+  /** false: la subió administración. */
+  deEncargado: boolean;
   recibido: string;
   fueraDePlazo: boolean;
   documento: { id: string; nombre: string; tipo: string; url: string | null };

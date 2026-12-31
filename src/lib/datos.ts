@@ -46,7 +46,7 @@ export async function cargarDatosDashboard() {
     todas<{
       id: string; codigo: string; cocina_id: string; proveedor_id: string | null; ncf: string | null; total_ocr: number | null;
       total_aprobado: number | null; estado: string; fecha_emision: string | null; creado_en: string;
-      categorias_gastos: { nombre: string } | null; documentos: { envios: { encargado_id: string; recibido_en: string } | null } | null;
+      categorias_gastos: { nombre: string } | null; documentos: { envios: { encargado_id: string | null; recibido_en: string } | null } | null;
     }>((a, b) =>
       supabase.from("facturas")
         .select("id, codigo, cocina_id, proveedor_id, ncf, total_ocr, total_aprobado, estado, fecha_emision, creado_en, categorias_gastos(nombre), documentos(envios(encargado_id, recibido_en))")
@@ -56,7 +56,7 @@ export async function cargarDatosDashboard() {
     supabase.from("alertas").select("id, tipo, prioridad, cocina_id, encargado_id, motivo, accion_recomendada, estado, creado_en, facturas(id, codigo), documentos(facturas(id, codigo))").order("creado_en", { ascending: false }).limit(200),
     supabase.from("actividad").select("id, ocurrido_en, cocina_id, accion, entidad, entidad_id, motivo").order("id", { ascending: false }).limit(50),
     todas<{ encargado_id: string; recibido_en: string; fuera_de_plazo: boolean }>((a, b) =>
-      supabase.from("envios").select("encargado_id, recibido_en, fuera_de_plazo").gt("cantidad_archivos", 0).gte("recibido_en", new Date(ahora - 70 * 86400000).toISOString()).order("recibido_en").range(a, b)),
+      supabase.from("envios").select("encargado_id, recibido_en, fuera_de_plazo").not("encargado_id", "is", null).gt("cantidad_archivos", 0).gte("recibido_en", new Date(ahora - 70 * 86400000).toISOString()).order("recibido_en").range(a, b)),
     todas<{ producto_normalizado: string; precio_unitario: number; fecha: string }>((a, b) =>
       supabase.from("historial_precios").select("producto_normalizado, precio_unitario, fecha").gte("fecha", new Date(ahora - 120 * 86400000).toISOString().slice(0, 10)).order("fecha").order("id").range(a, b)),
   ]);

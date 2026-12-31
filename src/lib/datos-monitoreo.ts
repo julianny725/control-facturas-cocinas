@@ -26,7 +26,7 @@ export async function cargarMonitoreo() {
   const [cocinas, envios, lecturas, auditorias, alertas, decisiones, observaciones] = await Promise.all([
     cargarCocinas(supabase),
     supabase.from("envios")
-      .select("id, cocina_id, periodo_id, recibido_en, cantidad_archivos, estado_procesamiento, fuera_de_plazo, canal, encargados(nombre_completo), documentos(id, subido_en, facturas(id, estado, actualizado_en))")
+      .select("id, cocina_id, periodo_id, recibido_en, cantidad_archivos, estado_procesamiento, fuera_de_plazo, canal, encargado_id, encargados(nombre_completo), documentos(id, subido_en, facturas(id, estado, actualizado_en))")
       .gte("recibido_en", inicio).order("recibido_en", { ascending: false }).limit(400),
     supabase.from("lecturas_ocr").select("id, cocina_id, documento_id, estado, error, terminado_en").gte("iniciado_en", desde).neq("estado", "procesando").order("terminado_en", { ascending: false }).limit(150),
     supabase.from("auditorias_ia").select("id, factura_id, semaforo, explicacion, creado_en, facturas(cocina_id, ncf, nombre_proveedor)").gte("creado_en", desde).neq("semaforo", "verde").order("creado_en", { ascending: false }).limit(150),
@@ -38,11 +38,11 @@ export async function cargarMonitoreo() {
   const nombreCocina = (id: string | null) => cocinas.find((c) => c.id === id)?.nombreCorto ?? "";
 
   type Doc = { id: string; subido_en: string; facturas: { id: string; estado: string; actualizado_en: string | null } | { id: string; estado: string; actualizado_en: string | null }[] | null };
-  const filas: (FilaEnvio & { periodoId: string | null })[] = (envios.data ?? []).map((e) => {
+  const filas: (FilaEnvio & { periodoId: string | null; deEncargado: boolean })[] = (envios.data ?? []).map((e) => {
     const docs = (e.documentos ?? []) as unknown as Doc[];
     const fs = docs.flatMap((d) => (Array.isArray(d.facturas) ? d.facturas : d.facturas ? [d.facturas] : []));
     return {
-      id: e.id, cocinaId: e.cocina_id, periodoId: e.periodo_id, encargado: (e.encargados as unknown as { nombre_completo: string } | null)?.nombre_completo ?? "—",
+      id: e.id, cocinaId: e.cocina_id, periodoId: e.periodo_id, deEncargado: !!e.encargado_id, encargado: (e.encargados as unknown as { nombre_completo: string } | null)?.nombre_completo ?? (e.encargado_id ? "—" : "Administración"),
       canal: (e.canal ?? "portal") as FilaEnvio["canal"], recibidoEn: e.recibido_en, archivos: e.cantidad_archivos, estado: e.estado_procesamiento, fueraDePlazo: e.fuera_de_plazo,
       facturas: fs.length, pendientes: docs.length - fs.length, observados: fs.filter((f) => OBSERVADOS.includes(f.estado)).length,
       aprobadas: fs.filter((f) => f.estado === "aprobada").length,
@@ -98,14 +98,14 @@ export async function cargarMonitoreo() {
     return {
       cocinaId: c.id, envios: fs.length, archivos: fs.reduce((s, f) => s + f.archivos, 0), facturas: fs.reduce((s, f) => s + f.facturas, 0),
       pendientes: fs.reduce((s, f) => s + f.pendientes, 0), observados: fs.reduce((s, f) => s + f.observados, 0),
-      ultimo: fs.length ? max(...fs.map((f) => f.ultimoMovimiento)) : null, aTiempo: fs.some((f) => !f.fueraDePlazo), tarde: fs.some((f) => f.fueraDePlazo),
+      ultimo: fs.length ? max(...fs.map((f) => f.ultimoMovimiento)) : null, aTiempo: fs.some((f) => f.deEncargado && !f.fueraDePlazo), tarde: fs.some((f) => f.deEncargado && f.fueraDePlazo),
     };
   });
 
   return {
     cocinas: cocinas as Cocina[],
     periodo: p ? { apertura: p.apertura, cierre: p.cierre, estado: p.estado } : null,
-    envios: filas.filter((f) => f.recibidoEn >= desde).map(({ periodoId: _, ...f }) => f),
+    envios: filas.filter((f) => f.recibidoEn >= desde).map(({ periodoId: _, deEncargado: __, ...f }) => f),
     eventos: ev.slice(0, 120),
     resumen,
     generado: new Date().toISOString(),

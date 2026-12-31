@@ -94,7 +94,7 @@ export async function cargarDatosExpediente(supabase: Cliente, alcance: Alcance)
     const f = uno(d.facturas);
     return {
       id: d.id, cocinaId: d.cocina_id, ruta: d.ruta_storage, tipo: d.tipo_mime, nombre: d.nombre_original, subido: d.subido_en,
-      recibido: e?.recibido_en ?? d.subido_en, fueraDePlazo: !!e?.fuera_de_plazo, encargado: uno(e?.encargados ?? null)?.nombre_completo ?? "—",
+      recibido: e?.recibido_en ?? d.subido_en, fueraDePlazo: !!e?.fuera_de_plazo, encargado: uno(e?.encargados ?? null)?.nombre_completo ?? "Administración",
       factura: f ? {
         id: f.id, codigo: f.codigo, cocinaId: d.cocina_id,
         proveedor: f.nombre_proveedor ?? (f.rnc_proveedor ? `RNC ${f.rnc_proveedor}` : "Suplidor sin identificar"), rnc: f.rnc_proveedor, ncf: f.ncf, numero: f.numero_factura,
@@ -129,7 +129,7 @@ export async function cargarDatosExpediente(supabase: Cliente, alcance: Alcance)
     if (re.error) throw new Error(re.error.message);
     // La columna canal llega con la Fase 9; si falta, la consulta de arriba falla y se avisa al usuario en la pantalla.
     envios = (re.data ?? []).map((e) => ({
-      id: e.id, cocinaId: e.cocina_id, encargado: uno(e.encargados as Uno<{ nombre_completo: string }>)?.nombre_completo ?? "—", recibido: e.recibido_en,
+      id: e.id, cocinaId: e.cocina_id, encargado: uno(e.encargados as Uno<{ nombre_completo: string }>)?.nombre_completo ?? "Administración", recibido: e.recibido_en,
       archivos: e.cantidad_archivos, fueraDePlazo: e.fuera_de_plazo, canal: e.canal ?? "portal", corrige: !!e.envio_corregido_id,
     }));
     const codigoDe = new Map(documentos.flatMap((d) => (d.factura ? [[d.factura.id, d.factura.codigo] as const] : [])));
@@ -137,7 +137,7 @@ export async function cargarDatosExpediente(supabase: Cliente, alcance: Alcance)
     alertas = (ra.data ?? []).filter((a) => !a.factura_id && !a.documento_id ? true : codigoDe.has(a.factura_id ?? "") || docsIds.has(a.documento_id ?? "")).map((a) => ({
       fecha: a.creado_en, cocinaId: a.cocina_id, prioridad: a.prioridad, tipo: a.tipo, motivo: a.motivo, estado: a.estado, factura: a.factura_id ? codigoDe.get(a.factura_id) ?? null : null,
     }));
-    excepciones = (rx.data ?? []).map((x) => ({ fecha: x.creado_en, factura: codigoDe.get(x.factura_id) ?? x.factura_id.slice(0, 8), anterior: x.estado_anterior, nuevo: x.estado_nuevo, motivo: x.motivo, usuario: uno(x.usuarios as Uno<{ nombre_completo: string }>)?.nombre_completo ?? "—" }));
+    excepciones = (rx.data ?? []).map((x) => ({ fecha: x.creado_en, factura: codigoDe.get(x.factura_id) ?? x.factura_id.slice(0, 8), anterior: x.estado_anterior, nuevo: x.estado_nuevo, motivo: x.motivo, usuario: uno(x.usuarios as Uno<{ nombre_completo: string }>)?.nombre_completo ?? "Administración" }));
     const conEnvio = new Set((re.data ?? []).map((e) => e.encargado_id));
     encargadosActivos = (ren.data ?? []).map((e) => ({ cocinaId: e.cocina_id, nombre: e.nombre_completo }));
     sinEnvio = (ren.data ?? []).filter((e) => !conEnvio.has(e.id)).map((e) => ({ cocinaId: e.cocina_id, nombre: e.nombre_completo }));

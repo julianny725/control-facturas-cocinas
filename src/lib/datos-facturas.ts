@@ -23,7 +23,7 @@ export async function cargarFacturas() {
       filas.push({
         id: f.id, codigo: f.codigo, cocinaId: f.cocina_id, estado: f.estado, proveedor: f.nombre_proveedor, rnc: f.rnc_proveedor, ncf: f.ncf,
         total: f.total_aprobado ?? f.total_ocr, emision: f.fecha_emision, recibido: env?.recibido_en ?? f.creado_en, confianza: f.confianza_ocr,
-        encargado: env?.encargados?.nombre_completo ?? "", categoria: (f.categorias_gastos as unknown as Uno<{ nombre: string }>)?.nombre ?? null,
+        encargado: env?.encargados?.nombre_completo ?? "Administración", categoria: (f.categorias_gastos as unknown as Uno<{ nombre: string }>)?.nombre ?? null,
       });
     }
     if (!data || data.length < 1000) break;
@@ -42,7 +42,7 @@ export async function cargarFacturas() {
     const ls = ((d.lecturas_ocr as unknown as { estado: string; error: string | null; intento: number; iniciado_en: string }[]) ?? []).sort((a, b) => b.intento - a.intento);
     return {
       id: d.id, nombre: d.nombre_original, cocinaId: d.cocina_id, recibido: d.subido_en,
-      encargado: (d.envios as unknown as Uno<{ encargados: Uno<{ nombre_completo: string }> }>)?.encargados?.nombre_completo ?? "",
+      encargado: (d.envios as unknown as Uno<{ encargados: Uno<{ nombre_completo: string }> }>)?.encargados?.nombre_completo ?? "Administración",
       lectura: ls[0] ? { estado: ls[0].estado, error: ls[0].error, intento: ls[0].intento, iniciado: ls[0].iniciado_en } : null,
     };
   });
@@ -53,10 +53,10 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
   const supabase = await crearClienteServidor();
   const sesion = await obtenerSesion();
   const { data: f } = await supabase.from("facturas")
-    .select("*, cocinas(nombre), periodos_semanales(estado), documentos(id, nombre_original, tipo_mime, ruta_storage, envios(recibido_en, fuera_de_plazo, encargados(nombre_completo)))")
+    .select("*, cocinas(nombre), periodos_semanales(estado), documentos(id, nombre_original, tipo_mime, ruta_storage, envios(recibido_en, fuera_de_plazo, encargado_id, encargados(nombre_completo)))")
     .eq("id", id).maybeSingle();
   if (!f) return null;
-  const doc = f.documentos as unknown as { id: string; nombre_original: string; tipo_mime: string; ruta_storage: string; envios: Uno<{ recibido_en: string; fuera_de_plazo: boolean; encargados: Uno<{ nombre_completo: string }> }> };
+  const doc = f.documentos as unknown as { id: string; nombre_original: string; tipo_mime: string; ruta_storage: string; envios: Uno<{ recibido_en: string; fuera_de_plazo: boolean; encargado_id: string | null; encargados: Uno<{ nombre_completo: string }> }> };
 
   const sinDecidir = () => supabase.from("facturas").select("id, codigo", { count: "exact" }).in("estado", POR_REVISAR).neq("id", id).order("creado_en", { ascending: false });
   const [firmada, lineas, correcciones, decisiones, lecturas, observaciones, reemplaza, reemplazadaPor, categorias, auditoria, anterior, primera, destino] = await Promise.all([
@@ -80,7 +80,7 @@ export async function cargarFactura(id: string): Promise<DetalleFactura | null> 
   const p = sesion?.permisos ?? new Set<string>();
   return {
     id: f.id, codigo: f.codigo, estado: f.estado, cocinaId: f.cocina_id, cocinaNombre: (f.cocinas as unknown as Uno<{ nombre: string }>)?.nombre ?? "",
-    encargado: doc.envios?.encargados?.nombre_completo ?? "", recibido: doc.envios?.recibido_en ?? f.creado_en, fueraDePlazo: !!doc.envios?.fuera_de_plazo,
+    encargado: doc.envios?.encargados?.nombre_completo ?? "administración", deEncargado: !!doc.envios?.encargado_id, recibido: doc.envios?.recibido_en ?? f.creado_en, fueraDePlazo: !!doc.envios?.fuera_de_plazo,
     documento: { id: doc.id, nombre: doc.nombre_original, tipo: doc.tipo_mime, url: firmada.data?.signedUrl ?? null },
     valores: {
       nombre_proveedor: f.nombre_proveedor, razon_social_proveedor: f.razon_social_proveedor, rnc_proveedor: f.rnc_proveedor,

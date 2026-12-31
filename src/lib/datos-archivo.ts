@@ -23,7 +23,7 @@ export async function cargarArchivo() {
         | undefined;
       filas.push({
         id: d.id, nombre: d.nombre_original, tipo: d.tipo_mime, tamano: d.tamano_bytes, cocinaId: d.cocina_id,
-        recibido: env?.recibido_en ?? d.subido_en, fueraDePlazo: !!env?.fuera_de_plazo, encargado: env?.encargados?.nombre_completo ?? "",
+        recibido: env?.recibido_en ?? d.subido_en, fueraDePlazo: !!env?.fuera_de_plazo, encargado: env?.encargados?.nombre_completo ?? "Administración",
         esCorreccion: !!d.documento_original_id,
         factura: f ? {
           codigo: f.codigo, estado: f.estado, ncf: f.ncf, rnc: f.rnc_proveedor, suplidor: f.nombre_proveedor,
