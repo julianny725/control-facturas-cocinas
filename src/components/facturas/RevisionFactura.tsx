@@ -269,7 +269,7 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
           </Tarjeta>
 
           {editable && (
-            <div className="sticky bottom-3 z-10 flex flex-col gap-2 rounded-2xl border border-linea bg-white/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center">
+            <div className="sticky bottom-20 z-10 lg:bottom-3 flex flex-col gap-2 rounded-2xl border border-linea bg-white/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center">
               <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo de la corrección (obligatorio)"
                 className="flex-1 rounded-xl border border-linea px-3 py-2 text-sm outline-none focus:border-petroleo-400" />
               <Boton onClick={guardar} disabled={!hayCambios || !motivo.trim() || montoInvalido || ocupado}>

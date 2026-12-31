@@ -44,7 +44,7 @@
   --color-ambar-600: #b98113;
 
   --font-sans: var(--font-inter);
-  --font-display: var(--font-fraunces);
+  --font-display: var(--font-manrope);
 }
 
 html,
@@ -66,6 +66,43 @@ body {
   background: var(--color-dorado-300);
   color: var(--color-noche-900);
 }
+
+/* Listas desplegables con la misma flecha en todos los navegadores */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b7c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+}
+
+/* Movimiento: entrada breve al abrir una pantalla y crecimiento de las barras.
+   Solo opacidad/desplazamiento de entrada; no deja transform para no afectar ventanas fijas. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .entrar {
+    animation: entrar 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .crecer {
+    animation: crecer 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    transform-origin: left;
+  }
+  .ventana,
+  dialog[open] {
+    animation: ventana 0.18s ease-out;
+  }
+}
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes crecer {
+  from { transform: scaleX(0); }
+}
+@keyframes ventana {
+  from { opacity: 0; transform: scale(0.97); }
+}
+.sin-barra { scrollbar-width: none; }
+.sin-barra::-webkit-scrollbar { display: none; }
 
 /* Barra de desplazamiento discreta */
 .scroll-fino::-webkit-scrollbar {

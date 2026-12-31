@@ -3,19 +3,21 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  FileText, Files, Wallet, CheckCircle2, Clock, Eye, Copy, CalendarX2, UserCheck, UserX, Building2,
-  Printer, ArrowRight, Filter, RotateCcw, Send, ScanText, Sparkles, ShieldCheck, Inbox,
+  Bell, Copy, CalendarX2, UserX,
+  Printer, ArrowRight, RotateCcw, Send, ScanText, Sparkles, ShieldCheck, Inbox,
 } from "lucide-react";
+import clsx from "clsx";
 import type { Cocina } from "@/lib/cocinas";
 import type { Actividad, Alerta, Encargado, Entrega, Factura } from "@/lib/demo-data";
 import { PERIODOS, rangoAnterior, rangoPeriodo, type ClavePeriodo } from "@/lib/periodos";
 import {
   cumplimientoPorCocina, encargadosPendientes, enRango, gastosPorCategoria, gastosPorCocina, indicadores, serieMensual, serieSemanal,
 } from "@/lib/metricas";
-import { fmtFecha, fmtHora, fmtN, fmtRD, fmtRDc } from "@/lib/formato";
+import { fmtFecha, fmtHora, fmtRDc } from "@/lib/formato";
 import { Boton, EncabezadoPagina, Tarjeta } from "@/components/ui/Tarjeta";
 import { InsigniaPrioridad } from "@/components/ui/Insignias";
 import { KpiTarjeta } from "./KpiTarjeta";
+import { ResumenGasto } from "./ResumenGasto";
 import { GraficoCategorias, GraficoCocinas, GraficoMensual, GraficoPrecios, GraficoSemanal } from "./Graficos";
 
 export type DatosDashboard = {
@@ -41,18 +43,21 @@ const ICONO_ACT: Record<Actividad["tipo"], { i: React.ElementType; c: string }> 
 
 const COLOR_PRECIO = ["#00849c", "#d08c1a", "#4c5fd0", "#c0508f"];
 
-function Selector({ etiqueta, valor, onCambio, opciones }: { etiqueta: string; valor: string; onCambio: (v: string) => void; opciones: { v: string; t: string }[] }) {
+const PERIODO_CORTO: Record<ClavePeriodo, string> = {
+  semana: "Semana", "semana-anterior": "Sem. anterior", mes: "Mes", trimestre: "3 meses", anio: "Año", "12m": "12 meses",
+};
+
+/** Grupo de opciones en una sola línea; en el teléfono se desliza. */
+function Opciones<T extends string>({ etiqueta, valor, onCambio, opciones }: { etiqueta: string; valor: T; onCambio: (v: T) => void; opciones: { v: T; t: string; titulo?: string }[] }) {
   return (
-    <label className="flex w-full flex-col gap-1 sm:w-auto">
-      <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-suave">{etiqueta}</span>
-      <select
-        value={valor}
-        onChange={(e) => onCambio(e.target.value)}
-        className="h-10 rounded-xl border border-linea bg-white px-3 pr-8 text-sm text-tinta outline-none focus:border-petroleo-400 focus:ring-2 focus:ring-petroleo-100 sm:min-w-44"
-      >
-        {opciones.map((o) => <option key={o.v} value={o.v}>{o.t}</option>)}
-      </select>
-    </label>
+    <div role="group" aria-label={etiqueta} className="sin-barra flex max-w-full gap-0.5 overflow-x-auto rounded-xl bg-linea/60 p-1">
+      {opciones.map((o) => (
+        <button key={o.v} onClick={() => onCambio(o.v)} aria-pressed={valor === o.v} title={o.titulo}
+          className={clsx("h-8 shrink-0 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors", valor === o.v ? "bg-white text-noche-800 shadow-sm" : "text-suave hover:text-noche-800")}>
+          {o.t}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -63,6 +68,8 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
   const [periodo, setPeriodo] = useState<ClavePeriodo>("mes");
   const [cocina, setCocina] = useState("todas");
   const [encargado, setEncargado] = useState("todos");
+  const [comparar, setComparar] = useState<"semanas" | "meses">("semanas");
+  const elegirCocina = (id: string) => { setCocina(id === cocina ? "todas" : id); setEncargado("todos"); };
 
   const encsVisibles = ENCARGADOS.filter((e) => cocina === "todas" || e.cocinaId === cocina);
   const cocinaIds = cocina === "todas" ? COCINAS.map((c) => c.id) : [cocina];
@@ -99,6 +106,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
       semanal: serieSemanal(base, AHORA),
       mensual: serieMensual(base, AHORA),
       cumplimiento: cumplimientoPorCocina(ENTREGAS, ENCARGADOS, COCINAS, AHORA).filter((c) => cocinaIds.includes(c.id)),
+      alertasNuevas: ALERTAS.filter((a) => a.estado === "Nueva" && cocinaIds.includes(a.cocinaId)).length,
       alertas: ALERTAS.filter((a) => a.estado === "Nueva" && cocinaIds.includes(a.cocinaId) && a.prioridad !== "Baja").slice(0, 5),
       actividad: ACTIVIDAD.filter((a) => (cocina === "todas" && !a.cocinaId) || cocinaIds.includes(a.cocinaId)).slice(0, 7),
     };
@@ -111,53 +119,63 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
   return (
     <div className="space-y-6">
       <EncabezadoPagina
-        antetitulo="Administración central"
         titulo="Tablero general"
-        descripcion="Recepción, auditoría y gastos de las seis cocinas en una sola vista. Los importes aprobados se separan siempre de los leídos automáticamente."
         acciones={
           <>
             <Boton variante="secundario" onClick={() => window.print()}><Printer className="size-4" /> Imprimir</Boton>
-            <Link href="/alertas" className="inline-flex items-center gap-2 rounded-xl bg-petroleo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-petroleo-700">
+            <Link href="/alertas" className="inline-flex items-center gap-2 rounded-xl bg-petroleo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-petroleo-700 active:scale-[0.98]">
               Revisar alertas <ArrowRight className="size-4" />
             </Link>
           </>
         }
       />
 
-      {/* Filtros */}
-      <div className="no-print flex flex-wrap items-end gap-3 rounded-2xl border border-linea bg-white p-4">
-        <Filter className="mb-2.5 hidden size-4 text-petroleo-600 sm:block" />
-        <Selector etiqueta="Período" valor={periodo} onCambio={(v) => setPeriodo(v as ClavePeriodo)} opciones={PERIODOS.map((p) => ({ v: p.clave, t: p.etiqueta }))} />
-        <Selector etiqueta="Cocina" valor={cocina} onCambio={(v) => { setCocina(v); setEncargado("todos"); }} opciones={[{ v: "todas", t: "Las seis cocinas" }, ...COCINAS.map((c) => ({ v: c.id, t: c.nombreCorto }))]} />
-        <Selector etiqueta="Encargado" valor={encargado} onCambio={setEncargado} opciones={[{ v: "todos", t: "Todos los encargados" }, ...encsVisibles.map((e) => ({ v: e.id, t: e.nombre }))]} />
-        {hayFiltros && (
-          <Boton variante="fantasma" onClick={() => { setPeriodo("mes"); setCocina("todas"); setEncargado("todos"); }}>
-            <RotateCcw className="size-4" /> Restablecer
-          </Boton>
-        )}
-        <p className="hidden text-xs text-suave lg:ml-auto lg:block lg:self-center">Variaciones frente al período anterior equivalente</p>
+      {/* Filtros: un toque cambia todo el tablero */}
+      <div className="no-print space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Opciones etiqueta="Período" valor={periodo} onCambio={setPeriodo} opciones={PERIODOS.map((p) => ({ v: p.clave, t: PERIODO_CORTO[p.clave], titulo: p.etiqueta }))} />
+          <select value={encargado} onChange={(e) => setEncargado(e.target.value)} aria-label="Encargado"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-linea bg-white px-3 text-[13px] font-medium text-noche-700 outline-none focus:border-petroleo-400 focus:ring-2 focus:ring-petroleo-100 sm:max-w-60">
+            <option value="todos">Todos los encargados</option>
+            {encsVisibles.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+          </select>
+          {hayFiltros && (
+            <Boton variante="fantasma" onClick={() => { setPeriodo("mes"); setCocina("todas"); setEncargado("todos"); }}>
+              <RotateCcw className="size-4" /> Restablecer
+            </Boton>
+          )}
+        </div>
+        <div role="group" aria-label="Cocina" className="sin-barra -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0.5">
+          {[{ id: "todas", nombreCorto: "Todas las cocinas", color: "" }, ...COCINAS].map((c) => (
+            <button key={c.id} onClick={() => elegirCocina(c.id)} aria-pressed={cocina === c.id}
+              className={clsx("flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium ring-1 transition active:scale-[0.97]",
+                cocina === c.id ? "bg-noche-800 text-white ring-noche-800" : "bg-white text-noche-700 ring-linea hover:ring-petroleo-300")}>
+              {c.color && <span className="size-2 rounded-full" style={{ background: c.color }} />}
+              {c.nombreCorto}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Indicadores */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-        <KpiTarjeta destacado etiqueta="Total de gastos registrados" valor={fmtRD(d.k.registrado)} icono={Wallet} variacion={var_(d.k.registrado, d.kp.registrado)} variacionBuena="baja" detalle="sin duplicados ni rechazadas" />
-        <KpiTarjeta etiqueta="Total aprobado" valor={fmtRD(d.k.aprobado)} icono={CheckCircle2} tono="verde" detalle={d.k.registrado ? `${Math.round((d.k.aprobado / d.k.registrado) * 100)} % de lo registrado` : undefined} />
-        <KpiTarjeta etiqueta="Total pendiente" valor={fmtRD(d.k.pendiente)} icono={Clock} tono="ambar" detalle="en revisión o incompleto" />
-        <KpiTarjeta etiqueta="Total observado" valor={fmtRD(d.k.observado)} icono={Eye} tono="coral" detalle="RNC o fuera del corte" />
-        <KpiTarjeta etiqueta="Facturas recibidas" valor={fmtN(d.k.facturas)} icono={FileText} variacion={var_(d.k.facturas, d.kp.facturas)} detalle={etiquetaPeriodo} />
-        <KpiTarjeta etiqueta="Total de documentos" valor={fmtN(d.k.documentos)} icono={Files} detalle="fotografías y PDF" />
-        <KpiTarjeta etiqueta="Posibles duplicados" valor={fmtN(d.k.duplicados)} icono={Copy} tono="rojo" variacion={var_(d.k.duplicados, d.kp.duplicados)} variacionBuena="baja" />
-        <KpiTarjeta etiqueta="Facturas fuera del corte" valor={fmtN(d.k.fueraCorte)} icono={CalendarX2} tono="coral" variacion={var_(d.k.fueraCorte, d.kp.fueraCorte)} variacionBuena="baja" />
-        <KpiTarjeta etiqueta="Encargados activos" valor={fmtN(d.activos)} icono={UserCheck} tono="petroleo" detalle={`de ${encsVisibles.length} registrados`} />
-        <KpiTarjeta etiqueta="Encargados pendientes" valor={fmtN(d.pendientes.length)} icono={UserX} tono="coral" detalle="sin envío esta semana" />
-        <KpiTarjeta etiqueta="Cocinas con entregas completas" valor={`${d.cocinasCompletas} / ${cocinaIds.length}`} icono={Building2} tono="verde" detalle="semana vigente" />
-        <KpiTarjeta etiqueta="Alertas prioritarias" valor={fmtN(ALERTAS.filter((a) => a.estado === "Nueva" && cocinaIds.includes(a.cocinaId)).length)} icono={ShieldCheck} tono="rojo" detalle="nuevas, sin revisar" />
+      <ResumenGasto k={d.k} variacion={var_(d.k.registrado, d.kp.registrado)} variacionFacturas={var_(d.k.facturas, d.kp.facturas)}
+        titulo={`Gasto registrado · ${cocina === "todas" ? "todas las cocinas" : cocinaPorId(cocina)?.nombreCorto} · ${etiquetaPeriodo}`} semanal={d.semanal}
+        datos={[
+          { etiqueta: "Encargados activos", valor: `${d.activos} de ${encsVisibles.length}` },
+          { etiqueta: "Cocinas con entregas completas", valor: `${d.cocinasCompletas} de ${cocinaIds.length}` },
+        ]} />
+
+      {/* Lo que requiere atención: cada tarjeta abre su pantalla */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <KpiTarjeta href="/alertas" etiqueta="Alertas nuevas" valor={d.alertasNuevas} icono={Bell} tono="rojo" detalle="sin revisar" />
+        <KpiTarjeta href="/auditoria" etiqueta="Posibles duplicados" valor={d.k.duplicados} icono={Copy} tono="rojo" variacion={var_(d.k.duplicados, d.kp.duplicados)} detalle={etiquetaPeriodo} />
+        <KpiTarjeta href="/facturas" etiqueta="Facturas fuera del corte" valor={d.k.fueraCorte} icono={CalendarX2} tono="coral" variacion={var_(d.k.fueraCorte, d.kp.fueraCorte)} detalle={etiquetaPeriodo} />
+        <KpiTarjeta href="/cumplimiento" etiqueta="Encargados pendientes" valor={d.pendientes.length} icono={UserX} tono="coral" detalle="sin envío esta semana" />
       </div>
 
       {/* Gastos por cocina + alertas */}
       <div className="grid gap-4 xl:grid-cols-5">
-        <Tarjeta className="xl:col-span-3" titulo="Gastos por cocina" subtitulo={`Importe por estado administrativo · ${etiquetaPeriodo}`}>
-          <GraficoCocinas datos={d.porCocina} />
+        <Tarjeta className="xl:col-span-3" titulo="Gastos por cocina" subtitulo="Toque una cocina para ver solo sus datos">
+          <GraficoCocinas datos={d.porCocina} onElegir={(n) => { const c = COCINAS.find((x) => x.nombreCorto === n); if (c) elegirCocina(c.id); }} />
         </Tarjeta>
         <Tarjeta
           className="xl:col-span-2"
@@ -187,14 +205,10 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
       </div>
 
       {/* Comparaciones */}
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Tarjeta titulo="Comparación semanal" subtitulo="Registrado frente a aprobado · últimas 12 semanas">
-          <GraficoSemanal datos={d.semanal} />
-        </Tarjeta>
-        <Tarjeta titulo="Comparación mensual" subtitulo="Registrado frente a aprobado · últimos 12 meses">
-          <GraficoMensual datos={d.mensual} />
-        </Tarjeta>
-      </div>
+      <Tarjeta titulo="Registrado frente a aprobado" subtitulo={comparar === "semanas" ? "Últimas 12 semanas" : "Últimos 12 meses"}
+        accion={<Opciones etiqueta="Comparar por" valor={comparar} onCambio={setComparar} opciones={[{ v: "semanas", t: "Por semana" }, { v: "meses", t: "Por mes" }]} />}>
+        {comparar === "semanas" ? <GraficoSemanal datos={d.semanal} /> : <GraficoMensual datos={d.mensual} />}
+      </Tarjeta>
 
       <div className="grid gap-4 xl:grid-cols-5">
         <Tarjeta className="xl:col-span-2" titulo="Gastos por categoría" subtitulo={`Gasto registrado · ${etiquetaPeriodo}`}>
@@ -234,7 +248,7 @@ export function Dashboard({ datos }: { datos: DatosDashboard }) {
                     </span>
                   </div>
                   <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-fondo">
-                    <div className={`h-full rounded-full ${tono}`} style={{ width: `${c.pct ?? 0}%` }} />
+                    <div className={`crecer h-full rounded-full ${tono}`} style={{ width: `${c.pct ?? 0}%` }} />
                   </div>
                 </li>
               );

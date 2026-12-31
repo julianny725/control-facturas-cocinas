@@ -80,7 +80,7 @@ export function BusquedaGlobal({ demo }: { demo: boolean }) {
     <>
       <button
         onClick={() => setAbierta(true)}
-        className="flex w-full max-w-md items-center gap-2.5 rounded-xl border border-linea bg-fondo px-3.5 py-2 text-left text-sm text-suave transition hover:border-petroleo-200 hover:bg-white"
+        className="flex w-full max-w-md items-center gap-2.5 rounded-xl border border-linea bg-white px-3.5 py-2 text-left text-sm text-suave transition hover:border-petroleo-200 hover:bg-white"
       >
         <Search className="size-4" />
         <span className="flex-1 truncate">Buscar RNC, NCF, suplidor, cocina…</span>
@@ -89,7 +89,7 @@ export function BusquedaGlobal({ demo }: { demo: boolean }) {
 
       {abierta && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-noche-900/40 p-4 pt-[12vh] backdrop-blur-sm" onClick={() => setAbierta(false)}>
-          <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Búsqueda global">
+          <div className="ventana w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Búsqueda global">
             <div className="flex items-center gap-3 border-b border-linea px-4">
               <Search className="size-5 text-petroleo-600" />
               <input

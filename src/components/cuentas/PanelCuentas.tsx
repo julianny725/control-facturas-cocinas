@@ -239,7 +239,7 @@ export function PanelCuentas({ cocinas, cuentas, plazos, hoy, sinAprobar, pagada
       </Tarjeta>
 
       {elegidas.length > 0 && (
-        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-noche-800 px-5 py-3 text-white shadow-xl">
+        <div className="sticky bottom-20 z-20 lg:bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-noche-800 px-5 py-3 text-white shadow-xl">
           <p className="text-sm">{plural(elegidas.length, "factura marcada", "facturas marcadas")} · <span className="num font-semibold">{fmtRD2(suma(elegidas))}</span></p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setMarcadas(new Set())} className="rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Desmarcar</button>

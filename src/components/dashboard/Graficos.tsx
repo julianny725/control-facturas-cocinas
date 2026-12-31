@@ -27,7 +27,8 @@ function Globo({ active, payload, label, formato = fmtRD }: { active?: boolean; 
 const LeyendaTexto = (v: string) => <span className="text-xs text-suave">{v}</span>;
 
 /** Barras horizontales apiladas por estado (verde aprobado · ámbar pendiente · coral observado). */
-export function GraficoCocinas({ datos }: { datos: { cocina: string; Aprobado: number; Pendiente: number; Observado: number }[] }) {
+export function GraficoCocinas({ datos, onElegir }: { datos: { cocina: string; Aprobado: number; Pendiente: number; Observado: number }[]; onElegir?: (cocina: string) => void }) {
+  const alTocar = onElegir && { cursor: "pointer", onClick: (b: { payload?: { cocina?: string } }) => { if (b.payload?.cocina) onElegir(b.payload.cocina); } };
   return (
     <ResponsiveContainer width="100%" height={Math.max(220, datos.length * 46 + 50)}>
       <BarChart data={datos} layout="vertical" margin={{ left: 8, right: 16 }} barCategoryGap={10}>
@@ -36,9 +37,9 @@ export function GraficoCocinas({ datos }: { datos: { cocina: string; Aprobado: n
         <YAxis type="category" dataKey="cocina" tick={{ ...EJE, fill: "#0f1b2a" }} width={96} axisLine={false} tickLine={false} />
         <Tooltip content={<Globo />} cursor={{ fill: "#e8f3f5" }} />
         <Legend iconType="circle" iconSize={8} formatter={LeyendaTexto} />
-        <Bar isAnimationActive={false} dataKey="Aprobado" stackId="a" fill="#2e9e6b" stroke="#fff" strokeWidth={2} />
-        <Bar isAnimationActive={false} dataKey="Pendiente" stackId="a" fill="#e0a325" stroke="#fff" strokeWidth={2} />
-        <Bar isAnimationActive={false} dataKey="Observado" stackId="a" fill="#ef7a5f" stroke="#fff" strokeWidth={2} radius={[0, 4, 4, 0]} />
+        <Bar {...alTocar} isAnimationActive="auto" animationDuration={500} dataKey="Aprobado" stackId="a" fill="#2e9e6b" stroke="#fff" strokeWidth={2} />
+        <Bar {...alTocar} isAnimationActive="auto" animationDuration={500} dataKey="Pendiente" stackId="a" fill="#e0a325" stroke="#fff" strokeWidth={2} />
+        <Bar {...alTocar} isAnimationActive="auto" animationDuration={500} dataKey="Observado" stackId="a" fill="#ef7a5f" stroke="#fff" strokeWidth={2} radius={[0, 4, 4, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -51,7 +52,7 @@ export function GraficoCategorias({ datos }: { datos: { categoria: string; total
         <XAxis type="number" hide />
         <YAxis type="category" dataKey="categoria" tick={{ ...EJE, fill: "#0f1b2a" }} width={128} axisLine={false} tickLine={false} />
         <Tooltip content={<Globo />} cursor={{ fill: "#e8f3f5" }} />
-        <Bar isAnimationActive={false} dataKey="total" name="Gasto registrado" fill="#0e5a6b" radius={[0, 4, 4, 0]}>
+        <Bar isAnimationActive="auto" animationDuration={500} dataKey="total" name="Gasto registrado" fill="#0e5a6b" radius={[0, 4, 4, 0]}>
           <LabelList dataKey="total" position="right" formatter={(v) => fmtRDc(Number(v))} style={{ fontSize: 11, fill: "#5b6b7c" }} />
         </Bar>
       </BarChart>
@@ -68,8 +69,8 @@ export function GraficoSemanal({ datos }: { datos: { semana: string; Registrado:
         <YAxis tick={EJE} tickFormatter={fmtRDc} axisLine={false} tickLine={false} width={72} />
         <Tooltip content={<Globo />} cursor={{ stroke: "#93c5cf", strokeDasharray: "3 3" }} />
         <Legend iconType="plainline" formatter={LeyendaTexto} />
-        <Line isAnimationActive={false} type="monotone" dataKey="Registrado" stroke="#0e5a6b" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }} />
-        <Line isAnimationActive={false} type="monotone" dataKey="Aprobado" stroke="#c9a55c" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }} />
+        <Line isAnimationActive="auto" animationDuration={500} type="monotone" dataKey="Registrado" stroke="#0e5a6b" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }} />
+        <Line isAnimationActive="auto" animationDuration={500} type="monotone" dataKey="Aprobado" stroke="#c9a55c" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }} />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -84,8 +85,8 @@ export function GraficoMensual({ datos }: { datos: { mes: string; Registrado: nu
         <YAxis tick={EJE} tickFormatter={fmtRDc} axisLine={false} tickLine={false} width={72} />
         <Tooltip content={<Globo />} cursor={{ fill: "#e8f3f5" }} />
         <Legend iconType="circle" iconSize={8} formatter={LeyendaTexto} />
-        <Bar isAnimationActive={false} dataKey="Registrado" fill="#0e5a6b" radius={[4, 4, 0, 0]} />
-        <Bar isAnimationActive={false} dataKey="Aprobado" fill="#c9a55c" radius={[4, 4, 0, 0]} />
+        <Bar isAnimationActive="auto" animationDuration={500} dataKey="Registrado" fill="#0e5a6b" radius={[4, 4, 0, 0]} />
+        <Bar isAnimationActive="auto" animationDuration={500} dataKey="Aprobado" fill="#c9a55c" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -102,7 +103,7 @@ export function GraficoPrecios({ datos, series }: { datos: Record<string, number
         <Tooltip content={<Globo formato={(n) => n.toFixed(1)} />} cursor={{ stroke: "#93c5cf", strokeDasharray: "3 3" }} />
         <Legend iconType="plainline" formatter={LeyendaTexto} />
         {series.map((s) => (
-          <Line isAnimationActive={false} key={s.id} type="monotone" dataKey={s.id} name={s.nombre} stroke={s.color} strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }} />
+          <Line isAnimationActive="auto" animationDuration={500} key={s.id} type="monotone" dataKey={s.id} name={s.nombre} stroke={s.color} strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }} />
         ))}
       </LineChart>
     </ResponsiveContainer>
@@ -120,7 +121,7 @@ export function GraficoPrecioCocinas({ datos, series, unidad }: { datos: Record<
         <Tooltip content={<Globo formato={(n) => `RD$${n.toFixed(2)}/${unidad}`} />} cursor={{ stroke: "#93c5cf", strokeDasharray: "3 3" }} />
         {series.length > 1 && <Legend iconType="plainline" formatter={LeyendaTexto} />}
         {series.map((s) => (
-          <Line isAnimationActive={false} connectNulls key={s.id} type="linear" dataKey={s.id} name={s.nombre} stroke={s.color} strokeWidth={2}
+          <Line isAnimationActive="auto" animationDuration={500} connectNulls key={s.id} type="linear" dataKey={s.id} name={s.nombre} stroke={s.color} strokeWidth={2}
             dot={{ r: 4, strokeWidth: 2, stroke: "#fff", fill: s.color }} activeDot={{ r: 6, strokeWidth: 2, stroke: "#fff" }} />
         ))}
       </LineChart>
@@ -139,7 +140,7 @@ export function GraficoEvolucion({ datos, series }: { datos: Record<string, numb
         <Tooltip content={<Globo />} cursor={{ stroke: "#93c5cf", strokeDasharray: "3 3" }} />
         <Legend iconType="circle" iconSize={8} formatter={LeyendaTexto} />
         {series.map((s) => (
-          <Line isAnimationActive={false} key={s.id} type="monotone" dataKey={s.id} name={s.nombre} stroke={s.color} strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: s.color }} activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }} />
+          <Line isAnimationActive="auto" animationDuration={500} key={s.id} type="monotone" dataKey={s.id} name={s.nombre} stroke={s.color} strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: s.color }} activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }} />
         ))}
       </LineChart>
     </ResponsiveContainer>
@@ -154,7 +155,7 @@ export function GraficoComposicion({ datos }: { datos: { nombre: string; valor: 
       <ResponsiveContainer width={200} height={200}>
         <PieChart>
           <Tooltip content={<Globo />} />
-          <Pie isAnimationActive={false} data={datos} dataKey="valor" nameKey="nombre" innerRadius={58} outerRadius={92} paddingAngle={datos.filter((d) => d.valor > 0).length > 1 ? 2 : 0} stroke="#fff" strokeWidth={2}>
+          <Pie isAnimationActive="auto" animationDuration={500} data={datos} dataKey="valor" nameKey="nombre" innerRadius={58} outerRadius={92} paddingAngle={datos.filter((d) => d.valor > 0).length > 1 ? 2 : 0} stroke="#fff" strokeWidth={2}>
             {datos.map((d) => <Cell key={d.nombre} fill={d.color} />)}
           </Pie>
         </PieChart>

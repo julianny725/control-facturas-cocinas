@@ -67,7 +67,7 @@ export function PanelNotificaciones({ demo }: { demo: boolean }) {
         )}
       </button>
       {abierto && (
-        <div className="absolute right-0 z-50 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5">
+        <div className="ventana absolute right-0 z-50 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5">
           <div className="flex items-center justify-between border-b border-linea px-4 py-3">
             <p className="font-display text-base font-semibold">Alertas nuevas</p>
             <button onClick={marcarVistas} className="flex items-center gap-1 text-xs font-medium text-petroleo-600 hover:underline">
