@@ -243,11 +243,11 @@ export const PORTAL_DEMO = (() => {
   const propias = FACTURAS.filter((f) => f.encargadoId === enc.id).slice(-12).reverse();
   const ESTADO_BD: Record<string, string> = { "Aprobada": "aprobada", "Pendiente de revisión": "pendiente_revision", "RNC no coincide": "rnc_no_coincide", "Fuera del corte": "fuera_del_corte", "Posible duplicado": "posible_duplicado", "Documento ilegible": "documento_ilegible", "Datos incompletos": "datos_incompletos", "Rechazada": "rechazada" };
   return {
-    nombre: enc.nombre, cocina: c.nombre, provincia: c.provincia, cocinaId: c.id,
-    caja: { fondo: 5000, saldo: 3350, hoy: "2026-12-21", movimientos: [
-      { id: "m3", cocinaId: c.id, tipo: "gasto" as const, monto: 450, fecha: "2026-12-20", detalle: "Hielo", tieneFoto: true, persona: enc.nombre, motivoAnulacion: null },
-      { id: "m2", cocinaId: c.id, tipo: "gasto" as const, monto: 1200, fecha: "2026-12-18", detalle: "Transporte de víveres", tieneFoto: true, persona: enc.nombre, motivoAnulacion: null },
-      { id: "m1", cocinaId: c.id, tipo: "entrega" as const, monto: 5000, fecha: "2026-12-15", detalle: null, tieneFoto: false, persona: null, motivoAnulacion: null },
+    nombre: enc.nombre, cocina: c.nombre, provincia: c.provincia,
+    caja: { fondo: 5000, saldo: 3350, movimientos: [
+      { id: "m3", cocinaId: c.id, tipo: "factura" as const, monto: 450, total: 450, fecha: "2026-12-20", orden: "2026-12-20T15:00:00Z", detalle: "Hielo del Este (demo)", motivoAnulacion: null, facturaId: "f3", documentoId: "m3", situacion: "Por revisar" },
+      { id: "m2", cocinaId: c.id, tipo: "factura" as const, monto: 1200, total: 1200, fecha: "2026-12-18", orden: "2026-12-18T15:00:00Z", detalle: "Transporte Romana (demo)", motivoAnulacion: null, facturaId: "f2", documentoId: "m2", situacion: "Aprobada" },
+      { id: "m1", cocinaId: c.id, tipo: "entrega" as const, monto: 5000, total: 5000, fecha: "2026-12-15", orden: "2026-12-15T15:00:00Z", detalle: null, motivoAnulacion: null, facturaId: null, documentoId: null, situacion: null },
     ] },
     periodo: { apertura: "2026-12-21T04:00:00.000Z", cierre: "2026-12-28T03:59:00.000Z" },
     ahora: AHORA_DEMO.getTime(),

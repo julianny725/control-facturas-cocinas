@@ -11,6 +11,7 @@ import { InsigniaEstado } from "@/components/ui/Insignias";
 import { TarjetaAuditoria } from "@/components/auditoria/TarjetaAuditoria";
 import { ESTADO_DESDE_BD } from "@/lib/cocinas";
 import { fmtFecha, fmtHora, fmtRD2, leerMonto } from "@/lib/formato";
+import { cambiarDestino } from "@/lib/acciones/caja";
 import { corregirFactura, decidirFactura, pedirNuevaFoto, type LineaCorregida } from "@/lib/acciones/facturas";
 import { ETIQUETA_CAMPO, TIPO_DOCUMENTO, type DetalleFactura, type LineaDetalle } from "@/lib/tipos-facturas";
 
@@ -127,6 +128,13 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
     setMensaje({ tipo: "ok", texto: f.semanaCerrada ? "Decisión registrada como excepción autorizada de una semana cerrada." : "Decisión registrada." + (r.datos.alertas ? ` También se ${r.datos.alertas === 1 ? "cerró 1 alerta" : `cerraron ${r.datos.alertas} alertas`} de esta factura.` : "") });
   });
 
+  const cambiarA = () => iniciar(async () => {
+    setMensaje(null);
+    const nuevo = f.destino === "caja_chica" ? "suplidor" : "caja_chica";
+    const r = await cambiarDestino(f.documento.id, f.id, nuevo);
+    setMensaje(r.ok ? { tipo: "ok", texto: nuevo === "suplidor" ? "La factura pasó a suplidores y ya no se descuenta de la caja chica." : "La factura pasó a la caja chica de la cocina." } : { tipo: "error", texto: r.error });
+  });
+
   const enviarFoto = () => iniciar(async () => {
     setMensaje(null);
     const r = await pedirNuevaFoto(f.id, foto);
@@ -163,6 +171,12 @@ export function RevisionFactura({ f, demo }: { f: DetalleFactura; demo: boolean 
         {f.ocr.tipoDocumento && <> · {TIPO_DOCUMENTO[f.ocr.tipoDocumento] ?? f.ocr.tipoDocumento}</>}
       </p>
 
+      {f.destino && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-linea bg-panel px-4 py-3 text-sm text-noche-800">
+          <span>{f.destino === "caja_chica" ? <>Va a la <Link href="/caja-chica" className="font-semibold text-petroleo-700 underline">caja chica</Link> de {f.cocinaNombre}.</> : <>Va a <Link href="/cuentas-por-pagar" className="font-semibold text-petroleo-700 underline">suplidores</Link>: se paga por Cuentas por pagar.</>}</span>
+          {f.permisos.destino && <Boton variante="secundario" className="min-h-11" disabled={ocupado} onClick={cambiarA}>{f.destino === "caja_chica" ? "Pasar a suplidores" : "Pasar a caja chica"}</Boton>}
+        </div>
+      )}
       {demo && <p className="rounded-xl bg-dorado-100 px-4 py-2.5 text-sm text-noche-700">Modo demostración: los datos son ficticios y las acciones están desactivadas.</p>}
       {mensaje && <p role="status" className={clsx("rounded-xl px-4 py-2.5 text-sm", mensaje.tipo === "ok" ? "bg-verde-50 text-verde-600" : "bg-rojo-50 text-rojo-600")}>{mensaje.texto}</p>}
       {decidida && !demo && (f.siguiente

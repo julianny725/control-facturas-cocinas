@@ -39,7 +39,7 @@ export async function cargarPortal(): Promise<DatosPortal | null> {
   });
 
   return {
-    nombre: enc.nombre_completo, cocina: cocina.nombre, provincia: cocina.provincia, cocinaId: enc.cocina_id, caja,
+    nombre: enc.nombre_completo, cocina: cocina.nombre, provincia: cocina.provincia, caja,
     periodo: p ? { apertura: p.apertura, cierre: p.cierre } : null,
     ahora: ahoraServidor(),
     stats: {

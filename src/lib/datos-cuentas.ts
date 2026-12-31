@@ -1,6 +1,7 @@
 import "server-only";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { cargarCocinas } from "@/lib/datos";
+import { facturasDeCaja } from "@/lib/datos-caja";
 import { obtenerSesion } from "@/lib/sesion";
 import { construirCuentas, type FacturaBase, type Pago } from "@/lib/cuentas-calculo";
 
@@ -19,7 +20,7 @@ const NO_SE_DEBEN = new Set(["rechazada", "posible_duplicado"]);
 
 export async function cargarCuentas() {
   const supabase = await crearClienteServidor();
-  const [cocinas, sesion, facturas, notas, pagos, plazosBD, vencimientos, suplidores, usuarios] = await Promise.all([
+  const [cocinas, sesion, facturas, notas, pagos, plazosBD, vencimientos, suplidores, usuarios, deCaja] = await Promise.all([
     cargarCocinas(supabase),
     obtenerSesion(),
     todas<{ id: string; codigo: string; cocina_id: string; nombre_proveedor: string | null; rnc_proveedor: string | null; ncf: string | null; fecha_emision: string | null; fecha_vencimiento: string | null; estado: string; total_ocr: number | null; total_aprobado: number | null }>((a, b) =>
@@ -31,6 +32,7 @@ export async function cargarCuentas() {
     todas<{ factura_id: string; fecha: string | null }>((a, b) => supabase.from("vencimientos_pago").select("factura_id, fecha").order("factura_id").range(a, b)),
     todas<{ rnc: string | null; nombre_comercial: string }>((a, b) => supabase.from("proveedores").select("rnc, nombre_comercial").order("id").range(a, b)),
     supabase.from("usuarios").select("id, nombre_completo"),
+    facturasDeCaja(supabase),
   ]);
   const hoy = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
   const nombre = new Map((usuarios.data ?? []).map((u) => [u.id as string, u.nombre_completo as string]));
@@ -43,6 +45,8 @@ export async function cargarCuentas() {
   const conPago = new Set(pagos.filter((p) => !p.anulado_en).map((p) => p.factura_id));
   const pagadasSinAprobar: { id: string; codigo: string }[] = [];
   for (const f of facturas) {
+    // Lo de caja chica ya lo pagó el encargado en efectivo. Si alguna tiene un pago registrado, se sigue mostrando.
+    if (deCaja.has(f.id) && !conPago.has(f.id)) continue;
     if (f.estado === "aprobada") {
       aprobadas.push({
         id: f.id, codigo: f.codigo, cocinaId: f.cocina_id, rnc: f.rnc_proveedor, ncf: f.ncf, emision: f.fecha_emision, fechaLeida: f.fecha_vencimiento,
