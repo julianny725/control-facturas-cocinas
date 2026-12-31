@@ -32,7 +32,7 @@ async function FacturasReales() {
   const puede = !!sesion && (sesion.permisos.has("documentos.recibir") || sesion.permisos.has("facturas.revisar"));
   return (
     <>
-      {!iaConfigurada() && <ConectarIA />}
+      {!iaConfigurada() && sesion?.rol !== "contable" && <ConectarIA />}
       <ListaFacturas filas={filas} pendientes={pendientes} cocinas={cocinas} demo={false} iaLista={iaConfigurada()} puedeProcesar={puede} />
     </>
   );

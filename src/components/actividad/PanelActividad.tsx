@@ -20,7 +20,7 @@ export const ENTIDADES: Record<string, string> = {
   datos_606: "Datos del 606",
 };
 const VERBO: Record<string, string> = { insert: "Creó", update: "Modificó", delete: "Intentó borrar" };
-const ROL: Record<string, string> = { administrador_general: "Administrador", auditor: "Auditor", asistente_administrativo: "Asistente", encargado_cocina: "Encargado" };
+const ROL: Record<string, string> = { administrador_general: "Administrador", auditor: "Auditor", asistente_administrativo: "Asistente", encargado_cocina: "Encargado", contable: "Contable" };
 const RUIDO = new Set(["actualizado_en", "hash", "token_hash"]);
 const ESTADOS: Record<string, string> = { pendiente_revision: "pendiente de revisión", rnc_no_coincide: "RNC no coincide", fuera_del_corte: "fuera del corte", posible_duplicado: "posible duplicado", documento_ilegible: "documento ilegible", datos_incompletos: "datos incompletos" };
 

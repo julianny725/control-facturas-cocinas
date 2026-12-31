@@ -8,6 +8,7 @@ import { BarraMovil } from "./BarraMovil";
 import { usePreferencia } from "./preferencias";
 import { BusquedaGlobal } from "./BusquedaGlobal";
 import { PanelNotificaciones } from "./PanelNotificaciones";
+import { useContable } from "./contable";
 
 function Reloj() {
   const [txt, setTxt] = useState("");
@@ -21,13 +22,14 @@ function Reloj() {
   return <span className="hidden whitespace-nowrap text-xs text-suave xl:block">{txt}</span>;
 }
 
-export function AppShell({ children, demo, pieUsuario }: { children: React.ReactNode; demo: boolean; pieUsuario: React.ReactNode }) {
+export function AppShell({ children, demo, esContable, pieUsuario }: { children: React.ReactNode; demo: boolean; esContable: Promise<boolean>; pieUsuario: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
   const [ancho, setAncho] = usePreferencia("menu-compacto");
+  const contable = useContable(esContable);
   const compacto = ancho === "si";
   return (
     <div className="min-h-screen">
-      <Sidebar abierto={menu} compacto={compacto} onCompacto={() => setAncho(compacto ? "" : "si")} onCerrar={() => setMenu(false)} pie={pieUsuario} />
+      <Sidebar contable={contable} abierto={menu} compacto={compacto} onCompacto={() => setAncho(compacto ? "" : "si")} onCerrar={() => setMenu(false)} pie={pieUsuario} />
       <div className={clsx("transition-[padding] duration-300 print:pl-0", compacto ? "lg:pl-[76px]" : "lg:pl-64")}>
         {demo && (
           <div className="no-print flex items-center justify-center gap-2 bg-dorado-100 px-4 py-1.5 text-center text-[12px] font-medium text-dorado-600">
@@ -36,13 +38,13 @@ export function AppShell({ children, demo, pieUsuario }: { children: React.React
           </div>
         )}
         <header className="no-print sticky top-0 z-20 flex items-center gap-3 bg-fondo/90 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="min-w-0 flex-1"><BusquedaGlobal demo={demo} /></div>
+          <div className="min-w-0 flex-1"><BusquedaGlobal demo={demo} contable={contable} /></div>
           <Reloj />
-          <PanelNotificaciones demo={demo} />
+          {!contable && <PanelNotificaciones demo={demo} />}
         </header>
         <main className="mx-auto max-w-[1500px] px-4 pb-28 pt-3 sm:px-6 lg:px-8 lg:pb-10 lg:pt-4">{children}</main>
       </div>
-      <Suspense fallback={null}><BarraMovil onMenu={() => setMenu(true)} /></Suspense>
+      <Suspense fallback={null}><BarraMovil contable={contable} onMenu={() => setMenu(true)} /></Suspense>
     </div>
   );
 }

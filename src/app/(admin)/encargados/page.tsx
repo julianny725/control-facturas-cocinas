@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { EncabezadoPagina } from "@/components/ui/Tarjeta";
 import { ConectarSupabase } from "@/components/sistema/ConectarSupabase";
 import { Cargando } from "@/components/sistema/Cargando";
@@ -7,6 +8,7 @@ import { supabaseConfigurado } from "@/lib/supabase/config";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { cargarCocinas } from "@/lib/datos";
 import { obtenerSesion } from "@/lib/sesion";
+import { INICIO_CONTABLE } from "@/lib/contable";
 import { ahoraServidor, inicioSemana } from "@/lib/periodos";
 import { TablaEncargados, type FilaEncargado } from "@/components/encargados/TablaEncargados";
 
@@ -15,6 +17,7 @@ export const metadata: Metadata = { title: "Encargados y accesos" };
 async function Contenido() {
   const supabase = await crearClienteServidor();
   const sesion = await obtenerSesion();
+  if (sesion?.rol === "contable") redirect(INICIO_CONTABLE); // teléfonos y enlaces de los encargados
   const ahora = ahoraServidor();
   const semana = new Date(inicioSemana(ahora)).toISOString();
   const [cocinas, { data, error }] = await Promise.all([

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { KeyRound, LogOut } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
+import { ZonaContable } from "@/components/shell/contable";
 import { AvisoLectura } from "@/components/sistema/AvisoLectura";
 import { Cargando } from "@/components/sistema/Cargando";
 import { supabaseConfigurado } from "@/lib/supabase/config";
@@ -14,6 +15,7 @@ const ROLES: Record<string, string> = {
   auditor: "Auditor",
   asistente_administrativo: "Asistente administrativo",
   encargado_cocina: "Encargado de cocina",
+  contable: "Contable (solo lectura)",
 };
 
 /** Solo el personal administrativo entra al panel. Los encargados van a su portal. */
@@ -22,7 +24,13 @@ async function Guardia({ children }: { children: React.ReactNode }) {
   const s = await obtenerSesion();
   if (!s) redirect("/ingresar");
   if (s.rol === "encargado_cocina") redirect("/portal");
+  if (s.rol === "contable") return <ZonaContable>{children}</ZonaContable>;
   return <>{children}</>;
+}
+
+/** Se pasa sin esperar: el marco se pinta de una vez y el menú se ajusta cuando llega la respuesta. */
+async function sesionDeContable() {
+  return supabaseConfigurado && (await obtenerSesion())?.rol === "contable";
 }
 
 async function PieUsuario() {
@@ -48,7 +56,7 @@ async function PieUsuario() {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AppShell demo={!supabaseConfigurado} pieUsuario={<Suspense fallback={null}><PieUsuario /></Suspense>}>
+    <AppShell demo={!supabaseConfigurado} esContable={sesionDeContable()} pieUsuario={<Suspense fallback={null}><PieUsuario /></Suspense>}>
       {supabaseConfigurado && <Suspense fallback={null}><AvisoLectura /></Suspense>}
       <Suspense fallback={<Cargando />}>
         <Guardia>{children}</Guardia>

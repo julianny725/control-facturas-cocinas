@@ -5,6 +5,7 @@ import {
   History, Settings, ReceiptText, MessageCircle, HandCoins, PiggyBank,
   Landmark,
 } from "lucide-react";
+import { rutaDeContable } from "./contable";
 
 export type ItemMenu = { href: string; etiqueta: string; icono: LucideIcon; fase?: number };
 export type GrupoMenu = { titulo: string; items: ItemMenu[] };
@@ -54,4 +55,7 @@ export const MENU: GrupoMenu[] = [
   },
 ];
 
-export const TODAS_LAS_RUTAS = MENU.flatMap((g) => g.items);
+/** El menú del contable solo tiene las pantallas de facturas y reportes. */
+const MENU_CONTABLE = MENU.map((g) => ({ ...g, items: g.items.filter((i) => rutaDeContable(i.href)) })).filter((g) => g.items.length > 0);
+
+export const menuDe = (contable: boolean) => (contable ? MENU_CONTABLE : MENU);

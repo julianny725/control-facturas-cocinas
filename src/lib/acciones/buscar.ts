@@ -9,7 +9,8 @@ export type AvisoCampana = { id: string; tipo: string; motivo: string; prioridad
 
 async function personal() {
   const s = await obtenerSesion();
-  return s && s.rol !== "encargado_cocina" ? crearClienteServidor() : null;
+  if (!s || s.rol === "encargado_cocina") return null;
+  return { supabase: await crearClienteServidor(), contable: s.rol === "contable" };
 }
 
 /** Busca facturas (código, NCF, RNC, número o suplidor) y suplidores registrados. Cada quien encuentra solo lo que puede ver. */
@@ -17,8 +18,9 @@ export async function buscarTodo(texto: string): Promise<Encontrado[] | null> {
   // Fuera los signos que tienen significado en el filtro de la base.
   const t = String(texto).replace(/[%_*,()"\\:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
   if (t.length < 2) return [];
-  const supabase = await personal();
-  if (!supabase) return null;
+  const quien = await personal();
+  if (!quien) return null;
+  const { supabase, contable } = quien;
   const digitos = t.replace(/[\s-]/g, "");
   const rnc = /^\d{3,11}$/.test(digitos) ? digitos : t;
   const [f, p] = await Promise.all([
@@ -37,14 +39,16 @@ export async function buscarTodo(texto: string): Promise<Encontrado[] | null> {
         href: `/facturas/${x.id}`,
       };
     }),
-    ...(p.data ?? []).map((x): Encontrado => ({ id: x.id, grupo: "Suplidores", titulo: x.nombre_comercial, detalle: x.rnc ? `RNC ${x.rnc}` : "Sin RNC", href: `/suplidores?buscar=${encodeURIComponent(x.rnc ?? x.nombre_comercial)}` })),
+    // El contable no tiene la pantalla de suplidores; encuentra sus facturas por nombre o RNC.
+    ...(contable ? [] : p.data ?? []).map((x): Encontrado => ({ id: x.id, grupo: "Suplidores", titulo: x.nombre_comercial, detalle: x.rnc ? `RNC ${x.rnc}` : "Sin RNC", href: `/suplidores?buscar=${encodeURIComponent(x.rnc ?? x.nombre_comercial)}` })),
   ];
 }
 
 /** Alertas nuevas para la campana. Null si no se pudieron consultar. */
 export async function alertasNuevas(): Promise<{ total: number; lista: AvisoCampana[] } | null> {
-  const supabase = await personal();
-  if (!supabase) return null;
+  const quien = await personal();
+  if (!quien || quien.contable) return null;
+  const { supabase } = quien;
   const { data, count, error } = await supabase.from("alertas").select("id, tipo, motivo, prioridad, creado_en, factura_id, documentos(facturas(id))", { count: "exact" })
     .eq("estado", "nueva").order("creado_en", { ascending: false }).limit(20);
   if (error) { console.error("Campana", error.message); return null; }

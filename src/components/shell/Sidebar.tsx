@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { MENU } from "@/lib/navegacion";
+import { menuDe } from "@/lib/navegacion";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, ShieldCheck, X } from "lucide-react";
 import { usePreferencia } from "./preferencias";
 
@@ -14,8 +14,8 @@ const SOLO_AMPLIO = "lg:group-data-[compacto=true]/menu:hidden";
 export const rutaActiva = (ruta: string | null, href: string) =>
   ruta !== null && (href === "/" ? ruta === "/" : ruta === href || ruta.startsWith(`${href}/`));
 
-export function Sidebar({ abierto, compacto, onCompacto, onCerrar, pie }: {
-  abierto: boolean; compacto: boolean; onCompacto: () => void; onCerrar: () => void; pie: React.ReactNode;
+export function Sidebar({ contable, abierto, compacto, onCompacto, onCerrar, pie }: {
+  contable: boolean; abierto: boolean; compacto: boolean; onCompacto: () => void; onCerrar: () => void; pie: React.ReactNode;
 }) {
   return (
     <>
@@ -46,8 +46,8 @@ export function Sidebar({ abierto, compacto, onCompacto, onCerrar, pie }: {
           </button>
         </div>
 
-        <Suspense fallback={<Navegacion ruta={null} onCerrar={onCerrar} />}>
-          <NavegacionActiva onCerrar={onCerrar} />
+        <Suspense fallback={<Navegacion contable={contable} ruta={null} onCerrar={onCerrar} />}>
+          <NavegacionActiva contable={contable} onCerrar={onCerrar} />
         </Suspense>
 
         <div className="space-y-2 border-t border-white/10 p-3">
@@ -64,18 +64,18 @@ export function Sidebar({ abierto, compacto, onCompacto, onCerrar, pie }: {
 }
 
 /** La ruta actual solo se conoce al navegar; mientras tanto el menú se muestra sin resaltar. */
-function NavegacionActiva({ onCerrar }: { onCerrar: () => void }) {
-  return <Navegacion ruta={usePathname()} onCerrar={onCerrar} />;
+function NavegacionActiva({ contable, onCerrar }: { contable: boolean; onCerrar: () => void }) {
+  return <Navegacion contable={contable} ruta={usePathname()} onCerrar={onCerrar} />;
 }
 
-function Navegacion({ ruta, onCerrar }: { ruta: string | null; onCerrar: () => void }) {
+function Navegacion({ contable, ruta, onCerrar }: { contable: boolean; ruta: string | null; onCerrar: () => void }) {
   // Títulos de los grupos plegados, separados por "|".
   const [plegados, setPlegados] = usePreferencia("menu-plegados");
   const lista = plegados.split("|").filter(Boolean);
   const alternar = (t: string) => setPlegados((lista.includes(t) ? lista.filter((x) => x !== t) : [...lista, t]).join("|"));
   return (
     <nav className="scroll-fino flex-1 overflow-y-auto overflow-x-hidden px-3 py-2">
-      {MENU.map((grupo) => {
+      {menuDe(contable).map((grupo) => {
         const plegado = lista.includes(grupo.titulo);
         return (
           <div key={grupo.titulo} className="mb-3 lg:group-data-[compacto=true]/menu:border-b lg:group-data-[compacto=true]/menu:border-white/10 lg:group-data-[compacto=true]/menu:pb-3">

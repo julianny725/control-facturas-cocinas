@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { crearClienteAdmin } from "@/lib/supabase/admin";
 import { obtenerSesion } from "@/lib/sesion";
+import { PERMISOS_CONTABLE } from "@/lib/contable";
 
 type R = { ok: true } | { ok: false; error: string };
 const listo = (): R => { revalidatePath("/configuracion"); return { ok: true }; };
@@ -56,6 +57,7 @@ export async function guardarCorte(valor: { dia_inicio: string; hora_inicio: str
 
 export async function cambiarPermisoRol(rol_id: string, permiso_id: string, activo: boolean): Promise<R> {
   if (rol_id === "administrador_general") return { ok: false, error: "El administrador general conserva todos los permisos." };
+  if (activo && rol_id === "contable" && !PERMISOS_CONTABLE.includes(permiso_id)) return { ok: false, error: "El contable solo puede ver y descargar. Ese permiso no se le puede dar." };
   const supabase = await crearClienteServidor();
   const { error } = activo
     ? await supabase.from("rol_permisos").insert({ rol_id, permiso_id })

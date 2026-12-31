@@ -3,11 +3,12 @@ import { cache } from "react";
 import { crearClienteServidor } from "./supabase/server";
 import { sesionRevocada } from "./revocacion";
 import { supabaseConfigurado } from "./supabase/config";
+import { PERMISOS_CONTABLE } from "./contable";
 
 export type Sesion = {
   id: string;
   nombre: string;
-  rol: "administrador_general" | "auditor" | "asistente_administrativo" | "encargado_cocina";
+  rol: "administrador_general" | "auditor" | "asistente_administrativo" | "encargado_cocina" | "contable";
   permisos: Set<string>;
 };
 
@@ -33,5 +34,7 @@ export const obtenerSesion = cache(async (): Promise<Sesion | null> => {
     if (p.concedido) permisos.add(p.permiso_id);
     else permisos.delete(p.permiso_id);
   }
+  // Igual que en la base: al contable solo le sirven los permisos de lectura.
+  if (u.rol_id === "contable") for (const p of permisos) if (!PERMISOS_CONTABLE.includes(p)) permisos.delete(p);
   return { id: u.id, nombre: u.nombre_completo, rol: u.rol_id, permisos };
 });
